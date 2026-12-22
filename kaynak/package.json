@@ -1,0 +1,7 @@
+{
+  "name": "atlas-reklam-sahne3d",
+  "private": true,
+  "description": "sahne3d.js dosyasını üretir: cd kaynak && npm install && npm run build",
+  "scripts": { "build": "esbuild sahne3d.js --bundle --minify --target=es2020 --outfile=../sahne3d.js" },
+  "devDependencies": { "esbuild": "^0.25.0", "three": "^0.188.0" }
+}

@@ -1,0 +1,613 @@
+// Tasarım stüdyosu: neon, kutu harf ve folyo önizlemesi + fiyat hesabı.
+// Görüntüyü sahne3d.js (gerçek dokular, 3B harfler) üretir; bu dosya arayüz, ölçü ve fiyattır.
+// index.html içindeki appData, persistData, esc, formatTL, askConfirm, showToast, switchTab, localDate kullanılır.
+(() => {
+    const CW = 1200;
+    const $ = id => document.getElementById(id);
+
+    // ---------- Seçenekler ----------
+    const FONTS = {
+        'Pacifico': 400, 'Sacramento': 400, 'Dancing Script': 700, 'Lobster': 400, 'Great Vibes': 400,
+        'Comfortaa': 700, 'Tilt Neon': 400, 'Righteous': 400, 'Montserrat': 800, 'Bebas Neue': 400,
+        'Anton': 400, 'Oswald': 700, 'Playfair Display': 700
+    };
+    const LIGHTS = {
+        'Sıcak Beyaz': '#ffe0b0', 'Beyaz': '#f4f8ff', 'Kırmızı': '#ff2a2a', 'Pembe': '#ff3fa4', 'Mor': '#a24bff',
+        'Mavi': '#2f6bff', 'Buz Mavisi': '#6fdcff', 'Turkuaz': '#12e6d0', 'Yeşil': '#2dff5b', 'Sarı': '#ffe32e',
+        'Turuncu': '#ff8a1f'
+    };
+    const PAINTS = {
+        'Beyaz': '#f5f5f2', 'Siyah': '#1b1c1f', 'Kırmızı': '#d3202a', 'Bordo': '#6e1423', 'Turuncu': '#f07c12',
+        'Sarı': '#f7c81e', 'Yeşil': '#1f8a48', 'Mavi': '#1c56c4', 'Lacivert': '#16264f', 'Mor': '#6b2fa0', 'Pembe': '#e8508f', 'Gri': '#8b9097'
+    };
+    const PHOTO = 'Kendi fotoğrafım';
+    const AMBIENT = ['Aydınlık', 'Loş', 'Karanlık'];
+    const METALS = ['Krom', 'Altın Krom', 'Bakır', 'Siyah Krom'];
+    const FILMS = ['Normal Folyo', 'Delikli Folyo', 'Buzlu (Kumlama)', 'Şeffaf Baskı', 'Kesim Yazı'];
+    const COVERAGE = { 'Tam Cam': [0, 1], 'Alt Yarı': [0.5, 0.5], 'Üst Yarı': [0, 0.5], 'Orta Şerit': [0.325, 0.35] };
+
+    // Kontroller: her mod için şema. Kaydedilen tasarımlar da buna göre doğrulanır.
+    const chips = (key, label, options, def) => ({ kind: 'chips', key, label, options, def });
+    const color = (key, label, map, def) => ({ kind: 'color', key, label, map, options: Object.keys(map), def });
+    const range = (key, label, unit, min, max, def, step = 1) => ({ kind: 'range', key, label, unit, min, max, def, step });
+    const text = (key, label, def, max = 60) => ({ kind: 'text', key, label, def, max });
+    const fontCtl = def => ({ kind: 'font', key: 'font', label: 'Yazı tipi', options: Object.keys(FONTS), def });
+    const when = (ctl, test) => ({ ...ctl, when: test });
+    const isMetal = s => s.material !== 'Normal (boyalı)';
+
+    const MODES = {
+        neon: {
+            label: 'Neon', orderType: 'Neon LED',
+            controls: [
+                text('text', 'Yazı (alt satır için Enter)', 'Atlas'),
+                fontCtl('Pacifico'),
+                color('light', 'Neon rengi', LIGHTS, 'Pembe'),
+                chips('power', 'Işık', ['Açık', 'Kapalı'], 'Açık'),
+                chips('style', 'Çizgi', ['Tek Hat', 'Kontur (çift hat)'], 'Tek Hat'),
+                range('width', 'Neon eni', 'cm', 20, 400, 120),
+                chips('plate', 'Pleksi zemin', ['Şeffaf Kontur', 'Şeffaf Dikdörtgen', 'Siyah Dikdörtgen', 'Pleksisiz'], 'Şeffaf Kontur'),
+                chips('bg', 'Duvar', ['Kırmızı Tuğla', 'Beyaz Tuğla', 'Koyu Tuğla', 'Siyah Duvar', 'Beton', 'Ahşap', 'Yeşil Bitki', 'Beyaz Duvar', PHOTO], 'Kırmızı Tuğla'),
+                chips('ambient', 'Ortam', AMBIENT, 'Loş'),
+                range('angle', 'Bakış açısı', '°', -45, 45, 0),
+                range('view', 'Görünen duvar genişliği', 'cm', 100, 800, 220, 10)
+            ]
+        },
+        kutu: {
+            label: 'Kutu Harf', orderType: 'Kutu Harf',
+            controls: [
+                text('text', 'Yazı (alt satır için Enter)', 'ATLAS'),
+                fontCtl('Montserrat'),
+                chips('material', 'Harf yüzeyi', ['Normal (boyalı)', ...METALS], 'Krom'),
+                when(color('paint', 'Harf rengi', PAINTS, 'Kırmızı'), s => !isMetal(s)),
+                chips('lit', 'Işık', ['Işıksız', 'Önden Işıklı', 'Arkadan Işıklı'], 'Arkadan Işıklı'),
+                when(color('light', 'Arka ışık rengi', LIGHTS, 'Sıcak Beyaz'), s => s.lit === 'Arkadan Işıklı'),
+                range('height', 'Harf yüksekliği', 'cm', 10, 200, 60),
+                range('depth', 'Harf derinliği', 'cm', 2, 25, 8),
+                chips('layout', 'Duruş', ['Ortada', 'Sola Yaslı', 'Sağa Yaslı', 'Dikey'], 'Ortada'),
+                chips('mount', 'Montaj', ['Doğrudan Duvara', 'Kompozit Panel Üstü', 'Taşıyıcı Kasa'], 'Kompozit Panel Üstü'),
+                when(color('panel', 'Panel rengi', PAINTS, 'Siyah'), s => s.mount === 'Kompozit Panel Üstü'),
+                chips('bg', 'Dükkan önü', ['Cam Cepheli Mağaza', 'Tenteli Kafe', 'Taş Cephe', 'Modern Siyah Cephe', PHOTO], 'Cam Cepheli Mağaza'),
+                chips('ambient', 'Zaman', ['Aydınlık', 'Loş', 'Karanlık'], 'Loş'),
+                range('angle', 'Bakış açısı', '°', -45, 45, -16),
+                range('view', 'Görünen cephe genişliği', 'cm', 300, 2000, 650, 10)
+            ]
+        },
+        folyo: {
+            label: 'Folyo', orderType: 'Giydirme',
+            controls: [
+                { kind: 'image', key: 'design', label: 'Folyoya basılacak görsel' },
+                when(chips('fit', 'Görsel yerleşimi', ['Kapla', 'Sığdır'], 'Kapla'), () => Boolean(images.design)),
+                chips('film', 'Folyo türü', FILMS, 'Delikli Folyo'),
+                chips('side', 'Bakış', ['Dışarıdan', 'İçeriden'], 'Dışarıdan'),
+                text('text', 'Cam yazısı (boş bırakılabilir)', 'ATLAS REKLAM'),
+                fontCtl('Montserrat'),
+                color('ink', 'Yazı rengi', PAINTS, 'Beyaz'),
+                when(color('base', 'Folyo zemin rengi', PAINTS, 'Kırmızı'), s => s.film !== 'Kesim Yazı' && s.film !== 'Buzlu (Kumlama)'),
+                range('textSize', 'Yazı büyüklüğü', '%', 10, 100, 70),
+                chips('cover', 'Kaplanan alan', Object.keys(COVERAGE), 'Tam Cam'),
+                range('angle', 'Bakış açısı', '°', -40, 40, 0),
+                range('width', 'Cam eni', 'cm', 30, 1000, 250, 5),
+                range('height', 'Cam boyu', 'cm', 30, 500, 180, 5),
+                chips('bg', 'Dükkan', ['Hazır Vitrin', PHOTO], 'Hazır Vitrin'),
+                chips('ambient', 'Zaman', ['Aydınlık', 'Loş', 'Karanlık'], 'Aydınlık')
+            ]
+        }
+    };
+
+    // Başlangıç birim fiyatları ÖRNEKTİR; kullanıcı değiştirince appData.designPrices içinde saklanır.
+    const PRICES = {
+        neon_led: ['Neon LED (₺ / m)', 180], neon_pleksi: ['Pleksi (₺ / m²)', 1200], neon_adaptor: ['Adaptör (₺ / adet)', 450],
+        neon_iscilik: ['İşçilik (₺)', 600], neon_montaj: ['Yol & montaj (₺)', 500],
+        kutu_normal: ['Normal harf (₺ / cm / harf)', 45], kutu_krom: ['Krom harf (₺ / cm / harf)', 90], kutu_isik: ['Işık farkı (₺ / cm / harf)', 15],
+        kutu_panel: ['Kompozit panel (₺ / m²)', 900], kutu_kasa: ['Taşıyıcı kasa (₺ / m)', 400], kutu_montaj: ['Yol & montaj (₺)', 1500],
+        folyo_normal: ['Normal folyo (₺ / m²)', 350], folyo_delikli: ['Delikli folyo (₺ / m²)', 550], folyo_buzlu: ['Buzlu folyo (₺ / m²)', 450],
+        folyo_seffaf: ['Şeffaf baskı (₺ / m²)', 500], folyo_kesim: ['Kesim yazı (₺ / m²)', 400],
+        folyo_uygulama: ['Uygulama işçiliği (₺ / m²)', 150], folyo_montaj: ['Yol & montaj (₺)', 500]
+    };
+    const FILM_PRICE = { 'Normal Folyo': 'folyo_normal', 'Delikli Folyo': 'folyo_delikli', 'Buzlu (Kumlama)': 'folyo_buzlu', 'Şeffaf Baskı': 'folyo_seffaf', 'Kesim Yazı': 'folyo_kesim' };
+
+    // ---------- Durum ----------
+    const images = { design: null };              // folyo görseli (yalnızca bellekte)
+    const photos = { neon: null, kutu: null, folyo: null };
+    const defaultsFor = m => {
+        const s = { ledManual: 0, waste: 10, margin: 40, vat: false, pos: [0.5, 0.42], quad: [[0.2, 0.2], [0.8, 0.2], [0.8, 0.75], [0.2, 0.75]] };
+        MODES[m].controls.forEach(c => { if (c.kind !== 'image') s[c.key] = c.def; });
+        if (m === 'kutu') s.pos = [0.5, null];    // null: dükkanın tabela alanına otomatik yerleş
+        return s;
+    };
+    const state = { neon: defaultsFor('neon'), kutu: defaultsFor('kutu'), folyo: defaultsFor('folyo') };
+    let mode = 'neon', projectName = '', opened = false, ready = false, frame = 0;
+    let canvas, ctx, hit = null, cost = null;
+
+    const price = key => {
+        const v = appData.designPrices && appData.designPrices[key];
+        return Number.isFinite(v) && v >= 0 ? v : PRICES[key][1];
+    };
+    const usesPhoto = () => state[mode].bg === PHOTO && photos[mode];
+
+    // ---------- Çizim yardımcıları ----------
+    function makeCanvas(w, h) {
+        const c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h));
+        return c;
+    }
+    function roundRect(c, x, y, w, h, r) {
+        r = Math.max(0, Math.min(r, w / 2, h / 2));
+        c.beginPath(); c.moveTo(x + r, y);
+        c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+        c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+    }
+
+    // Yazıyı 200 px'lik temel boyutta yerleştirir; çizerken ölçeklenir.
+    const BASE = 200;
+    const scratch = makeCanvas(8, 8).getContext('2d');
+    function makeBlock(str, font, align, vertical) {
+        const css = `${FONTS[font]} ${BASE}px "${font}"`;
+        scratch.font = css;
+        scratch.textAlign = 'left';
+        const cap = scratch.measureText('H').actualBoundingBoxAscent || BASE * 0.7;
+        let rows = str.split('\n').map(r => r.trim()).filter(Boolean);
+        if (vertical) rows = rows.join('').split('').filter(ch => ch !== ' ');
+        const step = vertical ? cap * 1.6 : BASE * 1.12;
+        const m = rows.map(t => scratch.measureText(t));
+        const widths = m.map(v => v.actualBoundingBoxLeft + v.actualBoundingBoxRight);
+        const full = Math.max(0, ...widths);
+        let y0 = Infinity, y1 = -Infinity;
+        const lines = rows.map((t, i) => {
+            const y = i * step;
+            y0 = Math.min(y0, y - m[i].actualBoundingBoxAscent); y1 = Math.max(y1, y + m[i].actualBoundingBoxDescent);
+            const free = full - widths[i];
+            const x = (align === 'left' ? 0 : align === 'right' ? free : free / 2) + m[i].actualBoundingBoxLeft;
+            return { t, x, y };
+        });
+        if (!lines.length) { y0 = 0; y1 = 0; }
+        lines.forEach(l => { l.x -= full / 2; l.y -= (y0 + y1) / 2; }); // merkez = (0,0)
+        return { css, lines, w: full, h: y1 - y0, cap, letters: rows.join('').replace(/\s/g, '').length };
+    }
+    function drawBlock(c, b, cx, cy, s, how) {
+        c.save();
+        c.translate(cx, cy); c.scale(s, s);
+        c.font = b.css; c.textAlign = 'left'; c.lineJoin = 'round'; c.lineCap = 'round';
+        b.lines.forEach(l => how(l.t, l.x, l.y));
+        c.restore();
+    }
+    function hintText(msg) {
+        ctx.save(); ctx.font = '600 24px Inter, sans-serif'; ctx.textAlign = 'center';
+        const w = ctx.measureText(msg).width + 40, x = canvas.width / 2;
+        ctx.fillStyle = 'rgba(0,0,0,.72)'; roundRect(ctx, x - w / 2, 16, w, 46, 14); ctx.fill();
+        ctx.fillStyle = '#fbbf24'; ctx.fillText(msg, x, 47); ctx.restore();
+    }
+    function dimension(x0, x1, y, label) {
+        y = Math.min(y, canvas.height - 14);
+        ctx.save(); ctx.strokeStyle = ctx.fillStyle = '#fff'; ctx.shadowColor = '#000'; ctx.shadowBlur = 5; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.moveTo(x0, y); ctx.lineTo(x1, y); ctx.moveTo(x0, y - 9); ctx.lineTo(x0, y + 9); ctx.moveTo(x1, y - 9); ctx.lineTo(x1, y + 9); ctx.stroke();
+        ctx.font = '700 23px Inter, sans-serif'; ctx.textAlign = 'center';
+        const w = ctx.measureText(label).width + 18, cx = Math.max(w / 2, Math.min(canvas.width - w / 2, (x0 + x1) / 2));
+        ctx.shadowBlur = 0; ctx.fillStyle = 'rgba(0,0,0,.65)'; roundRect(ctx, cx - w / 2, y - 16, w, 32, 8); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.fillText(label, cx, y + 8); ctx.restore();
+    }
+
+    // ---------- Sahneye verilecek ölçü ve maskeler (motor metre kullanır) ----------
+    const engine = () => window.Sahne3D;
+    const blockCanvas = (b, k, pad, how) => {
+        const cv = makeCanvas(b.w * k + pad * 2, b.h * k + pad * 2), g = cv.getContext('2d', { willReadFrequently: true });
+        drawBlock(g, b, cv.width / 2, cv.height / 2, k, how || ((t, x, y) => g.fillText(t, x, y)));
+        return cv;
+    };
+    // Neon hattı harfin orta çizgisinden çıkarılır; uzunluk da buradan ölçülür.
+    const pathCache = new Map();
+    function neonGeometry() {
+        const s = state.neon, b = makeBlock(s.text, s.font, 'center', false);
+        if (!b.w || !engine()) return { w: 0, h: 0, length: 0, paths: [], key: '' };
+        const key = s.style + b.css + JSON.stringify(b.lines);
+        if (!pathCache.has(key)) {
+            const k = Math.min(150 / b.cap, 3000 / b.w, 1800 / b.h), raw = engine().neonPaths(blockCanvas(b, k, 6), s.style !== 'Tek Hat');
+            const xs = raw.flat().map(p => p[0]), ys = raw.flat().map(p => p[1]), min = (a) => a.reduce((m, v) => Math.min(m, v), Infinity), max = a => a.reduce((m, v) => Math.max(m, v), -Infinity);
+            const x0 = min(xs), x1 = max(xs), y0 = min(ys), y1 = max(ys);
+            if (pathCache.size > 30) pathCache.clear();
+            pathCache.set(key, { pw: Math.max(1, x1 - x0), ph: y1 - y0, paths: raw.map(p => p.map(([x, y]) => [x - (x0 + x1) / 2, y - (y0 + y1) / 2])) });
+        }
+        const g = pathCache.get(key), cm = s.width / g.pw;
+        return { w: s.width, h: g.ph * cm, cm, paths: g.paths, key, length: g.paths.reduce((t, p) => t + engine().pathLength(p), 0) * cm };
+    }
+    function strokePaths(paths, cv, scale, width, flip = -1) {
+        const g = cv.getContext('2d', { willReadFrequently: true }); g.lineJoin = g.lineCap = 'round'; g.lineWidth = width; g.translate(cv.width / 2, cv.height / 2);
+        paths.forEach(p => { g.beginPath(); p.forEach(([x, y], i) => g[i ? 'lineTo' : 'moveTo'](x * scale, y * scale * flip)); if (p.length === 1) g.lineTo(p[0][0] * scale + 0.01, p[0][1] * scale * flip); g.stroke(); });
+        return cv;
+    }
+    function neonSign() {
+        const s = state.neon, n = neonGeometry(); if (!n.paths.length) return null;
+        const w = n.w / 100, h = n.h / 100, m = n.cm / 100, glowW = w + 1.6, glowH = h + 1.6, px = 360 / glowW, plate = { 'Şeffaf Kontur': 'contour', 'Şeffaf Dikdörtgen': 'clear', 'Siyah Dikdörtgen': 'black' }[s.plate];
+        const pp = 420 / (w + 0.2), sign = { paths: n.paths, metersPerPx: m, w, h, color: LIGHTS[s.light], on: s.power === 'Açık', plate, glowW, glowH, glowMask: strokePaths(n.paths, makeCanvas(glowW * px, glowH * px), m * px, 0.0105 * px) };
+        if (plate === 'contour') { sign.plateMask = strokePaths(n.paths, makeCanvas((w + 0.2) * pp, (h + 0.2) * pp), m * pp, 0.09 * pp); sign.plateMeters = 1 / pp; }
+        return { sign, w, h };
+    }
+    function kutuGeometry() {
+        const s = state.kutu, align = s.layout === 'Sola Yaslı' ? 'left' : s.layout === 'Sağa Yaslı' ? 'right' : 'center';
+        const b = makeBlock(s.text, s.font, align, s.layout === 'Dikey'), cmPer = s.height / b.cap;
+        return { b, cmPer, w: b.w * cmPer, h: b.h * cmPer, pad: s.height * 0.3 };
+    }
+    function kutuSign() {
+        const s = state.kutu, { b, cmPer, w: wc, h: hc, pad } = kutuGeometry(); if (!b.w) return null;
+        const k = Math.min(300 / b.cap, 3600 / b.w, 3000 / b.h), w = wc / 100, h = hc / 100, glowW = w + 1.4, glowH = h + 1.4, px = 360 / Math.max(glowW, glowH), gm = makeCanvas(glowW * px, glowH * px), g = gm.getContext('2d', { willReadFrequently: true });
+        drawBlock(g, b, gm.width / 2, gm.height / 2, cmPer / 100 * px, (t, x, y) => g.fillText(t, x, y));
+        const sign = { mask: blockCanvas(b, k, 6), metersPerPx: cmPer / 100 / k, depth: s.depth / 100, material: s.material, color: PAINTS[s.paint], light: LIGHTS[s.light], lit: { 'Önden Işıklı': 'front', 'Arkadan Işıklı': 'back' }[s.lit] || '', night: s.ambient !== 'Aydınlık', glowMask: gm, glowW, glowH };
+        if (s.mount === 'Kompozit Panel Üstü') sign.panel = { w: w + pad / 50, h: h + pad / 50, color: PAINTS[s.panel] };
+        if (s.mount === 'Taşıyıcı Kasa') sign.rails = s.layout === 'Dikey' ? [[0, 0, 0.1, h]] : b.lines.map(l => [0, -(l.y - b.cap / 2) * cmPer / 100, w, 0.1]);
+        return { sign, w, h };
+    }
+    let signCache = { key: '' };
+    function currentSign() { // yalnızca tabelanın kendisi değişince yeniden kurulur
+        const { bg, view, angle, pos, waste, margin, vat, ledManual, quad, ambient, ...own } = state[mode], key = JSON.stringify([mode, own, ambient !== 'Aydınlık']);
+        if (signCache.key !== key) signCache = { key, ...(mode === 'neon' ? neonSign() : kutuSign()) };
+        return signCache;
+    }
+    function drawSign(clean) {
+        const s = state[mode], W = canvas.width, H = canvas.height, photo = usesPhoto(), v = s.view / 100, vh = v * H / W, c = currentSign(), auto = s.pos[1] === null;
+        const place = s.bg === PHOTO ? MODES[mode].controls.find(x => x.key === 'bg').def : s.bg;
+        ctx.drawImage(engine().render({ mode, place, photo, photoId: photo ? photo.id : 0, view: v, ambient: s.ambient, angle: s.angle, sign: c.sign, signKey: c.key, signW: c.w, signH: c.h, vertical: s.layout === 'Dikey', align: { 'Sola Yaslı': 'left', 'Dikey': 'left', 'Sağa Yaslı': 'right' }[s.layout], auto, x: (s.pos[0] - 0.5) * v, y: (0.5 - (auto ? 0.35 : s.pos[1])) * vh }, W, H), 0, 0);
+        hit = null; if (!c.sign) return;
+        const [x, y, z] = engine().signCenter(), hw = c.w / 2, hh = c.h / 2, pts = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([a, b]) => engine().project(x + a, y + b, z, W, H));
+        const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), l = Math.min(...xs), t = Math.min(...ys), rr = Math.max(...xs), bt = Math.max(...ys);
+        hit = [l - 30, t - 30, rr - l + 60, bt - t + 60];
+        const extra = mode === 'neon' ? (c.sign.plate ? 0.055 : 0.02) : c.sign.panel ? (c.sign.panel.h - c.h) / 2 : 0.05, low = engine().project(x, y - hh - extra, z, W, H)[1];
+        const size = `${Math.round(c.w * 100)} × ${Math.round(c.h * 100)} cm`;
+        dimension(pts[0][0], pts[1][0], low + 34, mode === 'neon' ? size : `${size} • harf ${s.height} cm`);
+        if (!clean && c.w > v) hintText('Tabela kadraja sığmıyor: görünen genişliği artırın');
+    }
+    // ---------- Folyo ----------
+    function filmLayer(target) {
+        const s = state.folyo;
+        const W = Math.round(target), H = Math.max(20, Math.min(1600, Math.round(target * s.height / s.width)));
+        const cv = makeCanvas(W, H), c = cv.getContext('2d', { willReadFrequently: true });
+        const [f0, f1] = COVERAGE[s.cover], y0 = H * f0, h = H * f1, inside = s.side === 'İçeriden';
+        c.save(); c.beginPath(); c.rect(0, y0, W, h); c.clip();
+        if (inside) { c.translate(W, 0); c.scale(-1, 1); }
+        const frosted = s.film === 'Buzlu (Kumlama)', cut = s.film === 'Kesim Yazı';
+        if (frosted) { c.fillStyle = 'rgba(236,242,246,.8)'; c.fillRect(0, y0, W, h); }
+        else if (!cut) { c.fillStyle = PAINTS[s.base]; c.fillRect(0, y0, W, h); }
+        const im = images.design;
+        if (im) {
+            const k = (s.fit === 'Kapla' ? Math.max : Math.min)(W / im.width, h / im.height);
+            c.save(); if (frosted) c.globalAlpha = 0.75;
+            c.drawImage(im, (W - im.width * k) / 2, y0 + (h - im.height * k) / 2, im.width * k, im.height * k); c.restore();
+        }
+        const b = makeBlock(s.text, s.font, 'center', false);
+        if (b.w) {
+            const k = Math.min(W * 0.92 / b.w, h * 0.9 / b.h) * s.textSize / 100;
+            c.fillStyle = PAINTS[s.ink]; drawBlock(c, b, W / 2, y0 + h / 2, k, (t, x, y) => c.fillText(t, x, y));
+        }
+        c.restore();
+        c.save(); c.beginPath(); c.rect(0, y0, W, h); c.clip();
+        const shade = (style, a) => { c.save(); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = a; c.fillStyle = style; c.fillRect(0, y0, W, h); c.restore(); };
+        const fade = a => { c.save(); c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${a})`; c.fillRect(0, 0, W, H); c.restore(); };
+        if (s.film === 'Delikli Folyo') {
+            if (inside) { shade('#0c0d10', 1); fade(0.45); }
+            else fade(0.93);
+            c.globalCompositeOperation = 'destination-out'; c.fillStyle = `rgba(0,0,0,${inside ? 0.75 : 0.3})`;
+            const gap = 6;
+            c.beginPath();
+            for (let y = y0, r = 0; y < y0 + h; y += gap * 0.87, r++) for (let x = r % 2 ? gap / 2 : 0; x < W; x += gap) { c.moveTo(x + 1.7, y); c.arc(x, y, 1.7, 0, 7); }
+            c.fill();
+        } else if (s.film === 'Şeffaf Baskı') fade(inside ? 0.5 : 0.62);
+        else if (inside && !frosted) shade('#e4e6e8', cut ? 0.6 : 0.88);   // arkadan beyaz görünür
+        c.restore();
+        return cv;
+    }
+    // 4 noktaya perspektif yerleştirme (ters eşleme, çift doğrusal örnekleme)
+    function warp(src, q) {
+        const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
+        const dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3;
+        const det = dx1 * dy2 - dx2 * dy1; if (Math.abs(det) < 1) return;
+        const g = (sx * dy2 - dx2 * sy) / det, h = (dx1 * sy - sx * dy1) / det;
+        const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, c = x0, d = y1 - y0 + g * y1, e = y3 - y0 + h * y3, f = y0;
+        const A = e - f * h, B = c * h - b, C = b * f - c * e, D = f * g - d, E = a - c * g, F = c * d - a * f, G = d * h - e * g, I = b * g - a * h, J = a * e - b * d;
+        const W = canvas.width, H = canvas.height, xs = q.map(p => p[0]), ys = q.map(p => p[1]);
+        const L = Math.max(0, Math.floor(Math.min(...xs))), R = Math.min(W, Math.ceil(Math.max(...xs)) + 1), T = Math.max(0, Math.floor(Math.min(...ys))), Bt = Math.min(H, Math.ceil(Math.max(...ys)) + 1);
+        if (R <= L || Bt <= T) return;
+        const sw = src.width, sh = src.height, S = src.getContext('2d').getImageData(0, 0, sw, sh).data, out = ctx.getImageData(L, T, R - L, Bt - T), O = out.data;
+        for (let y = T, o = 0; y < Bt; y++) for (let x = L; x < R; x++, o += 4) {
+            const w = G * (x + 0.5) + I * (y + 0.5) + J, u = (A * (x + 0.5) + B * (y + 0.5) + C) / w, v = (D * (x + 0.5) + E * (y + 0.5) + F) / w;
+            if (!(u >= 0 && u < 1 && v >= 0 && v < 1)) continue;
+            const px = Math.max(0, u * sw - 0.5), py = Math.max(0, v * sh - 0.5), ix = px | 0, iy = py | 0, fx = px - ix, fy = py - iy;
+            const i0 = (iy * sw + ix) * 4, i1 = ix + 1 < sw ? i0 + 4 : i0, down = iy + 1 < sh ? sw * 4 : 0;
+            const w0 = (1 - fx) * (1 - fy) * S[i0 + 3], w1 = fx * (1 - fy) * S[i1 + 3], w2 = (1 - fx) * fy * S[i0 + down + 3], w3 = fx * fy * S[i1 + down + 3];
+            const al = (w0 + w1 + w2 + w3) / 255; if (!al) continue;
+            const shade = 0.8 + 0.4 * (O[o] * 0.3 + O[o + 1] * 0.59 + O[o + 2] * 0.11) / 255; // fotoğrafın ışığı ve gölgesi folyoya da yansır
+            for (let n = 0; n < 3; n++) O[o + n] = O[o + n] * (1 - al) + (w0 * S[i0 + n] + w1 * S[i1 + n] + w2 * S[i0 + down + n] + w3 * S[i1 + down + n]) / 255 * shade;
+        }
+        ctx.putImageData(out, L, T);
+    }
+    function drawFolyo(clean) {
+        const s = state.folyo, W = canvas.width, H = canvas.height, photo = usesPhoto(), inside = s.side === 'İçeriden';
+        const w = s.width / 100, h = s.height / 100, label = `${s.width} × ${s.height} cm`;
+        hit = null;
+        if (!photo) {
+            const view = Math.max(w / 0.78, h / 0.68 * W / H);
+            ctx.drawImage(engine().render({ mode, view, w, h, inside, ambient: s.ambient, angle: s.angle, film: filmLayer(1400), matte: s.film === 'Buzlu (Kumlama)', backlight: s.film === 'Delikli Folyo' ? 0.05 : 0.45 }, W, H), 0, 0);
+            const [cy, z] = engine().windowRect(), a = engine().project(-w / 2, cy - h / 2, z, W, H), b = engine().project(w / 2, cy - h / 2, z, W, H);
+            dimension(a[0], b[0], Math.max(a[1], b[1]) + 44, label);
+            return;
+        }
+        const quad = s.quad.map(([x, y]) => [x * W, y * H]), dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), dark = { 'Loş': 0.45, 'Karanlık': 0.75 }[s.ambient] || 0;
+        ctx.drawImage(photo, 0, 0, W, H);
+        warp(filmLayer(Math.max(60, Math.min(1200, Math.max(dist(quad[0], quad[1]), dist(quad[3], quad[2]))))), quad);
+        if (dark) { ctx.fillStyle = `rgba(5,8,22,${dark})`; ctx.fillRect(0, 0, W, H); }
+        dimension(quad[3][0], quad[2][0], Math.max(quad[2][1], quad[3][1]) + 34, label);
+        hit = quad;
+        if (!clean) {
+            ctx.save(); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 3; ctx.setLineDash([12, 8]); ctx.beginPath(); quad.forEach((p, i) => ctx[i ? 'lineTo' : 'moveTo'](...p)); ctx.closePath(); ctx.stroke(); ctx.setLineDash([]);
+            quad.forEach(p => { ctx.beginPath(); ctx.arc(p[0], p[1], 22, 0, 7); ctx.fillStyle = 'rgba(245,158,11,.9)'; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.stroke(); });
+            ctx.restore();
+        }
+    }
+
+    // ---------- Fiyat ----------
+    function calculate() {
+        const s = state[mode], rows = [], add = (label, qty, unit, key) => rows.push({ label, qty, unit, key, sum: qty * price(key) });
+        let size = '', detail = '';
+        if (mode === 'neon') {
+            const { w, h, length } = neonGeometry();
+            const meters = s.ledManual > 0 ? s.ledManual : Math.ceil(length / 10) / 10;
+            add('Neon LED', meters, 'm', 'neon_led');
+            if (s.plate !== 'Pleksisiz' && w) add('Pleksi', (w + 10) * (h + 10) / 10000, 'm²', 'neon_pleksi');
+            add('Adaptör', Math.ceil(meters / 5), 'adet', 'neon_adaptor'); add('İşçilik', 1, '', 'neon_iscilik'); add('Yol & montaj', 1, '', 'neon_montaj');
+            size = `${Math.round(w)}x${Math.round(h)} cm`; detail = `${s.light}, ${s.font}`;
+        } else if (mode === 'kutu') {
+            const { b, w, h, pad } = kutuGeometry(), units = b.letters * s.height;
+            add(`${b.letters} harf × ${s.height} cm`, units, 'cm', isMetal(s) ? 'kutu_krom' : 'kutu_normal');
+            if (s.lit !== 'Işıksız') add('Işık farkı', units, 'cm', 'kutu_isik');
+            if (s.mount === 'Kompozit Panel Üstü') add('Kompozit panel', b.w ? (w + pad * 2) * (h + pad * 2) / 10000 : 0, 'm²', 'kutu_panel');
+            if (s.mount === 'Taşıyıcı Kasa') add('Taşıyıcı kasa', (s.layout === 'Dikey' ? h : w * b.lines.length) / 100, 'm', 'kutu_kasa');
+            add('Yol & montaj', 1, '', 'kutu_montaj');
+            size = `${Math.round(w)}x${Math.round(h)} cm`; detail = `harf ${s.height} cm, ${s.material}, ${s.lit}`;
+        } else {
+            const area = s.width * s.height * COVERAGE[s.cover][1] / 10000;
+            add(s.film, area, 'm²', FILM_PRICE[s.film]); add('Uygulama', area, 'm²', 'folyo_uygulama'); add('Yol & montaj', 1, '', 'folyo_montaj');
+            size = `${s.width}x${s.height} cm`; detail = `${s.film}, ${s.cover}`;
+        }
+        const base = rows.reduce((t, r) => t + r.sum, 0), total = base * (1 + s.waste / 100), ex = total * (1 + s.margin / 100);
+        return { rows, base, total, profit: ex - total, ex, final: Math.round(s.vat ? ex * 1.2 : ex), size, detail };
+    }
+    const nf = v => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(v);
+
+    // ---------- Arayüz ----------
+    const CHIP = 'shrink-0 text-xs font-semibold px-3 py-2 rounded-xl border transition ';
+    const CHIP_ON = 'bg-amber-500 text-[#0d0f14] border-amber-500', CHIP_OFF = 'bg-[#0d0f14] text-slate-300 border-[#262c3a]';
+    const FIELD = 'w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500';
+    const LABEL = 'text-[11px] font-semibold text-slate-400';
+
+    function renderControls() {
+        const s = state[mode];
+        $('ds-modes').innerHTML = Object.entries(MODES).map(([k, m]) => `<button data-mode="${k}" aria-pressed="${k === mode}" class="text-xs font-bold py-2.5 rounded-xl transition ${k === mode ? 'bg-amber-500 text-[#0d0f14]' : 'text-slate-400'}">${m.label}</button>`).join('');
+        $('ds-controls').innerHTML = MODES[mode].controls.filter(c => !c.when || c.when(s)).map(c => {
+            let body = '';
+            if (c.kind === 'text') body = `<textarea id="ds-${c.key}" data-text="${c.key}" rows="2" maxlength="${c.max}" class="${FIELD} resize-none">${esc(s[c.key])}</textarea>`;
+            if (c.kind === 'range') body = `<div class="flex items-center gap-3 mt-1"><input type="range" aria-label="${c.label}" data-range="${c.key}" min="${c.min}" max="${c.max}" step="${c.step}" value="${s[c.key]}" class="flex-1 min-w-0 accent-amber-500"><input id="ds-${c.key}" type="number" inputmode="decimal" data-number="${c.key}" min="${c.min}" max="${c.max}" value="${s[c.key]}" class="w-20 bg-[#0d0f14] border border-[#262c3a] rounded-lg px-2 py-1.5 text-sm text-white text-right outline-none focus:border-amber-500"><span class="text-[11px] text-slate-400 w-6">${c.unit}</span></div>`;
+            if (c.kind === 'chips') body = `<div class="flex gap-2 overflow-x-auto no-scrollbar mt-1.5 pb-0.5">${c.options.filter(o => !(c.key === 'lit' && o === 'Önden Işıklı' && isMetal(s))).map(o => `<button data-pick="${c.key}" data-value="${o}" aria-pressed="${s[c.key] === o}" class="${CHIP}${s[c.key] === o ? CHIP_ON : CHIP_OFF}">${o}</button>`).join('')}</div>`;
+            if (c.kind === 'font') body = `<div class="flex gap-2 overflow-x-auto no-scrollbar mt-1.5 pb-0.5">${c.options.map(o => `<button data-pick="font" data-value="${o}" aria-pressed="${s.font === o}" style="font-family:'${o}';font-weight:${FONTS[o]}" class="shrink-0 text-lg leading-7 px-3.5 py-1.5 rounded-xl border transition ${s.font === o ? CHIP_ON : CHIP_OFF}">${o}</button>`).join('')}</div>`;
+            if (c.kind === 'color') body = `<div class="flex gap-2.5 overflow-x-auto no-scrollbar mt-1.5 p-1">${c.options.map(o => `<button data-pick="${c.key}" data-value="${o}" aria-pressed="${s[c.key] === o}" aria-label="${o}" style="background:${c.map[o]}" class="shrink-0 w-9 h-9 rounded-full border border-white/20 ${s[c.key] === o ? 'ring-2 ring-amber-500 ring-offset-2 ring-offset-[#161a23]' : ''}"></button>`).join('')}</div>`;
+            if (c.kind === 'image') body = `<div class="flex gap-2 mt-1.5"><button data-upload="design" class="flex-1 text-xs font-bold py-2.5 rounded-xl border border-cyan-500/40 text-cyan-400 bg-[#0d0f14]">${images.design ? 'Görseli Değiştir' : 'Logo / Görsel Yükle'}</button>${images.design ? '<button data-remove-design class="text-xs font-semibold px-3 rounded-xl text-rose-400 bg-rose-500/10">Kaldır</button>' : ''}</div>`;
+            if (c.key === 'bg' && s.bg === PHOTO) body += `<button data-upload="photo" class="w-full mt-2 text-xs font-bold py-2.5 rounded-xl border border-cyan-500/40 text-cyan-400 bg-[#0d0f14]">${photos[mode] ? 'Fotoğrafı Değiştir' : 'Fotoğraf Seç veya Çek'}</button>`;
+            const now = c.kind === 'color' ? `: <span class="text-slate-200">${s[c.key]}</span>` : '';
+            return `<div><label class="${LABEL}" ${c.kind === 'text' || c.kind === 'range' ? `for="ds-${c.key}"` : ''}>${c.label}${now}</label>${body}</div>`;
+        }).join('');
+        $('ds-help').textContent = usesPhoto()
+            ? (mode === 'folyo' ? 'Turuncu 4 noktayı camın köşelerine sürükleyin.' : 'Yazıyı parmağınızla sürükleyin. Gerçek boyut için görünen genişliği fotoğrafa göre ayarlayın.')
+            : (mode === 'folyo' ? 'Kendi dükkanınızda görmek için "Kendi fotoğrafım"ı seçin.' : 'Yazıyı parmağınızla sürükleyerek taşıyabilirsiniz.');
+        renderPrices();
+    }
+    function renderPrices() {
+        const s = state[mode];
+        cost = calculate();
+        const led = mode === 'neon' ? `<div><label class="${LABEL}" for="ds-led">Neon metresi (boş = otomatik)</label><input id="ds-led" type="number" inputmode="decimal" min="0" step="0.1" data-led value="${s.ledManual || ''}" placeholder="Otomatik" class="${FIELD}"></div>` : '';
+        $('ds-prices').innerHTML = led + cost.rows.map(r => `<div><label class="${LABEL}" for="ds-p-${r.key}">${PRICES[r.key][0]}</label><input id="ds-p-${r.key}" type="number" inputmode="decimal" min="0" data-price="${r.key}" value="${price(r.key)}" class="${FIELD}"></div>`).join('');
+        $('ds-waste').value = s.waste; $('ds-margin').value = s.margin; $('ds-vat').checked = s.vat;
+        renderSums();
+    }
+    function renderSums() {
+        const s = state[mode];
+        cost = calculate();
+        $('ds-waste-val').textContent = s.waste; $('ds-margin-val').textContent = s.margin;
+        const line = (a, b, cls = 'text-slate-200') => `<div class="flex justify-between gap-3"><span class="text-slate-400">${a}</span><span class="${cls} font-semibold shrink-0">${b}</span></div>`;
+        $('ds-rows').innerHTML = cost.rows.map(r => line(r.label + (r.unit ? ` <span class="text-slate-500">(${nf(r.qty)} ${r.unit})</span>` : ''), formatTL(Math.round(r.sum)))).join('')
+            + line('Fire dahil maliyet', formatTL(Math.round(cost.total)), 'text-rose-400') + line('Tahmini kâr', formatTL(Math.round(cost.profit)), 'text-emerald-400');
+        $('ds-final-label').textContent = s.vat ? 'Satış (KDV %20 dahil)' : 'Satış (KDV hariç)';
+        $('ds-final').textContent = $('ds-badge').textContent = formatTL(cost.final);
+        $('ds-size').textContent = cost.size;
+    }
+    function paint(clean) {
+        const s = state[mode], photo = usesPhoto(), H = photo ? Math.round(CW * photo.height / photo.width) : CW * 0.75;
+        if (canvas.width !== CW || canvas.height !== H) { canvas.width = CW; canvas.height = H; }
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, CW, H);
+        (mode === 'folyo' ? drawFolyo : drawSign)(clean);
+        if (!clean && s.bg === PHOTO && !photo) hintText('Aşağıdan fotoğraf seçin');
+    }
+    function redraw() {
+        if (frame || !ready) return;
+        frame = requestAnimationFrame(() => {
+            frame = 0;
+            try { paint(false); } catch (e) { console.error(e); showToast('Önizleme çizilemedi'); }
+            $('ds-loading').classList.toggle('hidden', !engine().busy());
+        });
+    }
+    let later = 0; // yazarken ve kaydırırken harfler her tuşta yeniden kurulmasın
+    function redrawSoon() { clearTimeout(later); later = setTimeout(redraw, 70); }
+    function refresh() { renderSums(); redrawSoon(); }
+
+    function setPick(key, value) {
+        const s = state[mode];
+        s[key] = value;
+        if (key === 'material' && isMetal(s) && s.lit === 'Önden Işıklı') { s.lit = 'Arkadan Işıklı'; showToast('Krom yüz ışık geçirmez: arkadan ışığa alındı'); }
+        if (mode === 'kutu' && (key === 'layout' || key === 'bg')) s.pos = [0.5, null];
+        const scrolls = [...$('ds-controls').querySelectorAll('[data-pick]')].reduce((m, b) => m.set(b.dataset.pick, b.parentElement.scrollLeft), new Map());
+        renderControls();
+        $('ds-controls').querySelectorAll('[data-pick]').forEach(b => { if (scrolls.get(b.dataset.pick)) b.parentElement.scrollLeft = scrolls.get(b.dataset.pick); });
+        const again = [...$('ds-controls').querySelectorAll(`[data-pick="${key}"]`)].find(b => b.dataset.value === value);
+        if (again) again.focus({ preventScroll: true });
+        redraw();
+        if (key === 'bg' && value === PHOTO && !photos[mode]) $('ds-photo-file').click();
+    }
+    function setNumber(key, raw, commit) {
+        const c = MODES[mode].controls.find(x => x.key === key), v = Number(raw);
+        if (!Number.isFinite(v) || raw === '' || (!commit && (v < c.min || v > c.max))) { if (commit) $('ds-' + key).value = state[mode][key]; return; }
+        state[mode][key] = Math.min(c.max, Math.max(c.min, v));
+        const slider = $('ds-controls').querySelector(`[data-range="${key}"]`); slider.value = state[mode][key];
+        if (commit) $('ds-' + key).value = state[mode][key];
+        refresh();
+    }
+    async function readImage(file, max) {
+        const url = URL.createObjectURL(file);
+        try {
+            const im = new Image(); im.src = url; await im.decode();
+            const w = im.naturalWidth || 800, h = im.naturalHeight || 800, k = Math.min(1, max / Math.max(w, h)), cv = makeCanvas(w * k, h * k);
+            cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+            return cv;
+        } finally { URL.revokeObjectURL(url); }
+    }
+    async function onFile(input, target) {
+        const file = input.files[0], forMode = mode; if (!file) return;
+        try {
+            const im = await readImage(file, 1600);
+            if (target === 'design') images.design = im;
+            else { im.id = Date.now(); photos[forMode] = im; state[forMode].bg = PHOTO; if (forMode === 'kutu') state.kutu.pos = [0.5, null]; }
+            renderControls(); redraw();
+        } catch (e) { showToast('Bu görsel açılamadı, JPG veya PNG deneyin'); }
+        input.value = '';
+    }
+
+    // Sürükleme
+    function pointer(e) { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * canvas.width, (e.clientY - r.top) / r.height * canvas.height]; }
+    const inPoly = (p, q) => q.reduce((c, a, i) => { const b = q[(i + 3) % 4]; return (a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0] ? !c : c; }, false);
+    let drag = null;
+    function startDrag(e) {
+        if (!hit) return;
+        const p = pointer(e), s = state[mode], W = canvas.width, H = canvas.height;
+        if (mode === 'folyo') {
+            let best = -1, bd = 70; hit.forEach((c, i) => { const d = Math.hypot(c[0] - p[0], c[1] - p[1]); if (d < bd) { bd = d; best = i; } });
+            if (best < 0 && !inPoly(p, hit)) return;
+            drag = { p, corner: best, quad: s.quad.map(c => [...c]) };
+        } else {
+            const [x, y, w, h] = hit; if (p[0] < x || p[0] > x + w || p[1] < y || p[1] > y + h) return;
+            drag = { from: engine().unproject(...p, W, H), at: engine().signCenter() };
+        }
+        canvas.setPointerCapture(e.pointerId);
+    }
+    function moveDrag(e) {
+        if (!drag) return;
+        const p = pointer(e), s = state[mode], lim = v => Math.min(1, Math.max(0, v)), W = canvas.width, H = canvas.height;
+        if (!drag.quad) {
+            const q = engine().unproject(...p, W, H), v = s.view / 100;
+            s.pos = [lim((drag.at[0] + q[0] - drag.from[0]) / v + 0.5), lim(0.5 - (drag.at[1] + q[1] - drag.from[1] - engine().level()) / (v * H / W))];
+            redraw(); return;
+        }
+        const dx = (p[0] - drag.p[0]) / W, dy = (p[1] - drag.p[1]) / H;
+        if (drag.quad) s.quad = drag.quad.map((c, i) => drag.corner < 0 || drag.corner === i ? [lim(c[0] + dx), lim(c[1] + dy)] : c);
+        redraw();
+    }
+
+    // ---------- Kaydet / aktar / paylaş ----------
+    const title = () => projectName.trim() || `${MODES[mode].label}: ${state[mode].text.replace(/\n/g, ' ').trim() || 'Tasarım'}`;
+    function cleanParams(m, raw) {
+        const s = defaultsFor(m); if (!raw || typeof raw !== 'object') return s;
+        MODES[m].controls.forEach(c => {
+            const v = raw[c.key];
+            if (c.options && c.options.includes(v)) s[c.key] = v;
+            if (c.kind === 'range' && Number.isFinite(v)) s[c.key] = Math.min(c.max, Math.max(c.min, v));
+            if (c.kind === 'text' && typeof v === 'string') s[c.key] = v.slice(0, c.max);
+        });
+        const unit = v => Number.isFinite(v) && v >= 0 && v <= 1;
+        for (const [k, max] of [['waste', 40], ['margin', 150], ['ledManual', 10000]]) if (Number.isFinite(raw[k])) s[k] = Math.min(max, Math.max(0, raw[k]));
+        s.vat = raw.vat === true;
+        if (Array.isArray(raw.pos) && unit(raw.pos[0]) && (unit(raw.pos[1]) || (m === 'kutu' && raw.pos[1] === null))) s.pos = [raw.pos[0], raw.pos[1]];
+        if (Array.isArray(raw.quad) && raw.quad.length === 4 && raw.quad.every(p => Array.isArray(p) && unit(p[0]) && unit(p[1]))) s.quad = raw.quad.map(p => [p[0], p[1]]);
+        if (m === 'kutu' && isMetal(s) && s.lit === 'Önden Işıklı') s.lit = 'Arkadan Işıklı';
+        return s;
+    }
+    function saveDesign() {
+        if (!Array.isArray(appData.savedDesigns)) appData.savedDesigns = [];
+        appData.savedDesigns.unshift({ id: Date.now(), date: localDate(), title: title(), mode, size: cost.size, price: cost.final, params: JSON.parse(JSON.stringify(state[mode])) });
+        persistData(); showToast('Tasarım kaydedildi');
+    }
+    function toOrder() {
+        const m = MODES[mode];
+        appData.orders.unshift({ id: Date.now(), customer: title(), type: m.orderType, location: 'Düzce', size: `${cost.size} • ${cost.detail}`, due: localDate(new Date(Date.now() + 3 * 86400000)), total: cost.final, deposit: 0, status: 'Tasarım' });
+        persistData(); switchTab('orders'); showToast('Siparişlere aktarıldı');
+    }
+    async function shareImage() {
+        if (!ready || engine().busy()) { showToast('Önizleme henüz hazırlanıyor'); return; }
+        paint(true);
+        const out = makeCanvas(canvas.width, canvas.height + 64), c = out.getContext('2d');
+        c.fillStyle = '#0d0f14'; c.fillRect(0, 0, out.width, out.height); c.drawImage(canvas, 0, 0);
+        c.textAlign = 'left'; c.font = '800 25px Inter, sans-serif'; c.fillStyle = '#f59e0b'; c.fillText('ATLAS REKLAM', 24, canvas.height + 41);
+        c.textAlign = 'right'; c.font = '500 21px Inter, sans-serif'; c.fillStyle = '#cbd5e1'; c.fillText(`${MODES[mode].label} • ${cost.size}`, out.width - 24, canvas.height + 40);
+        redraw();
+        const blob = await new Promise(r => out.toBlob(r, 'image/jpeg', 0.92));
+        const file = new File([blob], `atlas-${mode}-${localDate()}.jpg`, { type: 'image/jpeg' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
+        }
+        const a = document.createElement('a'), url = URL.createObjectURL(blob);
+        a.href = url; a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 5000); showToast('Görsel indirildi');
+    }
+
+    window.renderSavedDesigns = () => {
+        const list = (appData.savedDesigns || []).filter(d => MODES[d.mode]);
+        $('ds-saved').innerHTML = list.length ? list.map(d => `
+            <div class="bg-[#161a23] border border-[#262c3a] rounded-2xl p-3.5 space-y-2.5">
+                <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0"><p class="text-xs font-bold text-white truncate">${esc(d.title)}</p><p class="text-[10px] text-slate-400 mt-0.5">${MODES[d.mode].label} • ${esc(d.size)} • ${esc(d.date)}</p></div>
+                    <span class="text-xs font-extrabold text-amber-400 shrink-0">${formatTL(d.price)}</span>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button data-load="${Number(d.id)}" class="text-[11px] font-semibold text-cyan-400 bg-cyan-500/10 border border-cyan-500/30 px-3 py-1.5 rounded-lg">Aç</button>
+                    <button data-delete="${Number(d.id)}" class="text-[11px] font-semibold text-rose-400 bg-rose-500/10 px-3 py-1.5 rounded-lg">Sil</button>
+                </div>
+            </div>`).join('') : '<div class="bg-[#161a23] border border-[#262c3a] rounded-2xl p-4 text-center text-xs text-slate-400">Henüz kayıtlı tasarım yok.</div>';
+        if (opened) renderPrices(); // geri yükleme/sıfırlama sonrası birim fiyatlar değişmiş olabilir
+    };
+    function savedClick(e) {
+        const b = e.target.closest('button'); if (!b) return;
+        const id = Number(b.dataset.load || b.dataset.delete), d = (appData.savedDesigns || []).find(x => x.id === id); if (!d) return;
+        if (b.dataset.delete) return askConfirm('Kaydı Sil', `"${d.title}" tasarımı silinsin mi?`, 'Evet, Sil', () => { appData.savedDesigns = appData.savedDesigns.filter(x => x.id !== id); persistData(); showToast('Tasarım silindi'); });
+        mode = d.mode; state[mode] = cleanParams(mode, d.params); projectName = $('ds-name').value = d.title;
+        renderControls(); redraw(); window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast(state[mode].bg === PHOTO && !photos[mode] ? 'Tasarım açıldı, fotoğrafı yeniden seçin' : 'Tasarım açıldı');
+    }
+
+    window.openStudio = async () => {
+        if (opened) { redraw(); return; }
+        opened = true; canvas = $('ds-canvas'); ctx = canvas.getContext('2d', { willReadFrequently: true });
+        $('ds-modes').onclick = e => { const b = e.target.closest('[data-mode]'); if (b) { mode = b.dataset.mode; renderControls(); redraw(); } };
+        const box = $('ds-controls');
+        box.onclick = e => {
+            const b = e.target.closest('button'); if (!b) return;
+            if (b.dataset.pick) setPick(b.dataset.pick, b.dataset.value);
+            else if (b.dataset.upload) $(b.dataset.upload === 'design' ? 'ds-design-file' : 'ds-photo-file').click();
+            else if ('removeDesign' in b.dataset) { images.design = null; renderControls(); redraw(); }
+        };
+        box.oninput = e => {
+            const d = e.target.dataset;
+            if (d.text) { state[mode][d.text] = e.target.value; refresh(); }
+            if (d.range) { $('ds-' + d.range).value = e.target.value; setNumber(d.range, e.target.value, false); }
+            if (d.number) setNumber(d.number, e.target.value, false);
+        };
+        box.onchange = e => { if (e.target.dataset.number) setNumber(e.target.dataset.number, e.target.value, true); };
+        const setPrice = el => { appData.designPrices = { ...appData.designPrices, [el.dataset.price]: Math.max(0, Number(el.value) || 0) }; };
+        $('ds-prices').oninput = e => { if (e.target.dataset.price) setPrice(e.target); if ('led' in e.target.dataset) state.neon.ledManual = Math.max(0, Number(e.target.value) || 0); renderSums(); };
+        $('ds-prices').onchange = e => { if (e.target.dataset.price) localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); };
+        $('ds-waste').oninput = e => { state[mode].waste = Number(e.target.value); renderSums(); };
+        $('ds-margin').oninput = e => { state[mode].margin = Number(e.target.value); renderSums(); };
+        $('ds-vat').onchange = e => { state[mode].vat = e.target.checked; renderSums(); };
+        $('ds-name').oninput = e => { projectName = e.target.value; };
+        $('ds-photo-file').onchange = e => onFile(e.target, 'photo'); $('ds-design-file').onchange = e => onFile(e.target, 'design');
+        $('ds-save').onclick = saveDesign; $('ds-order').onclick = toOrder; $('ds-share').onclick = shareImage; $('ds-saved').onclick = savedClick;
+        canvas.onpointerdown = startDrag; canvas.onpointermove = moveDrag; canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
+        renderControls();
+        await Promise.allSettled([...Object.entries(FONTS), ['Inter', 700]].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Aşğıİ')));
+        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js'; j.onload = j.onerror = r; document.head.append(j); });
+        if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor. Fiyat hesabını kullanabilirsiniz.' : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
+        ready = true; renderSums(); redraw();
+        setTimeout(() => engine().files.reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
+    };
+})();

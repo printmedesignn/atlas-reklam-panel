@@ -8,6 +8,7 @@
     <meta name="theme-color" content="#f59e0b">
     <!-- Tailwind ve Inter yerel dosyalardan yüklenir (çevrimdışı çalışması için) -->
     <link rel="stylesheet" href="./tailwind.css">
+    <link rel="stylesheet" href="./fonts.css">
     <style>
         @font-face {
             font-family: 'Inter';
@@ -104,7 +105,7 @@
         </header>
 
         <!-- Kaydırılabilir İçerik Alanı -->
-        <main class="flex-1 overflow-y-auto px-4 pt-4 pb-24 no-scrollbar">
+        <main class="flex-1 px-4 pt-4 pb-24">
 
             <!-- 1. ÖZET (DASHBOARD) SEKMESİ -->
             <section id="tab-dashboard" class="tab-panel space-y-5">
@@ -457,11 +458,64 @@
                 </div>
             </section>
 
+            <!-- 6. TASARIM SEKMESİ (içerik: tasarim.js) -->
+            <section id="tab-design" class="tab-panel hidden space-y-4">
+                <div id="ds-modes" class="grid grid-cols-3 gap-1 bg-[#161a23] border border-[#262c3a] rounded-2xl p-1"></div>
+
+                <div class="sticky top-[65px] z-20 -mx-4 px-4 py-2 bg-[#0d0f14]">
+                    <div class="relative">
+                        <canvas id="ds-canvas" width="1200" height="900" role="img" aria-label="Tasarım önizlemesi" class="block mx-auto max-w-full max-h-[44vh] rounded-2xl touch-none select-none"></canvas>
+                        <div id="ds-loading" role="status" class="absolute inset-0 flex items-center justify-center text-center text-xs font-semibold text-slate-200 bg-black/50 rounded-2xl px-6 pointer-events-none">Gerçekçi sahne hazırlanıyor…</div>
+                        <span id="ds-badge" class="absolute right-2 bottom-2 text-sm font-extrabold bg-amber-500 text-[#0d0f14] px-2.5 py-1 rounded-lg pointer-events-none"></span>
+                    </div>
+                </div>
+                <p id="ds-help" class="text-[11px] text-slate-400"></p>
+
+                <div id="ds-controls" class="bg-[#161a23] border border-[#262c3a] rounded-2xl p-3.5 space-y-4"></div>
+                <input id="ds-photo-file" type="file" accept="image/*" class="hidden">
+                <input id="ds-design-file" type="file" accept="image/*" class="hidden">
+
+                <div class="bg-[#161a23] border border-amber-500/30 rounded-2xl p-4 space-y-3.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Fiyat Hesabı</h3>
+                    <p class="text-[11px] text-amber-400">Birim fiyatlar örnektir, kendi fiyatlarınızı yazın. Yazdıklarınız hatırlanır.</p>
+                    <div id="ds-prices" class="grid grid-cols-2 gap-3 items-end"></div>
+                    <div>
+                        <label for="ds-waste" class="flex justify-between text-xs font-semibold text-slate-300"><span>Fire</span><span class="text-amber-400">%<span id="ds-waste-val"></span></span></label>
+                        <input id="ds-waste" type="range" min="0" max="40" class="w-full accent-amber-500">
+                    </div>
+                    <div>
+                        <label for="ds-margin" class="flex justify-between text-xs font-semibold text-slate-300"><span>Kâr marjı</span><span class="text-emerald-400">%<span id="ds-margin-val"></span></span></label>
+                        <input id="ds-margin" type="range" min="0" max="150" class="w-full accent-emerald-500">
+                    </div>
+                    <label class="flex items-center justify-between text-xs font-semibold text-slate-300">KDV (%20) dahil et <input id="ds-vat" type="checkbox" class="w-5 h-5 accent-amber-500"></label>
+                    <div id="ds-rows" class="space-y-2 pt-3 border-t border-[#262c3a] text-xs"></div>
+                    <div class="flex justify-between items-center pt-3 border-t border-[#262c3a]">
+                        <div><p id="ds-final-label" class="text-xs font-bold text-white"></p><p id="ds-size" class="text-[11px] text-slate-400"></p></div>
+                        <span id="ds-final" class="text-xl font-extrabold text-amber-400"></span>
+                    </div>
+                    <div>
+                        <label for="ds-name" class="text-[11px] font-semibold text-slate-400">Müşteri / proje adı</label>
+                        <input id="ds-name" maxlength="80" placeholder="Örn: Aura Kafe" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500">
+                    </div>
+                    <button id="ds-share" class="w-full bg-emerald-500 hover:bg-emerald-400 text-[#0d0f14] text-xs font-bold py-3 rounded-xl active:scale-95 transition">Görseli Paylaş / İndir</button>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button id="ds-save" class="bg-[#0d0f14] hover:bg-[#1e2431] border border-cyan-500/40 text-cyan-400 text-xs font-bold py-3 rounded-xl active:scale-95 transition">Tasarımı Kaydet</button>
+                        <button id="ds-order" class="bg-amber-500 hover:bg-amber-400 text-[#0d0f14] text-xs font-bold py-3 rounded-xl active:scale-95 transition">Siparişe Aktar</button>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Kayıtlı Tasarımlar</h3>
+                    <p class="text-[11px] text-slate-500 mb-2.5">Yüklediğiniz fotoğraflar kaydedilmez, tasarım ayarları kaydedilir.</p>
+                    <div id="ds-saved" class="space-y-2.5"></div>
+                </div>
+            </section>
+
         </main>
 
         <!-- Sabit Alt Navigasyon Çubuğu -->
         <nav class="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-30 bg-[#0d0f14]/95 backdrop-blur-md border-t border-[#262c3a] px-1 py-2 sm:rounded-b-[28px]">
-            <div class="grid grid-cols-5 gap-0.5">
+            <div class="grid grid-cols-6 gap-0.5">
                 <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-amber-400 transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
                     <span class="text-[10px] font-semibold mt-1">Özet</span>
@@ -473,6 +527,10 @@
                 <button onclick="switchTab('leads')" data-tab="leads" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400 transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
                     <span class="text-[10px] font-semibold mt-1">Müşteri</span>
+                </button>
+                <button onclick="switchTab('design'); openStudio();" data-tab="design" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400 transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.2 5.2l3.6 3.6M4 20l1-4L16.7 4.3a2.55 2.55 0 013.6 3.6L8.6 19.6 4 20z"/></svg>
+                    <span class="text-[10px] font-semibold mt-1">Tasarım</span>
                 </button>
                 <button onclick="switchTab('cost')" data-tab="cost" class="nav-btn flex flex-col items-center py-1.5 rounded-xl text-slate-400 transition">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
@@ -1092,7 +1150,9 @@
                 leads: clean(raw.leads, [], ['name', 'sector', 'location', 'phone', 'notes', 'status']),
                 transactions: clean(raw.transactions, ['amount'], ['type', 'category', 'desc', 'date']),
                 savedCosts: clean(Array.isArray(raw.savedCosts) ? raw.savedCosts : [],
-                    ['width', 'height', 'totalCost', 'profit', 'finalPrice'], ['title', 'type', 'date'])
+                    ['width', 'height', 'totalCost', 'profit', 'finalPrice'], ['title', 'type', 'date']),
+                savedDesigns: clean(Array.isArray(raw.savedDesigns) ? raw.savedDesigns : [], ['price'], ['title', 'mode', 'size', 'date']),
+                designPrices: Object.fromEntries(Object.entries(raw.designPrices || {}).filter(([, v]) => Number.isFinite(v) && v >= 0))
             };
         }
 
@@ -1109,7 +1169,7 @@
                 input.value = ''; // aynı dosya yeniden seçilebilsin
             }
             askConfirm('Yedeği Geri Yükle',
-                `Yedekte ${data.orders.length} sipariş, ${data.leads.length} müşteri, ${data.transactions.length} kasa kaydı ve ${data.savedCosts.length} maliyet hesabı var. Şu anki tüm kayıtların yerine bunlar geçsin mi?`,
+                `Yedekte ${data.orders.length} sipariş, ${data.leads.length} müşteri, ${data.transactions.length} kasa kaydı, ${data.savedCosts.length} maliyet hesabı ve ${data.savedDesigns.length} tasarım var. Şu anki tüm kayıtların yerine bunlar geçsin mi?`,
                 'Evet, Yükle', () => {
                     appData = data;
                     persistData();
@@ -1119,7 +1179,7 @@
 
         function confirmResetData() {
             askConfirm('Tüm Verileri Sıfırla',
-                'Gerçek kayıtlarınız dahil TÜM sipariş, müşteri, kasa ve maliyet kayıtları silinip örnek kayıtlar yüklenecek. Önce yedek almanız önerilir. Devam edilsin mi?',
+                'Gerçek kayıtlarınız dahil TÜM sipariş, müşteri, kasa, maliyet ve tasarım kayıtları silinip örnek kayıtlar yüklenecek. Önce yedek almanız önerilir. Devam edilsin mi?',
                 'Evet, Sıfırla', () => {
                     appData = getDefaultData();
                     persistData();
@@ -1327,6 +1387,7 @@
             renderLeads();
             renderFinance();
             renderSavedCosts();
+            renderSavedDesigns();
         }
 
         // Maliyet Hesap Tablosu Fonksiyonları
@@ -1525,6 +1586,7 @@
             renderAll();
         };
     </script>
+    <script src="./tasarim.js"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js');

@@ -1,14 +1,46 @@
 const CACHE_PREFIX = "atlas-reklam-";
-const CACHE_NAME = CACHE_PREFIX + "v3";
+const CACHE_NAME = CACHE_PREFIX + "v4";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./tailwind.css",
+  "./fonts.css",
+  "./tasarim.js",
+  "./sahne3d.js",
   "./fonts/inter-latin-wght-normal.woff2",
   "./fonts/inter-latin-ext-wght-normal.woff2",
+  "./fonts/pacifico-latin-ext-400-normal.woff2",
+  "./fonts/pacifico-latin-400-normal.woff2",
+  "./fonts/sacramento-latin-ext-400-normal.woff2",
+  "./fonts/sacramento-latin-400-normal.woff2",
+  "./fonts/dancing-script-latin-ext-700-normal.woff2",
+  "./fonts/dancing-script-latin-700-normal.woff2",
+  "./fonts/lobster-latin-ext-400-normal.woff2",
+  "./fonts/lobster-latin-400-normal.woff2",
+  "./fonts/great-vibes-latin-ext-400-normal.woff2",
+  "./fonts/great-vibes-latin-400-normal.woff2",
+  "./fonts/comfortaa-latin-ext-700-normal.woff2",
+  "./fonts/comfortaa-latin-700-normal.woff2",
+  "./fonts/tilt-neon-latin-ext-400-normal.woff2",
+  "./fonts/tilt-neon-latin-400-normal.woff2",
+  "./fonts/righteous-latin-ext-400-normal.woff2",
+  "./fonts/righteous-latin-400-normal.woff2",
+  "./fonts/montserrat-latin-ext-800-normal.woff2",
+  "./fonts/montserrat-latin-800-normal.woff2",
+  "./fonts/bebas-neue-latin-ext-400-normal.woff2",
+  "./fonts/bebas-neue-latin-400-normal.woff2",
+  "./fonts/anton-latin-ext-400-normal.woff2",
+  "./fonts/anton-latin-400-normal.woff2",
+  "./fonts/oswald-latin-ext-700-normal.woff2",
+  "./fonts/oswald-latin-700-normal.woff2",
+  "./fonts/playfair-display-latin-ext-700-normal.woff2",
+  "./fonts/playfair-display-latin-700-normal.woff2",
 ];
 const ASSET_URLS = ASSETS.map((path) => new URL(path, self.location).href);
+
+// Doku fotoğrafları büyüktür ve değişmez: ilk kullanımda saklanır, sonra önbellekten gelir.
+const PHOTO_DIR = new URL("./doku/", self.location).href;
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -40,7 +72,9 @@ self.addEventListener("activate", (event) => {
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = request.url.split(/[?#]/)[0];
-  if (request.method !== "GET" || !ASSET_URLS.includes(url)) return;
+  if (request.method !== "GET") return;
+  if (url.startsWith(PHOTO_DIR)) return event.respondWith(cacheFirst(event, url));
+  if (!ASSET_URLS.includes(url)) return;
   event.respondWith(networkFirst(event, url));
 });
 
@@ -60,4 +94,13 @@ async function networkFirst(event, url) {
     if (cached) return cached;
     throw error;
   }
+}
+
+async function cacheFirst(event, url) {
+  const cache = await caches.open(CACHE_NAME);
+  const cached = await cache.match(url);
+  if (cached) return cached;
+  const response = await fetch(event.request);
+  if (response.ok) event.waitUntil(cache.put(url, response.clone()));
+  return response;
 }

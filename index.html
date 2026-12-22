@@ -7,8 +7,8 @@
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#f59e0b">
     <!-- Tailwind ve Inter yerel dosyalardan yüklenir (çevrimdışı çalışması için) -->
-    <link rel="stylesheet" href="./tailwind.css">
-    <link rel="stylesheet" href="./fonts.css">
+    <link rel="stylesheet" href="./tailwind.css?v=5">
+    <link rel="stylesheet" href="./fonts.css?v=5">
     <style>
         @font-face {
             font-family: 'Inter';
@@ -1586,7 +1586,7 @@
             renderAll();
         };
     </script>
-    <script src="./tasarim.js"></script>
+    <script src="./tasarim.js?v=5"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js');

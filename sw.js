@@ -1,5 +1,6 @@
 const CACHE_PREFIX = "atlas-reklam-";
-const CACHE_NAME = CACHE_PREFIX + "v4";
+// Yeni sürümde bu numarayı ve index.html / tasarim.js içindeki ?v= numaralarını birlikte artır.
+const CACHE_NAME = CACHE_PREFIX + "v5";
 const ASSETS = [
   "./",
   "./index.html",
@@ -46,7 +47,7 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS))
+      .then((cache) => cache.addAll(ASSETS.map((path) => new Request(path, { cache: "reload" }))))
       .then(() => self.skipWaiting())
   );
 });
@@ -80,7 +81,8 @@ self.addEventListener("fetch", (event) => {
 
 async function networkFirst(event, url) {
   try {
-    const response = await fetch(event.request);
+    // no-cache: eski sayfa ile yeni stil karışmasın diye her seferinde sunucuya sorulur.
+    const response = await fetch(event.request.url, { cache: "no-cache" });
     if (response.ok && !response.redirected) {
       const copy = response.clone();
       event.waitUntil(

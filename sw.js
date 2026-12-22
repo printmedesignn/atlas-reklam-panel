@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "atlas-reklam-";
 // Yeni sürümde bu numarayı ve index.html / tasarim.js içindeki ?v= numaralarını birlikte artır.
-const CACHE_NAME = CACHE_PREFIX + "v6";
+const CACHE_NAME = CACHE_PREFIX + "v7";
 const ASSETS = [
   "./",
   "./index.html",
@@ -42,7 +42,11 @@ const ASSETS = [
 const ASSET_URLS = ASSETS.map((path) => new URL(path, self.location).href);
 
 // Doku fotoğrafları büyüktür ve değişmez: ilk kullanımda saklanır, sonra önbellekten gelir.
+// Ayrı önbellekte durur ki her güncellemede yeniden inmesin; dosyalar değişirse numarayı artır.
+const PHOTO_CACHE = CACHE_PREFIX + "doku-1";
 const PHOTO_DIR = new URL("./doku/", self.location).href;
+// Lazer çizim motoru ve yazı tipleri: ilk kullanımda saklanır, her sürümde yenilenir.
+const CUT_DIRS = ["./kesim/", "./fonts/cizim/"].map((path) => new URL(path, self.location).href);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -61,7 +65,7 @@ self.addEventListener("activate", (event) => {
       .then((names) =>
         Promise.all(
           names
-            .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME)
+            .filter((name) => name.startsWith(CACHE_PREFIX) && name !== CACHE_NAME && name !== PHOTO_CACHE)
             .map((name) => caches.delete(name))
         )
       )
@@ -75,7 +79,8 @@ self.addEventListener("fetch", (event) => {
   const { request } = event;
   const url = request.url.split(/[?#]/)[0];
   if (request.method !== "GET") return;
-  if (url.startsWith(PHOTO_DIR)) return event.respondWith(cacheFirst(event, url));
+  if (url.startsWith(PHOTO_DIR)) return event.respondWith(cacheFirst(event, url, PHOTO_CACHE));
+  if (CUT_DIRS.some((dir) => url.startsWith(dir))) return event.respondWith(cacheFirst(event, url, CACHE_NAME));
   if (!ASSET_URLS.includes(url)) return;
   event.respondWith(networkFirst(event, url));
 });
@@ -99,8 +104,8 @@ async function networkFirst(event, url) {
   }
 }
 
-async function cacheFirst(event, url) {
-  const cache = await caches.open(CACHE_NAME);
+async function cacheFirst(event, url, name) {
+  const cache = await caches.open(name);
   const cached = await cache.match(url);
   if (cached) return cached;
   const response = await fetch(event.request);

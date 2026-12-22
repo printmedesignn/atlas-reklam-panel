@@ -7,8 +7,8 @@
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#f59e0b">
     <!-- Tailwind ve Inter yerel dosyalardan yüklenir (çevrimdışı çalışması için) -->
-    <link rel="stylesheet" href="./tailwind.css?v=6">
-    <link rel="stylesheet" href="./fonts.css?v=6">
+    <link rel="stylesheet" href="./tailwind.css?v=7">
+    <link rel="stylesheet" href="./fonts.css?v=7">
     <style>
         @font-face {
             font-family: 'Inter';
@@ -463,6 +463,7 @@
             <section id="tab-design" class="tab-panel hidden space-y-4">
                 <div id="ds-modes" class="grid grid-cols-3 gap-1 bg-[#161a23] border border-[#262c3a] rounded-2xl p-1"></div>
 
+                <div class="space-y-4"><!-- önizleme yalnız bu bölüm boyunca yukarıda sabit kalır -->
                 <div class="sticky top-[65px] z-20 -mx-4 px-4 py-2 bg-[#0d0f14]">
                     <div class="relative">
                         <canvas id="ds-canvas" width="1200" height="900" role="img" aria-label="Tasarım önizlemesi" class="block mx-auto max-w-full max-h-[44vh] rounded-2xl touch-none select-none"></canvas>
@@ -503,6 +504,21 @@
                         <button id="ds-save" class="bg-[#0d0f14] hover:bg-[#1e2431] border border-cyan-500/40 text-cyan-400 text-xs font-bold py-3 rounded-xl active:scale-95 transition">Tasarımı Kaydet</button>
                         <button id="ds-order" class="bg-amber-500 hover:bg-amber-400 text-[#0d0f14] text-xs font-bold py-3 rounded-xl active:scale-95 transition">Siparişe Aktar</button>
                     </div>
+                </div>
+
+                </div>
+
+                <!-- Lazer kesim çizimi -->
+                <div id="ds-cut" class="bg-[#161a23] border border-cyan-500/30 rounded-2xl p-4 space-y-3.5">
+                    <div>
+                        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Lazer Kesim (DXF)</h3>
+                        <p class="text-[11px] text-slate-500 mt-1">Yukarıdaki yazıdan kendiliğinden hazırlanır. Ölçüler milimetredir.</p>
+                    </div>
+                    <div id="ds-cut-view" class="relative bg-white rounded-xl overflow-hidden h-40 flex items-center justify-center text-xs text-slate-500 text-center p-3">Çizim hazırlanıyor…</div>
+                    <div class="flex gap-4 text-[11px] font-semibold text-slate-300"><span><span class="text-rose-500">━</span> Yazı</span><span><span class="text-blue-500">━</span> Kontur</span><span id="ds-cut-zoom" class="ml-auto text-slate-500 font-medium"></span></div>
+                    <div id="ds-cut-opts" class="space-y-3.5"></div>
+                    <div id="ds-cut-info" class="space-y-2 pt-3 border-t border-[#262c3a] text-xs"></div>
+                    <button id="ds-cut-save" class="w-full bg-cyan-500 hover:bg-cyan-400 text-[#0d0f14] text-xs font-bold py-3 rounded-xl active:scale-95 transition">DXF Dosyasını İndir</button>
                 </div>
 
                 <div>
@@ -1587,8 +1603,8 @@
             renderAll();
         };
     </script>
-    <script src="./tasarim.js?v=6"></script>
-    <script src="./hareket.js?v=6"></script>
+    <script src="./tasarim.js?v=7"></script>
+    <script src="./hareket.js?v=7"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js');

@@ -1,0 +1,2857 @@
+async function zr(i={}){var t,e=i,n=typeof window=="object",s=typeof WorkerGlobalScope<"u",r=typeof process=="object"&&process.versions?.node&&process.type!="renderer";if(r){let{createRequire:h}=await import("module");var o=h(import.meta.url)}var l=[],a="./this.program",c=(h,I)=>{throw I},u=import.meta.url,f="";function p(h){return e.locateFile?e.locateFile(h,f):f+h}var g,x;if(r){var y=o("fs");u.startsWith("file:")&&(f=o("path").dirname(o("url").fileURLToPath(u))+"/"),x=h=>{h=U(h)?new URL(h):h;var I=y.readFileSync(h);return I},g=async(h,I=!0)=>{h=U(h)?new URL(h):h;var M=y.readFileSync(h,I?void 0:"utf8");return M},process.argv.length>1&&(a=process.argv[1].replace(/\\/g,"/")),l=process.argv.slice(2),c=(h,I)=>{throw process.exitCode=h,I}}else if(n||s){try{f=new URL(".",u).href}catch{}s&&(x=h=>{var I=new XMLHttpRequest;return I.open("GET",h,!1),I.responseType="arraybuffer",I.send(null),new Uint8Array(I.response)}),g=async h=>{if(U(h))return new Promise((M,F)=>{var w=new XMLHttpRequest;w.open("GET",h,!0),w.responseType="arraybuffer",w.onload=()=>{if(w.status==200||w.status==0&&w.response){M(w.response);return}F(w.status)},w.onerror=F,w.send(null)});var I=await fetch(h,{credentials:"same-origin"});if(I.ok)return I.arrayBuffer();throw new Error(I.status+" : "+I.url)}}var v=console.log.bind(console),E=console.error.bind(console),L,$=!1,X,U=h=>h.startsWith("file://"),A,T,C,W,H,rt,K,ht,z,bt,Ot,Zt,R,yt=!1;function ve(){var h=C.buffer;e.HEAP8=W=new Int8Array(h),rt=new Int16Array(h),e.HEAPU8=H=new Uint8Array(h),e.HEAPU16=K=new Uint16Array(h),e.HEAP32=ht=new Int32Array(h),e.HEAPU32=z=new Uint32Array(h),e.HEAPF32=bt=new Float32Array(h),Ot=new Float64Array(h),Zt=new BigInt64Array(h),R=new BigUint64Array(h)}function An(){if(e.preRun)for(typeof e.preRun=="function"&&(e.preRun=[e.preRun]);e.preRun.length;)Rn(e.preRun.shift());Ce(Me)}function In(){yt=!0,Q.__wasm_call_ctors()}function mn(){if(e.postRun)for(typeof e.postRun=="function"&&(e.postRun=[e.postRun]);e.postRun.length;)On(e.postRun.shift());Ce(Le)}var ot=0,xt=null;function Pn(h){ot++,e.monitorRunDependencies?.(ot)}function En(h){if(ot--,e.monitorRunDependencies?.(ot),ot==0&&xt){var I=xt;xt=null,I()}}function De(h){e.onAbort?.(h),h="Aborted("+h+")",E(h),$=!0,h+=". Build with -sASSERTIONS for more info.";var I=new WebAssembly.RuntimeError(h);throw T?.(I),I}var Wt;function Sn(){return e.locateFile?p("harfbuzz.wasm"):new URL("harfbuzz.wasm",import.meta.url).href}function vn(h){if(h==Wt&&L)return new Uint8Array(L);if(x)return x(h);throw"both async and sync fetching of the wasm failed"}async function Dn(h){if(!L)try{var I=await g(h);return new Uint8Array(I)}catch{}return vn(h)}async function Tn(h,I){try{var M=await Dn(h),F=await WebAssembly.instantiate(M,I);return F}catch(w){E(`failed to asynchronously prepare wasm: ${w}`),De(w)}}async function Cn(h,I,M){if(!h&&!U(I)&&!r)try{var F=fetch(I,{credentials:"same-origin"}),w=await WebAssembly.instantiateStreaming(F,M);return w}catch(G){E(`wasm streaming compile failed: ${G}`),E("falling back to ArrayBuffer instantiation")}return Tn(I,M)}function Ln(){return{env:Ge,wasi_snapshot_preview1:Ge}}async function Mn(){function h(G,Qt){return Q=G.exports,e.wasmExports=Q,C=Q.memory,ve(),It=Q.__indirect_function_table,$r(Q),En("wasm-instantiate"),Q}Pn("wasm-instantiate");function I(G){return h(G.instance)}var M=Ln();if(e.instantiateWasm)return new Promise((G,Qt)=>{e.instantiateWasm(M,(Gr,Vr)=>{G(h(Gr,Vr))})});Wt??=Sn();var F=await Cn(L,Wt,M),w=I(F);return w}class Te{name="ExitStatus";constructor(I){this.message=`Program terminated with exit(${I})`,this.status=I}}var Ce=h=>{for(;h.length>0;)h.shift()(e)},Le=[],On=h=>Le.push(h),Me=[],Rn=h=>Me.push(h),qt=!0,wn=h=>Ue(h),Nn=()=>Xe(),kn=()=>De(""),Oe=0,Fn=()=>{qt=!1,Oe=0},At={},Re=h=>{if(h instanceof Te||h=="unwind")return X;c(1,h)},we=()=>qt||Oe>0,Ne=h=>{X=h,we()||(e.onExit?.(h),$=!0),c(h,new Te(h))},Hn=(h,I)=>{X=h,Ne(h)},Bn=Hn,Un=()=>{if(!we())try{Bn(X)}catch(h){Re(h)}},$n=h=>{if(!$)try{h(),Un()}catch(I){Re(I)}},Xn=()=>performance.now(),Gn=(h,I)=>{if(At[h]&&(clearTimeout(At[h].id),delete At[h]),!I)return 0;var M=setTimeout(()=>{delete At[h],$n(()=>Be(h,Xn()))},I);return At[h]={id:M,timeout_ms:I},0},Vn=()=>2147483648,zn=(h,I)=>Math.ceil(h/I)*I,Yn=h=>{var I=C.buffer.byteLength,M=(h-I+65535)/65536|0;try{return C.grow(M),ve(),1}catch{}},Zn=h=>{var I=H.length;h>>>=0;var M=Vn();if(h>M)return!1;for(var F=1;F<=4;F*=2){var w=I*(1+.2/F);w=Math.min(w,h+100663296);var G=Math.min(M,zn(Math.max(h,w),65536)),Qt=Yn(G);if(Qt)return!0}return!1},ke=h=>{let I=h.length;return[I%128|128,I>>7,...h]},Wn={i:127,p:127,j:126,f:125,d:124,e:111},Fe=h=>ke(Array.from(h,I=>{var M=Wn[I];return M})),qn=(h,I)=>{var M=Uint8Array.of(0,97,115,109,1,0,0,0,1,...ke([1,96,...Fe(I.slice(1)),...Fe(I[0]==="v"?"":I[0])]),2,7,1,1,101,1,102,0,0,7,5,1,1,102,0,0),F=new WebAssembly.Module(M),w=new WebAssembly.Instance(F,{e:{f:h}}),G=w.exports.f;return G},It,He=h=>It.get(h),jn=(h,I)=>{if(lt)for(var M=h;M<h+I;M++){var F=He(M);F&&lt.set(F,M)}},lt,Jn=h=>(lt||(lt=new WeakMap,jn(0,It.length)),lt.get(h)||0),jt=[],Kn=()=>jt.length?jt.pop():It.grow(1),Jt=(h,I)=>It.set(h,I),Qn=(h,I)=>{var M=Jn(h);if(M)return M;var F=Kn();try{Jt(F,h)}catch(G){if(!(G instanceof TypeError))throw G;var w=qn(h,I);Jt(F,w)}return lt.set(h,F),F},ts=h=>{lt.delete(He(h)),Jt(h,null),jt.push(h)},es=h=>$e(h);e.noExitRuntime&&(qt=e.noExitRuntime),e.print&&(v=e.print),e.printErr&&(E=e.printErr),e.wasmBinary&&(L=e.wasmBinary),e.arguments&&(l=e.arguments),e.thisProgram&&(a=e.thisProgram),e.wasmExports=Q,e.stackSave=Nn,e.stackRestore=wn,e.stackAlloc=es,e.addFunction=Qn,e.removeFunction=ts;var ns,ss,is,rs,os,ls,cs,as,us,hs,fs,_s,ps,ds,gs,bs,ys,xs,As,Is,ms,Ps,Es,Ss,vs,Ds,Ts,Cs,Ls,Ms,Os,Rs,ws,Ns,ks,Fs,Hs,Bs,Us,$s,Xs,Gs,Vs,zs,Ys,Zs,Ws,qs,js,Js,Ks,Qs,ti,ei,ni,si,ii,ri,oi,li,ci,ai,ui,hi,fi,_i,pi,di,gi,bi,yi,xi,Ai,Ii,mi,Pi,Ei,Si,vi,Di,Ti,Ci,Li,Mi,Oi,Ri,wi,Ni,ki,Fi,Hi,Bi,Ui,$i,Xi,Gi,Vi,zi,Yi,Zi,Wi,qi,ji,Ji,Ki,Qi,tr,er,nr,sr,ir,rr,or,lr,cr,ar,ur,hr,fr,_r,pr,dr,gr,br,yr,xr,Ar,Ir,mr,Pr,Er,Sr,vr,Dr,Tr,Cr,Lr,Mr,Or,Rr,wr,Nr,kr,Fr,Hr,Br,Ur,Be,Ue,$e,Xe;function $r(h){e._hb_blob_create=ns=h.hb_blob_create,e._hb_blob_destroy=ss=h.hb_blob_destroy,e._hb_blob_get_length=is=h.hb_blob_get_length,e._hb_blob_get_data=rs=h.hb_blob_get_data,e._hb_buffer_serialize=os=h.hb_buffer_serialize,e._hb_buffer_create=ls=h.hb_buffer_create,e._hb_buffer_reset=cs=h.hb_buffer_reset,e._hb_buffer_reference=as=h.hb_buffer_reference,e._hb_buffer_destroy=us=h.hb_buffer_destroy,e._hb_buffer_get_content_type=hs=h.hb_buffer_get_content_type,e._hb_buffer_set_direction=fs=h.hb_buffer_set_direction,e._hb_buffer_set_script=_s=h.hb_buffer_set_script,e._hb_buffer_set_language=ps=h.hb_buffer_set_language,e._hb_buffer_set_flags=ds=h.hb_buffer_set_flags,e._hb_buffer_set_cluster_level=gs=h.hb_buffer_set_cluster_level,e._hb_buffer_clear_contents=bs=h.hb_buffer_clear_contents,e._hb_buffer_add=ys=h.hb_buffer_add,e._hb_buffer_get_length=xs=h.hb_buffer_get_length,e._hb_buffer_get_glyph_infos=As=h.hb_buffer_get_glyph_infos,e._hb_buffer_get_glyph_positions=Is=h.hb_buffer_get_glyph_positions,e._hb_glyph_info_get_glyph_flags=ms=h.hb_glyph_info_get_glyph_flags,e._hb_buffer_guess_segment_properties=Ps=h.hb_buffer_guess_segment_properties,e._hb_buffer_add_utf8=Es=h.hb_buffer_add_utf8,e._hb_buffer_add_utf16=Ss=h.hb_buffer_add_utf16,e._hb_buffer_add_codepoints=vs=h.hb_buffer_add_codepoints,e._hb_buffer_set_message_func=Ds=h.hb_buffer_set_message_func,e._hb_language_from_string=Ts=h.hb_language_from_string,e._hb_language_to_string=Cs=h.hb_language_to_string,e._hb_script_from_string=Ls=h.hb_script_from_string,e._hb_version=Ms=h.hb_version,e._hb_version_string=Os=h.hb_version_string,e._hb_feature_from_string=Rs=h.hb_feature_from_string,e._hb_feature_to_string=ws=h.hb_feature_to_string,e._hb_variation_from_string=Ns=h.hb_variation_from_string,e._hb_variation_to_string=ks=h.hb_variation_to_string,e._malloc=Fs=h.malloc,e._free=Hs=h.free,e._hb_draw_funcs_set_move_to_func=Bs=h.hb_draw_funcs_set_move_to_func,e._hb_draw_funcs_set_line_to_func=Us=h.hb_draw_funcs_set_line_to_func,e._hb_draw_funcs_set_quadratic_to_func=$s=h.hb_draw_funcs_set_quadratic_to_func,e._hb_draw_funcs_set_cubic_to_func=Xs=h.hb_draw_funcs_set_cubic_to_func,e._hb_draw_funcs_set_close_path_func=Gs=h.hb_draw_funcs_set_close_path_func,e._hb_draw_funcs_create=Vs=h.hb_draw_funcs_create,e._hb_draw_funcs_destroy=zs=h.hb_draw_funcs_destroy,e._hb_face_create=Ys=h.hb_face_create,e._hb_face_reference=Zs=h.hb_face_reference,e._hb_face_destroy=Ws=h.hb_face_destroy,e._hb_face_reference_table=qs=h.hb_face_reference_table,e._hb_face_get_upem=js=h.hb_face_get_upem,e._hb_face_collect_unicodes=Js=h.hb_face_collect_unicodes,e._hb_font_funcs_create=Ks=h.hb_font_funcs_create,e._hb_font_funcs_destroy=Qs=h.hb_font_funcs_destroy,e._hb_font_funcs_set_font_h_extents_func=ti=h.hb_font_funcs_set_font_h_extents_func,e._hb_font_funcs_set_font_v_extents_func=ei=h.hb_font_funcs_set_font_v_extents_func,e._hb_font_funcs_set_nominal_glyph_func=ni=h.hb_font_funcs_set_nominal_glyph_func,e._hb_font_funcs_set_nominal_glyphs_func=si=h.hb_font_funcs_set_nominal_glyphs_func,e._hb_font_funcs_set_variation_glyph_func=ii=h.hb_font_funcs_set_variation_glyph_func,e._hb_font_funcs_set_glyph_h_advance_func=ri=h.hb_font_funcs_set_glyph_h_advance_func,e._hb_font_funcs_set_glyph_v_advance_func=oi=h.hb_font_funcs_set_glyph_v_advance_func,e._hb_font_funcs_set_glyph_h_advances_func=li=h.hb_font_funcs_set_glyph_h_advances_func,e._hb_font_funcs_set_glyph_v_advances_func=ci=h.hb_font_funcs_set_glyph_v_advances_func,e._hb_font_funcs_set_glyph_h_origin_func=ai=h.hb_font_funcs_set_glyph_h_origin_func,e._hb_font_funcs_set_glyph_v_origin_func=ui=h.hb_font_funcs_set_glyph_v_origin_func,e._hb_font_funcs_set_glyph_h_kerning_func=hi=h.hb_font_funcs_set_glyph_h_kerning_func,e._hb_font_funcs_set_glyph_extents_func=fi=h.hb_font_funcs_set_glyph_extents_func,e._hb_font_funcs_set_glyph_name_func=_i=h.hb_font_funcs_set_glyph_name_func,e._hb_font_funcs_set_glyph_from_name_func=pi=h.hb_font_funcs_set_glyph_from_name_func,e._hb_font_get_h_extents=di=h.hb_font_get_h_extents,e._hb_font_get_v_extents=gi=h.hb_font_get_v_extents,e._hb_font_get_glyph=bi=h.hb_font_get_glyph,e._hb_font_get_nominal_glyph=yi=h.hb_font_get_nominal_glyph,e._hb_font_get_variation_glyph=xi=h.hb_font_get_variation_glyph,e._hb_font_get_glyph_h_advance=Ai=h.hb_font_get_glyph_h_advance,e._hb_font_get_glyph_v_advance=Ii=h.hb_font_get_glyph_v_advance,e._hb_font_get_glyph_h_origin=mi=h.hb_font_get_glyph_h_origin,e._hb_font_get_glyph_v_origin=Pi=h.hb_font_get_glyph_v_origin,e._hb_font_get_glyph_extents=Ei=h.hb_font_get_glyph_extents,e._hb_font_get_glyph_from_name=Si=h.hb_font_get_glyph_from_name,e._hb_font_draw_glyph_or_fail=vi=h.hb_font_draw_glyph_or_fail,e._hb_font_paint_glyph_or_fail=Di=h.hb_font_paint_glyph_or_fail,e._hb_font_draw_glyph=Ti=h.hb_font_draw_glyph,e._hb_font_paint_glyph=Ci=h.hb_font_paint_glyph,e._hb_font_glyph_to_string=Li=h.hb_font_glyph_to_string,e._hb_font_create=Mi=h.hb_font_create,e._hb_font_set_variations=Oi=h.hb_font_set_variations,e._hb_font_create_sub_font=Ri=h.hb_font_create_sub_font,e._hb_font_reference=wi=h.hb_font_reference,e._hb_font_destroy=Ni=h.hb_font_destroy,e._hb_font_get_face=ki=h.hb_font_get_face,e._hb_font_set_funcs=Fi=h.hb_font_set_funcs,e._hb_font_set_scale=Hi=h.hb_font_set_scale,e._hb_ot_color_has_palettes=Bi=h.hb_ot_color_has_palettes,e._hb_ot_color_palette_get_count=Ui=h.hb_ot_color_palette_get_count,e._hb_ot_color_palette_get_name_id=$i=h.hb_ot_color_palette_get_name_id,e._hb_ot_color_palette_color_get_name_id=Xi=h.hb_ot_color_palette_color_get_name_id,e._hb_ot_color_palette_get_flags=Gi=h.hb_ot_color_palette_get_flags,e._hb_ot_color_palette_get_colors=Vi=h.hb_ot_color_palette_get_colors,e._hb_ot_color_has_layers=zi=h.hb_ot_color_has_layers,e._hb_ot_color_has_paint=Yi=h.hb_ot_color_has_paint,e._hb_ot_color_glyph_has_paint=Zi=h.hb_ot_color_glyph_has_paint,e._hb_ot_color_glyph_get_layers=Wi=h.hb_ot_color_glyph_get_layers,e._hb_ot_color_has_png=qi=h.hb_ot_color_has_png,e._hb_ot_color_glyph_reference_png=ji=h.hb_ot_color_glyph_reference_png,e._hb_ot_layout_get_glyph_class=Ji=h.hb_ot_layout_get_glyph_class,e._hb_ot_layout_get_ligature_carets=Ki=h.hb_ot_layout_get_ligature_carets,e._hb_ot_layout_table_get_script_tags=Qi=h.hb_ot_layout_table_get_script_tags,e._hb_ot_layout_table_get_feature_tags=tr=h.hb_ot_layout_table_get_feature_tags,e._hb_ot_layout_script_get_language_tags=er=h.hb_ot_layout_script_get_language_tags,e._hb_ot_layout_language_get_feature_tags=nr=h.hb_ot_layout_language_get_feature_tags,e._hb_ot_layout_feature_get_lookups=sr=h.hb_ot_layout_feature_get_lookups,e._hb_ot_layout_feature_get_name_ids=ir=h.hb_ot_layout_feature_get_name_ids,e._hb_ot_metrics_get_position_with_fallback=rr=h.hb_ot_metrics_get_position_with_fallback,e._hb_ot_layout_lookup_get_optical_bound=or=h.hb_ot_layout_lookup_get_optical_bound,e._hb_ot_tags_from_script_and_language=lr=h.hb_ot_tags_from_script_and_language,e._hb_ot_metrics_get_position=cr=h.hb_ot_metrics_get_position,e._hb_ot_metrics_get_variation=ar=h.hb_ot_metrics_get_variation,e._hb_ot_metrics_get_x_variation=ur=h.hb_ot_metrics_get_x_variation,e._hb_ot_metrics_get_y_variation=hr=h.hb_ot_metrics_get_y_variation,e._hb_ot_name_list_names=fr=h.hb_ot_name_list_names,e._hb_ot_name_get_utf16=_r=h.hb_ot_name_get_utf16,e._hb_set_create=pr=h.hb_set_create,e._hb_set_destroy=dr=h.hb_set_destroy,e._hb_ot_tag_to_script=gr=h.hb_ot_tag_to_script,e._hb_ot_tag_to_language=br=h.hb_ot_tag_to_language,e._hb_ot_tags_to_script_and_language=yr=h.hb_ot_tags_to_script_and_language,e._hb_ot_var_get_axis_infos=xr=h.hb_ot_var_get_axis_infos,e._hb_paint_funcs_set_push_transform_func=Ar=h.hb_paint_funcs_set_push_transform_func,e._hb_paint_funcs_set_pop_transform_func=Ir=h.hb_paint_funcs_set_pop_transform_func,e._hb_paint_funcs_set_color_glyph_func=mr=h.hb_paint_funcs_set_color_glyph_func,e._hb_paint_funcs_set_push_clip_glyph_func=Pr=h.hb_paint_funcs_set_push_clip_glyph_func,e._hb_paint_funcs_set_push_clip_rectangle_func=Er=h.hb_paint_funcs_set_push_clip_rectangle_func,e._hb_paint_funcs_set_pop_clip_func=Sr=h.hb_paint_funcs_set_pop_clip_func,e._hb_paint_funcs_set_color_func=vr=h.hb_paint_funcs_set_color_func,e._hb_paint_funcs_set_image_func=Dr=h.hb_paint_funcs_set_image_func,e._hb_paint_funcs_set_linear_gradient_func=Tr=h.hb_paint_funcs_set_linear_gradient_func,e._hb_paint_funcs_set_radial_gradient_func=Cr=h.hb_paint_funcs_set_radial_gradient_func,e._hb_paint_funcs_set_sweep_gradient_func=Lr=h.hb_paint_funcs_set_sweep_gradient_func,e._hb_paint_funcs_set_push_group_func=Mr=h.hb_paint_funcs_set_push_group_func,e._hb_paint_funcs_set_pop_group_func=Or=h.hb_paint_funcs_set_pop_group_func,e._hb_paint_funcs_set_custom_palette_color_func=Rr=h.hb_paint_funcs_set_custom_palette_color_func,e._hb_paint_funcs_create=wr=h.hb_paint_funcs_create,e._hb_paint_funcs_destroy=Nr=h.hb_paint_funcs_destroy,e._hb_color_line_get_color_stops=kr=h.hb_color_line_get_color_stops,e._hb_color_line_get_extend=Fr=h.hb_color_line_get_extend,e._hb_set_get_population=Hr=h.hb_set_get_population,e._hb_set_next_many=Br=h.hb_set_next_many,e._hb_shape=Ur=h.hb_shape,Be=h._emscripten_timeout,Ue=h._emscripten_stack_restore,$e=h._emscripten_stack_alloc,Xe=h.emscripten_stack_get_current}var Ge={_abort_js:kn,_emscripten_runtime_keepalive_clear:Fn,_setitimer_js:Gn,emscripten_resize_heap:Zn,proc_exit:Ne},Q=await Mn();function Kt(){if(ot>0){xt=Kt;return}if(An(),ot>0){xt=Kt;return}function h(){e.calledRun=!0,!$&&(In(),A?.(e),e.onRuntimeInitialized?.(),mn())}e.setStatus?(e.setStatus("Running..."),setTimeout(()=>{setTimeout(()=>e.setStatus(""),1),h()},1)):h()}function Xr(){if(e.preInit)for(typeof e.preInit=="function"&&(e.preInit=[e.preInit]);e.preInit.length>0;)e.preInit.shift()()}return Xr(),Kt(),yt?t=e:t=new Promise((h,I)=>{A=h,T=I}),t}var Ve=zr;var _,d,Ye,Yr=new TextDecoder("utf8"),Zr=new TextEncoder,Ze=new FinalizationRegistry(i=>{i()});function kt(i,t){let e=i.ptr;Ze.register(i,()=>t(e))}function Wr(i){_=i,d=_.wasmExports,Ye=_.addFunction(t=>{d.free(t)},"vi")}function D(i){return(i.charCodeAt(0)&255)<<24|(i.charCodeAt(1)&255)<<16|(i.charCodeAt(2)&255)<<8|(i.charCodeAt(3)&255)<<0}function ft(i){return String.fromCharCode(i>>24&255,i>>16&255,i>>8&255,i>>0&255)}function Et(i,t){let e;return t==null?e=_.HEAPU8.indexOf(0,i):e=i+t,Yr.decode(_.HEAPU8.subarray(i,e))}function qr(i,t){let e=i/2+t;return String.fromCharCode(..._.HEAPU16.subarray(i/2,e))}function wt(i){let t=d.malloc(i.length+1);for(let e=0;e<i.length;++e){let n=i.charCodeAt(e);if(n>127)throw new Error("Expected ASCII text");_.HEAPU8[t+e]=n}return _.HEAPU8[t+i.length]=0,{ptr:t,length:i.length,free:function(){d.free(t)}}}function jr(i){let t=d.malloc(i.length);return Zr.encodeInto(i,_.HEAPU8.subarray(t,t+i.length)),{ptr:t,length:i.length,free:function(){d.free(t)}}}function Jr(i){let t=d.malloc(i.length*2),e=_.HEAPU16.subarray(t/2,t/2+i.length);for(let n=0;n<e.length;++n)e[n]=i.charCodeAt(n);return{ptr:t,length:e.length,free:function(){d.free(t)}}}function Kr(i){return Et(d.hb_language_to_string(i))}function Qr(i){let t=wt(i),e=d.hb_language_from_string(t.ptr,-1);return t.free(),e}function to(i){let t=d.hb_set_get_population(i),e=d.malloc(t<<2),n=e>>2;return d.hb_set_next_many(i,-1,e,t),_.HEAPU32.subarray(n,n+t)}var Nt=[void 0],We=[];function J(i){if(i===void 0)return 0;let t=We.pop()??Nt.length;return Nt[t]=i,t}function q(i){return Nt[i]}function Pt(i){i!==0&&(Nt[i]=void 0,We.push(i))}function eo(i){return{red:i>>8&255,green:i>>16&255,blue:i>>24&255,alpha:i&255}}function ze(i){return(i.red<<8|i.green<<16|i.blue<<24|i.alpha)>>>0}var qe=class{constructor(i){let t=i instanceof Uint8Array?i:new Uint8Array(i),e=d.malloc(t.byteLength);_.HEAPU8.set(t,e),this.ptr=d.hb_blob_create(e,t.byteLength,2,e,Ye),kt(this,d.hb_blob_destroy)}},mt=65535;var te=class{constructor(i,t=0){typeof i=="number"?this.ptr=d.hb_face_reference(i):this.ptr=d.hb_face_create(i.ptr,t),this.upem=d.hb_face_get_upem(this.ptr),kt(this,d.hb_face_destroy)}referenceTable(i){let t=d.hb_face_reference_table(this.ptr,D(i)),e=d.hb_blob_get_length(t);if(!e)return;let n=d.hb_blob_get_data(t,0);return _.HEAPU8.subarray(n,n+e)}getAxisInfos(){let i=_.stackSave(),t=_.stackAlloc(2048),e=_.stackAlloc(4);_.HEAPU32[e/4]=64,d.hb_ot_var_get_axis_infos(this.ptr,0,e,t);let n={};return Array.from({length:_.HEAPU32[e/4]}).forEach((s,r)=>{let o={axisIndex:_.HEAPU32[t/4+r*8],tag:ft(_.HEAPU32[t/4+r*8+1]),nameId:_.HEAPU32[t/4+r*8+2],flags:_.HEAPU32[t/4+r*8+3],min:_.HEAPF32[t/4+r*8+4],default:_.HEAPF32[t/4+r*8+5],max:_.HEAPF32[t/4+r*8+6]};n[o.tag]=o}),_.stackRestore(i),n}collectUnicodes(){let i=d.hb_set_create();d.hb_face_collect_unicodes(this.ptr,i);let t=to(i);return d.hb_set_destroy(i),t}getTableScriptTags(i){let t=_.stackSave(),e=D(i),n=0,s=128,r=_.stackAlloc(4),o=_.stackAlloc(512),l=[];for(;s==128;){_.HEAPU32[r/4]=s,d.hb_ot_layout_table_get_script_tags(this.ptr,e,n,r,o),s=_.HEAPU32[r/4];let a=_.HEAPU32.subarray(o/4,o/4+s);l.push(...Array.from(a).map(ft)),n+=s}return _.stackRestore(t),l}getTableFeatureTags(i){let t=_.stackSave(),e=D(i),n=0,s=128,r=_.stackAlloc(4),o=_.stackAlloc(512),l=[];for(;s==128;){_.HEAPU32[r/4]=s,d.hb_ot_layout_table_get_feature_tags(this.ptr,e,n,r,o),s=_.HEAPU32[r/4];let a=_.HEAPU32.subarray(o/4,o/4+s);l.push(...Array.from(a).map(ft)),n+=s}return _.stackRestore(t),l}getScriptLanguageTags(i,t){let e=_.stackSave(),n=D(i),s=0,r=128,o=_.stackAlloc(4),l=_.stackAlloc(512),a=[];for(;r==128;){_.HEAPU32[o/4]=r,d.hb_ot_layout_script_get_language_tags(this.ptr,n,t,s,o,l),r=_.HEAPU32[o/4];let c=_.HEAPU32.subarray(l/4,l/4+r);a.push(...Array.from(c).map(ft)),s+=r}return _.stackRestore(e),a}getLanguageFeatureTags(i,t,e){let n=_.stackSave(),s=D(i),r=0,o=128,l=_.stackAlloc(4),a=_.stackAlloc(512),c=[];for(;o==128;){_.HEAPU32[l/4]=o,d.hb_ot_layout_language_get_feature_tags(this.ptr,s,t,e,r,l,a),o=_.HEAPU32[l/4];let u=_.HEAPU32.subarray(a/4,a/4+o);c.push(...Array.from(u).map(ft)),r+=o}return _.stackRestore(n),c}getFeatureLookups(i,t){let e=_.stackSave(),n=D(i),s=0,r=128,o=_.stackAlloc(4),l=_.stackAlloc(512),a=[];for(;r==128;){_.HEAPU32[o/4]=r,d.hb_ot_layout_feature_get_lookups(this.ptr,n,t,s,o,l),r=_.HEAPU32[o/4];let c=_.HEAPU32.subarray(l/4,l/4+r);a.push(...Array.from(c)),s+=r}return _.stackRestore(e),a}getGlyphClass(i){return d.hb_ot_layout_get_glyph_class(this.ptr,i)}listNames(){let i=_.stackSave(),t=_.stackAlloc(4),e=d.hb_ot_name_list_names(this.ptr,t),n=_.HEAPU32[t/4],s=[];for(let r=0;r<n;r++)s.push({nameId:_.HEAPU32[e/4+r*3],language:Kr(_.HEAPU32[e/4+r*3+2])});return _.stackRestore(i),s}getName(i,t){let e=_.stackSave(),n=Qr(t),s=d.hb_ot_name_get_utf16(this.ptr,i,n,0,0)+1,r=_.stackAlloc(4),o=d.malloc(s*2);_.HEAPU32[r/4]=s,d.hb_ot_name_get_utf16(this.ptr,i,n,r,o);let l=qr(o,s-1);return d.free(o),_.stackRestore(e),l}getFeatureNameIds(i,t){let e=_.stackSave(),n=D(i),s=_.stackAlloc(4),r=_.stackAlloc(4),o=_.stackAlloc(4),l=_.stackAlloc(4),a=_.stackAlloc(4),c=d.hb_ot_layout_feature_get_name_ids(this.ptr,n,t,s,r,o,l,a),u;if(c){let f=_.HEAPU32[s/4],p=_.HEAPU32[r/4],g=_.HEAPU32[o/4],x=_.HEAPU32[l/4],y=_.HEAPU32[a/4];u={paramUiLabelNameIds:Array.from({length:x},(v,E)=>y+E)},f!=mt&&(u.uiLabelNameId=f),p!=mt&&(u.uiTooltipTextNameId=p),g!=mt&&(u.sampleTextNameId=g)}return _.stackRestore(e),u}hasColorPalettes(){return!!d.hb_ot_color_has_palettes(this.ptr)}getColorPalettes(){let i=d.hb_ot_color_palette_get_count(this.ptr),t=[],e=_.stackSave(),n=_.stackAlloc(4),s=_.stackAlloc(512);for(let r=0;r<i;r++){let o=[],l=0,a=128;for(;a===128;){_.HEAPU32[n/4]=a,d.hb_ot_color_palette_get_colors(this.ptr,r,l,n,s),a=_.HEAPU32[n/4];for(let f=0;f<a;f++){let p=eo(_.HEAPU32[s/4+f]),g=d.hb_ot_color_palette_color_get_name_id(this.ptr,l+f);g!=mt&&(p.nameId=g),o.push(p)}l+=a}let c={colors:o,flags:d.hb_ot_color_palette_get_flags(this.ptr,r)},u=d.hb_ot_color_palette_get_name_id(this.ptr,r);u!=mt&&(c.nameId=u),t.push(c)}return _.stackRestore(e),t}hasColorLayers(){return!!d.hb_ot_color_has_layers(this.ptr)}getGlyphColorLayers(i){let t=[],e=_.stackSave(),n=_.stackAlloc(4),s=_.stackAlloc(1024),r=0,o=128;for(;o===128;){_.HEAPU32[n/4]=o,d.hb_ot_color_glyph_get_layers(this.ptr,i,r,n,s),o=_.HEAPU32[n/4];for(let l=0;l<o;l++){let a=s/4+l*2,c={glyph:_.HEAPU32[a]},u=_.HEAPU32[a+1];u!=65535&&(c.colorIndex=u),t.push(c)}r+=o}return _.stackRestore(e),t}hasColorPaint(){return!!d.hb_ot_color_has_paint(this.ptr)}glyphHasColorPaint(i){return!!d.hb_ot_color_glyph_has_paint(this.ptr,i)}hasColorPng(){return!!d.hb_ot_color_has_png(this.ptr)}},je=class{constructor(){this.funcPtrs=[],this.userDataPtrs=[],this.ptr=d.hb_draw_funcs_create();let i=this.ptr,t=this.funcPtrs,e=this.userDataPtrs;Ze.register(this,()=>{d.hb_draw_funcs_destroy(i);for(let n of t)_.removeFunction(n);for(let n of e)Pt(n)})}setMoveToFunc(i,t){let e=J(t);this.userDataPtrs.push(e);let n=_.addFunction((s,r,o,l,a,c)=>{i(l,a,q(r),q(c))},"viiiffi");this.funcPtrs.push(n),d.hb_draw_funcs_set_move_to_func(this.ptr,n,e,0)}setLineToFunc(i,t){let e=J(t);this.userDataPtrs.push(e);let n=_.addFunction((s,r,o,l,a,c)=>{i(l,a,q(r),q(c))},"viiiffi");this.funcPtrs.push(n),d.hb_draw_funcs_set_line_to_func(this.ptr,n,e,0)}setQuadraticToFunc(i,t){let e=J(t);this.userDataPtrs.push(e);let n=_.addFunction((s,r,o,l,a,c,u,f)=>{i(l,a,c,u,q(r),q(f))},"viiiffffi");this.funcPtrs.push(n),d.hb_draw_funcs_set_quadratic_to_func(this.ptr,n,e,0)}setCubicToFunc(i,t){let e=J(t);this.userDataPtrs.push(e);let n=_.addFunction((s,r,o,l,a,c,u,f,p,g)=>{i(l,a,c,u,f,p,q(r),q(g))},"viiiffffffi");this.funcPtrs.push(n),d.hb_draw_funcs_set_cubic_to_func(this.ptr,n,e,0)}setClosePathFunc(i,t){let e=J(t);this.userDataPtrs.push(e);let n=_.addFunction((s,r,o,l)=>{i(q(r),q(l))},"viiii");this.funcPtrs.push(n),d.hb_draw_funcs_set_close_path_func(this.ptr,n,e,0)}},Jo={HORIZONTAL_ASCENDER:D("hasc"),HORIZONTAL_DESCENDER:D("hdsc"),HORIZONTAL_LINE_GAP:D("hlgp"),HORIZONTAL_CLIPPING_ASCENT:D("hcla"),HORIZONTAL_CLIPPING_DESCENT:D("hcld"),VERTICAL_ASCENDER:D("vasc"),VERTICAL_DESCENDER:D("vdsc"),VERTICAL_LINE_GAP:D("vlgp"),HORIZONTAL_CARET_RISE:D("hcrs"),HORIZONTAL_CARET_RUN:D("hcrn"),HORIZONTAL_CARET_OFFSET:D("hcof"),VERTICAL_CARET_RISE:D("vcrs"),VERTICAL_CARET_RUN:D("vcrn"),VERTICAL_CARET_OFFSET:D("vcof"),X_HEIGHT:D("xhgt"),CAP_HEIGHT:D("cpht"),SUBSCRIPT_EM_X_SIZE:D("sbxs"),SUBSCRIPT_EM_Y_SIZE:D("sbys"),SUBSCRIPT_EM_X_OFFSET:D("sbxo"),SUBSCRIPT_EM_Y_OFFSET:D("sbyo"),SUPERSCRIPT_EM_X_SIZE:D("spxs"),SUPERSCRIPT_EM_Y_SIZE:D("spys"),SUPERSCRIPT_EM_X_OFFSET:D("spxo"),SUPERSCRIPT_EM_Y_OFFSET:D("spyo"),STRIKEOUT_SIZE:D("strs"),STRIKEOUT_OFFSET:D("stro"),UNDERLINE_SIZE:D("unds"),UNDERLINE_OFFSET:D("undo")},tt;function no(){return tt||(tt=new je,tt.setMoveToFunc((i,t,e)=>{e.push(`M${i},${t}`)}),tt.setLineToFunc((i,t,e)=>{e.push(`L${i},${t}`)}),tt.setCubicToFunc((i,t,e,n,s,r,o)=>{o.push(`C${i},${t} ${e},${n} ${s},${r}`)}),tt.setQuadraticToFunc((i,t,e,n,s)=>{s.push(`Q${i},${t} ${e},${n}`)}),tt.setClosePathFunc(i=>{i.push("Z")})),tt}var et;function so(){return et||(et=new je,et.setMoveToFunc((i,t,e)=>{e.push({type:"M",values:[i,t]})}),et.setLineToFunc((i,t,e)=>{e.push({type:"L",values:[i,t]})}),et.setCubicToFunc((i,t,e,n,s,r,o)=>{o.push({type:"C",values:[i,t,e,n,s,r]})}),et.setQuadraticToFunc((i,t,e,n,s)=>{s.push({type:"Q",values:[i,t,e,n]})}),et.setClosePathFunc(i=>{i.push({type:"Z",values:[]})})),et}var ee=class Je{constructor(t){typeof t=="number"?this.ptr=d.hb_font_reference(t):(this.ptr=d.hb_font_create(t.ptr),this._face=t),kt(this,d.hb_font_destroy)}get face(){return this._face||(this._face=new te(d.hb_font_get_face(this.ptr))),this._face}subFont(){return new Je(d.hb_font_create_sub_font(this.ptr))}hExtents(){let t=_.stackSave(),e=_.stackAlloc(48);d.hb_font_get_h_extents(this.ptr,e);let n={ascender:_.HEAP32[e/4],descender:_.HEAP32[e/4+1],lineGap:_.HEAP32[e/4+2]};return _.stackRestore(t),n}vExtents(){let t=_.stackSave(),e=_.stackAlloc(48);d.hb_font_get_v_extents(this.ptr,e);let n={ascender:_.HEAP32[e/4],descender:_.HEAP32[e/4+1],lineGap:_.HEAP32[e/4+2]};return _.stackRestore(t),n}glyphName(t){let e=_.stackSave(),n=256,s=_.stackAlloc(n);d.hb_font_glyph_to_string(this.ptr,t,s,n);let r=Et(s);return _.stackRestore(e),r}drawGlyph(t,e,n){let s=J(n);try{d.hb_font_draw_glyph(this.ptr,t,e.ptr,s)}finally{Pt(s)}}drawGlyphOrFail(t,e,n){let s=J(n);try{return!!d.hb_font_draw_glyph_or_fail(this.ptr,t,e.ptr,s)}finally{Pt(s)}}paintGlyph(t,e,n,s=0,r={red:0,green:0,blue:0,alpha:255}){let o=J(n);try{d.hb_font_paint_glyph(this.ptr,t,e.ptr,o,s,ze(r))}finally{Pt(o)}}paintGlyphOrFail(t,e,n,s=0,r={red:0,green:0,blue:0,alpha:255}){let o=J(n);try{return!!d.hb_font_paint_glyph_or_fail(this.ptr,t,e.ptr,o,s,ze(r))}finally{Pt(o)}}getGlyphColorPng(t){let e=d.hb_ot_color_glyph_reference_png(this.ptr,t),n=d.hb_blob_get_length(e),s;if(n){let r=d.hb_blob_get_data(e,0);s=_.HEAPU8.slice(r,r+n)}return d.hb_blob_destroy(e),s}glyphToPath(t){let e=[];return this.drawGlyph(t,no(),e),e.join("")}glyphHAdvance(t){return d.hb_font_get_glyph_h_advance(this.ptr,t)}glyphVAdvance(t){return d.hb_font_get_glyph_v_advance(this.ptr,t)}glyphHOrigin(t){let e=_.stackSave(),n=_.stackAlloc(4),s=_.stackAlloc(4),r;return d.hb_font_get_glyph_h_origin(this.ptr,t,n,s)&&(r=[_.HEAP32[n/4],_.HEAP32[s/4]]),_.stackRestore(e),r}glyphVOrigin(t){let e=_.stackSave(),n=_.stackAlloc(4),s=_.stackAlloc(4),r;return d.hb_font_get_glyph_v_origin(this.ptr,t,n,s)&&(r=[_.HEAP32[n/4],_.HEAP32[s/4]]),_.stackRestore(e),r}glyphExtents(t){let e=_.stackSave(),n=_.stackAlloc(16),s;return d.hb_font_get_glyph_extents(this.ptr,t,n)&&(s={xBearing:_.HEAP32[n/4],yBearing:_.HEAP32[n/4+1],width:_.HEAP32[n/4+2],height:_.HEAP32[n/4+3]}),_.stackRestore(e),s}glyph(t,e=0){let n=_.stackSave(),s=_.stackAlloc(4),r;return d.hb_font_get_glyph(this.ptr,t,e,s)&&(r=_.HEAPU32[s/4]),_.stackRestore(n),r}nominalGlyph(t){let e=_.stackSave(),n=_.stackAlloc(4),s;return d.hb_font_get_nominal_glyph(this.ptr,t,n)&&(s=_.HEAPU32[n/4]),_.stackRestore(e),s}variationGlyph(t,e){let n=_.stackSave(),s=_.stackAlloc(4),r;return d.hb_font_get_variation_glyph(this.ptr,t,e,s)&&(r=_.HEAPU32[s/4]),_.stackRestore(n),r}glyphFromName(t){let e=_.stackSave(),n=_.stackAlloc(4),s=jr(t),r;return d.hb_font_get_glyph_from_name(this.ptr,s.ptr,s.length,n)&&(r=_.HEAPU32[n/4]),s.free(),_.stackRestore(e),r}glyphToJson(t){let e=[];return this.drawGlyph(t,so(),e),e}setScale(t,e){d.hb_font_set_scale(this.ptr,t,e)}setVariations(t){let e=_.stackSave(),n=_.stackAlloc(8*t.length);t.forEach((s,r)=>{s.writeTo(n+r*8)}),d.hb_font_set_variations(this.ptr,n,t.length),_.stackRestore(e)}setFuncs(t){d.hb_font_set_funcs(this.ptr,t.ptr)}getLookupOpticalBound(t,e,n){return d.hb_ot_layout_lookup_get_optical_bound(this.ptr,t,e,n)}getLigatureCarets(t,e){let n=_.stackSave(),s=0,r=128,o=_.stackAlloc(4),l=_.stackAlloc(512),a=[];for(;r==128;){_.HEAPU32[o/4]=r,d.hb_ot_layout_get_ligature_carets(this.ptr,t,e,s,o,l),r=_.HEAPU32[o/4];let c=_.HEAP32.subarray(l/4,l/4+r);a.push(...Array.from(c)),s+=r}return _.stackRestore(n),a}getMetricPosition(t){let e=_.stackSave(),n=_.stackAlloc(4),s;return d.hb_ot_metrics_get_position(this.ptr,t,n)&&(s=_.HEAP32[n/4]),_.stackRestore(e),s}getMetricPositionWithFallback(t){let e=_.stackSave(),n=_.stackAlloc(4);d.hb_ot_metrics_get_position_with_fallback(this.ptr,t,n);let s=_.HEAP32[n/4];return _.stackRestore(e),s}getMetricVariation(t){return d.hb_ot_metrics_get_variation(this.ptr,t)}getMetricXVariation(t){return d.hb_ot_metrics_get_x_variation(this.ptr,t)}getMetricYVariation(t){return d.hb_ot_metrics_get_y_variation(this.ptr,t)}};var io={INVALID:0,TEXT:D("TEXT"),JSON:D("JSON")},Ke=class Qe{constructor(t){t!=null?this.ptr=d.hb_buffer_reference(t):this.ptr=d.hb_buffer_create(),kt(this,d.hb_buffer_destroy)}add(t,e){d.hb_buffer_add(this.ptr,t,e)}addText(t,e=0,n){let s=Jr(t);d.hb_buffer_add_utf16(this.ptr,s.ptr,s.length,e,n??s.length),s.free()}addCodePoints(t,e=0,n){let s=d.malloc(t.length*4);_.HEAPU32.subarray(s/4,s/4+t.length).set(t),d.hb_buffer_add_codepoints(this.ptr,s,t.length,e,n??t.length),d.free(s)}guessSegmentProperties(){d.hb_buffer_guess_segment_properties(this.ptr)}setDirection(t){d.hb_buffer_set_direction(this.ptr,t)}setFlags(t){d.hb_buffer_set_flags(this.ptr,t)}setLanguage(t){let e=wt(t);d.hb_buffer_set_language(this.ptr,d.hb_language_from_string(e.ptr,-1)),e.free()}setScript(t){let e=wt(t);d.hb_buffer_set_script(this.ptr,d.hb_script_from_string(e.ptr,-1)),e.free()}setClusterLevel(t){d.hb_buffer_set_cluster_level(this.ptr,t)}reset(){d.hb_buffer_reset(this.ptr)}clearContents(){d.hb_buffer_clear_contents(this.ptr)}setMessageFunc(t){let e=(s,r,o,l)=>{let a=Et(o);return t(new Qe(s),new ee(r),a)?1:0},n=_.addFunction(e,"iiiii");d.hb_buffer_set_message_func(this.ptr,n,0,0)}getLength(){return d.hb_buffer_get_length(this.ptr)}getGlyphInfos(){let t=d.hb_buffer_get_glyph_infos(this.ptr,0),e=_.HEAPU32.subarray(t/4,t/4+this.getLength()*5),n=[];for(let s=0;s<e.length;s+=5)n.push({codepoint:e[s],cluster:e[s+2],flags:d.hb_glyph_info_get_glyph_flags(t+s*4)});return n}getGlyphPositions(){let t=d.hb_buffer_get_glyph_positions(this.ptr,0)/4;if(t==0)return[];let e=_.HEAP32.subarray(t,t+this.getLength()*5),n=[];for(let s=0;s<e.length;s+=5)n.push({xAdvance:e[s],yAdvance:e[s+1],xOffset:e[s+2],yOffset:e[s+3]});return n}getGlyphInfosAndPositions(){let t=d.hb_buffer_get_glyph_infos(this.ptr,0),e=_.HEAPU32.subarray(t/4,t/4+this.getLength()*5),n=d.hb_buffer_get_glyph_positions(this.ptr,0)/4,s=n?_.HEAP32.subarray(n,n+this.getLength()*5):void 0,r=[];for(let o=0;o<e.length;o+=5){let l={codepoint:e[o],cluster:e[o+2],flags:d.hb_glyph_info_get_glyph_flags(t+o*4)};for(let[a,c]of[["mask",1],["var1",3],["var2",4]])Object.defineProperty(l,a,{value:e[o+c],enumerable:!1});s&&(l.xAdvance=s[o],l.yAdvance=s[o+1],l.xOffset=s[o+2],l.yOffset=s[o+3],Object.defineProperty(l,"var",{value:s[o+4],enumerable:!1})),r.push(l)}return r}updateGlyphPositions(t){let e=d.hb_buffer_get_glyph_positions(this.ptr,0)/4;if(e==0)return;let n=Math.min(t.length,this.getLength()),s=_.HEAP32.subarray(e,e+n*5);for(let r=0;r<n;r++)s[r*5]=t[r].xAdvance,s[r*5+1]=t[r].yAdvance,s[r*5+2]=t[r].xOffset,s[r*5+3]=t[r].yOffset}serialize(t={}){let{font:e,start:n=0,end:s,format:r=io.TEXT,flags:o=0}=t,l=_.stackSave(),a=s??this.getLength(),c=32*1024,u=d.malloc(c),f=_.stackAlloc(4),p="";for(;n<a;){n+=d.hb_buffer_serialize(this.ptr,n,a,u,c,f,e?e.ptr:0,r,o);let g=_.HEAPU32[f/4];if(g==0)break;p+=Et(u,g)}return d.free(u),_.stackRestore(l),p}getContentType(){return d.hb_buffer_get_content_type(this.ptr)}},Ko=class Rt{static{this.GLOBAL_START=0}static{this.GLOBAL_END=4294967295}constructor(t,e=1,n=Rt.GLOBAL_START,s=Rt.GLOBAL_END){this.tag=t,this.value=e,this.start=n,this.end=s}static fromString(t){let e=_.stackSave(),n=_.stackAlloc(16),s=wt(t),r;return d.hb_feature_from_string(s.ptr,-1,n)&&(r=new Rt(ft(_.HEAPU32[n/4]),_.HEAPU32[n/4+1],_.HEAPU32[n/4+2],_.HEAPU32[n/4+3])),s.free(),_.stackRestore(e),r}toString(){let t=_.stackSave(),e=_.stackAlloc(16);this.writeTo(e);let n=128,s=_.stackAlloc(n);d.hb_feature_to_string(e,s,n);let r=Et(s);return _.stackRestore(t),r}writeTo(t){_.HEAPU32[t/4]=D(this.tag),_.HEAPU32[t/4+1]=this.value,_.HEAPU32[t/4+2]=this.start,_.HEAPU32[t/4+3]=this.end}};function tn(i,t,e){let n=e?.length??0,s=_.stackSave(),r=0;n&&(r=_.stackAlloc(16*n),e.forEach((o,l)=>{o.writeTo(r+l*16)})),d.hb_shape(i.ptr,t.ptr,r,n),_.stackRestore(s)}Wr(await Ve());var O;(function(i){i[i.NoClip=0]="NoClip",i[i.Intersection=1]="Intersection",i[i.Union=2]="Union",i[i.Difference=3]="Difference",i[i.Xor=4]="Xor"})(O||(O={}));var B;(function(i){i[i.Subject=0]="Subject",i[i.Clip=1]="Clip"})(B||(B={}));var P;(function(i){i[i.EvenOdd=0]="EvenOdd",i[i.NonZero=1]="NonZero",i[i.Positive=2]="Positive",i[i.Negative=3]="Negative"})(P||(P={}));var m;(function(i){i[i.IsOn=0]="IsOn",i[i.IsInside=1]="IsInside",i[i.IsOutside=2]="IsOutside"})(m||(m={}));var ct=Number.MAX_SAFE_INTEGER,N=Math.floor(Math.sqrt(ct));function vt(i,t,e){let n=134217729*i,s=n-(n-i),r=i-s;n=134217729*t;let o=n-(n-t),l=t-o;return r*l-(e-s*o-r*o-s*l)}function se(i,t,e,n){if(Math.abs(i)<67108864&&Math.abs(t)<67108864&&Math.abs(e)<67108864&&Math.abs(n)<67108864)return i*t-e*n;let s=i*t,r=e*n,o=s-r,l=s-o,a=s-(o+l)+(l-r);return o+(a+(vt(i,t,s)-vt(e,n,r)))}function ie(i,t,e,n){if(Math.abs(i)<67108864&&Math.abs(t)<67108864&&Math.abs(e)<67108864&&Math.abs(n)<67108864)return i*t+e*n;let s=i*t,r=e*n,o=s+r,l=o-s,a=s-(o-l)+(r-l);return o+(a+(vt(i,t,s)+vt(e,n,r)))}var re=BigInt(0),Ft=BigInt(2),oo=BigInt(4),lo=BigInt(64),co=BigInt("0xFFFFFFFFFFFFFFFF"),ae=BigInt("9223372036854775807"),St=Number(ae/oo),en=Number(ae),nn=1e-12,ao=.1,oe=Math.floor(N/2),uo=Math.floor(Math.sqrt(Math.sqrt(ct/4))),sn=4194304;function ho(i){if(!Number.isFinite(i))throw new RangeError("Scale must be a finite number");let t=Math.abs(i);return t===0?Number.POSITIVE_INFINITY:ct/t}function fo(i,t,e){if(!Number.isFinite(i)||Math.abs(i)>t)throw new RangeError(`Scaled coordinate exceeds Number.MAX_SAFE_INTEGER in ${e}`)}function _o(i,t){if(!Number.isFinite(i)||Math.abs(i)>ct)throw new RangeError(`Coordinate exceeds Number.MAX_SAFE_INTEGER in ${t}`)}function po(i,t,e){let n=t.x-i.x,s=e.y-t.y,r=t.y-i.y,o=e.x-t.x;return Math.abs(n)<N&&Math.abs(s)<N&&Math.abs(r)<N&&Math.abs(o)<N?n*s-r*o:se(n,s,r,o)}function Y(i,t,e){let n=t.x-i.x,s=e.y-t.y,r=t.y-i.y,o=e.x-t.x;if(Math.abs(n)<N&&Math.abs(s)<N&&Math.abs(r)<N&&Math.abs(o)<N){let c=n*s,u=r*o;return c>u?1:c<u?-1:0}if(!Number.isSafeInteger(n)||!Number.isSafeInteger(s)||!Number.isSafeInteger(r)||!Number.isSafeInteger(o)){if(rn(i,t,e))return on(i,t,e);let c=n*s,u=r*o;return c>u?1:c<u?-1:0}let l=BigInt(n)*BigInt(s),a=BigInt(r)*BigInt(o);return l===a?0:l>a?1:-1}function rn(i,t,e){return Number.isSafeInteger(i.x)&&Number.isSafeInteger(i.y)&&Number.isSafeInteger(t.x)&&Number.isSafeInteger(t.y)&&Number.isSafeInteger(e.x)&&Number.isSafeInteger(e.y)}function on(i,t,e){let n=BigInt(t.x),s=BigInt(t.y),r=(n-BigInt(i.x))*(BigInt(e.y)-s),o=(s-BigInt(i.y))*(BigInt(e.x)-n);return r>o?1:r<o?-1:0}function go(i){if(i<-8||i>8)throw new Error("Error: Precision is out of range.")}function bo(i){return Math.abs(i)<=nn}function yo(i){return i<0?-1:i>0?1:0}function xo(i,t){let e=BigInt(i),n=BigInt(t),s=e*n;return{lo64:s&co,hi64:s>>lo}}function ln(i,t,e,n){let s=Math.abs(i),r=Math.abs(t),o=Math.abs(e),l=Math.abs(n);if(s<N&&r<N&&o<N&&l<N)return i*t===e*n;let a=(i<0?-1:i>0?1:0)*(t<0?-1:t>0?1:0),c=(e<0?-1:e>0?1:0)*(n<0?-1:n>0?1:0);if(a!==c)return!1;if(a===0)return!0;if(!Number.isSafeInteger(s)||!Number.isSafeInteger(r)||!Number.isSafeInteger(o)||!Number.isSafeInteger(l))return i*t===e*n;let u=BigInt(s),f=BigInt(r),p=BigInt(o),g=BigInt(l);return u*f===p*g}function Ao(i,t,e){let n=t.x-i.x,s=e.y-t.y,r=t.y-i.y,o=e.x-t.x;return Math.abs(n)<N&&Math.abs(s)<N&&Math.abs(r)<N&&Math.abs(o)<N?n*s===r*o:Io(i,t,e,n,s,r,o)}function Io(i,t,e,n,s,r,o){return(!Number.isSafeInteger(n)||!Number.isSafeInteger(s)||!Number.isSafeInteger(r)||!Number.isSafeInteger(o))&&rn(i,t,e)?on(i,t,e)===0:ln(n,s,r,o)}function mo(i,t,e){let n=t.x-i.x,s=e.x-t.x,r=t.y-i.y,o=e.y-t.y;return Math.abs(n)<N&&Math.abs(s)<N&&Math.abs(r)<N&&Math.abs(o)<N?n*s+r*o:ie(n,s,r,o)}function Po(i,t,e){let n=t.x-i.x,s=e.x-t.x,r=t.y-i.y,o=e.y-t.y;if(Math.abs(n)<N&&Math.abs(s)<N&&Math.abs(r)<N&&Math.abs(o)<N){let a=n*s+r*o;return a>0?1:a<0?-1:0}if(!Number.isSafeInteger(n)||!Number.isSafeInteger(s)||!Number.isSafeInteger(r)||!Number.isSafeInteger(o)){let a=n*s+r*o;return a>0?1:a<0?-1:0}let l=BigInt(n)*BigInt(s)+BigInt(r)*BigInt(o);return l===re?0:l>re?1:-1}function Eo(i){let t=i.length;if(t<3)return 0;let e=!0;for(let r=0;r<t&&e;r++){let o=i[r];(Math.abs(o.x)>=oe||Math.abs(o.y)>=oe)&&(e=!1)}let n=i[t-1];if(e){let r=0;for(let o of i)r+=(n.y+o.y)*(n.x-o.x),n=o;return r*.5}let s=re;for(let r of i){let o=n.y+r.y,l=n.x-r.x;if(Number.isSafeInteger(o)&&Number.isSafeInteger(l))s+=BigInt(o)*BigInt(l);else if(Number.isSafeInteger(n.y)&&Number.isSafeInteger(r.y)&&Number.isSafeInteger(n.x)&&Number.isSafeInteger(r.x)){let a=BigInt(n.y)+BigInt(r.y),c=BigInt(n.x)-BigInt(r.x);s+=a*c}else s+=BigInt(Math.round(o*l));n=r}return Number(s)*.5}function So(i,t){return i.y*t.x-t.y*i.x}function vo(i,t){return i.x*t.x+i.y*t.y}function Dt(i){let t=Math.floor(i+.5),e=t-i;return(e>.5||e===.5&&(t&1)!==0)&&(t-=1),t}function j(i){return i>0?Math.round(i):-Math.round(-i)+0}function Do(i){return i>=St||i<=-St?en:Math.round(i)}function To(i,t,e,n){let s=i,r=t,o=e,l=n;(t.y>i.y||t.y===i.y&&t.x<i.x)&&(s=t,r=i),(n.y>e.y||n.y===e.y&&n.x<e.x)&&(o=n,l=e);let a=r.y-s.y,c=r.x-s.x,u=l.y-o.y,f=l.x-o.x,p=se(a,f,u,c);if(p===0)return null;let g=se(s.x-o.x,u,s.y-o.y,f)/p;return g<=0?{x:s.x,y:s.y,z:s.z||0}:g>=1?{x:r.x,y:r.y,z:r.z||0}:{x:Dt(s.x+g*c)+0,y:Dt(s.y+g*a)+0,z:0}}function Co(i,t,e,n){let s=t.y-i.y,r=t.x-i.x,o=n.y-e.y,l=n.x-e.x,a=s*l-o*r;if(a===0)return{success:!1,ip:{x:0,y:0,z:0}};let c=((i.x-e.x)*o-(i.y-e.y)*l)/a,u;return c<=0?u={...i,z:0}:c>=1?u={...t,z:0}:u={x:i.x+c*r,y:i.y+c*s,z:0},{success:!0,ip:u}}function Lo(i,t,e,n,s=!1){if(!s){let c=Y(i,e,n),u=Y(t,e,n),f=Y(e,i,t),p=Y(n,i,t);return c!==0&&u!==0&&c!==u&&f!==0&&p!==0&&f!==p}let r=Y(i,e,n),o=Y(t,e,n);if(r!==0&&r===o)return!1;let l=Y(e,i,t),a=Y(n,i,t);return l!==0&&l===a?!1:r!==0||o!==0||l!==0||a!==0}function le(i){if(i.length===0)return{left:0,top:0,right:0,bottom:0};let t={left:Number.MAX_SAFE_INTEGER,top:Number.MAX_SAFE_INTEGER,right:Number.MIN_SAFE_INTEGER,bottom:Number.MIN_SAFE_INTEGER};for(let e of i)e.x<t.left&&(t.left=e.x),e.x>t.right&&(t.right=e.x),e.y<t.top&&(t.top=e.y),e.y>t.bottom&&(t.bottom=e.y);return t.left===Number.MAX_SAFE_INTEGER?{left:0,top:0,right:0,bottom:0}:t}function Mo(i,t,e){if(t.x===e.x&&t.y===e.y)return{x:t.x,y:t.y,z:0};let n=e.x-t.x,s=e.y-t.y,r=ie(i.x-t.x,n,i.y-t.y,s)/ie(n,n,s,s),o=r<0?0:r>1?1:r;return{x:t.x+Dt(o*n),y:t.y+Dt(o*s),z:0}}function ce(i,t){let e=t.length,n=0;if(e<3)return m.IsOutside;for(;n<e&&t[n].y===i.y;)n++;if(n===e)return m.IsOutside;let s=t[n].y<i.y,r=s,o=0,l=n+1,a=e;for(;;){if(l===a){if(a===0||n===0)break;a=n,l=0}if(s)for(;l<a&&t[l].y<i.y;)l++;else for(;l<a&&t[l].y>i.y;)l++;if(l===a)continue;let u=t[l],f=l>0?t[l-1]:t[e-1];if(u.y===i.y){if(u.x===i.x||u.y===f.y&&i.x<f.x!=i.x<u.x)return m.IsOn;if(l++,l===n)break;continue}if(!(i.x<u.x&&i.x<f.x))if(i.x>f.x&&i.x>u.x)o=1-o;else{let p=Y(f,u,i);if(p===0)return m.IsOn;p<0===s&&(o=1-o)}s=!s,l++}if(s===r)return o===0?m.IsOutside:m.IsInside;l===e&&(l=0);let c=l===0?Y(t[e-1],t[0],i):Y(t[l-1],t[l],i);return c===0?m.IsOn:(c<0===s&&(o=1-o),o===0?m.IsOutside:m.IsInside)}var _t=ct/4;function cn(i,t,e,n=0,s=0){let r=e.length,o=0;if(r<3)return m.IsOutside;for(;o<r&&(e[o].y-s)*2===t;)o++;if(o===r)return m.IsOutside;let l=(e[o].y-s)*2<t,a=l,c=0,u=o+1,f=r;for(;;){if(u===f){if(f===0||o===0)break;f=o,u=0}if(l)for(;u<f&&(e[u].y-s)*2<t;)u++;else for(;u<f&&(e[u].y-s)*2>t;)u++;if(u===f)continue;let g=e[u],x=u>0?e[u-1]:e[r-1],y=(g.x-n)*2,v=(g.y-s)*2,E=(x.x-n)*2;if(v===t){if(y===i||g.y===x.y&&i<E!=i<y)return m.IsOn;if(u++,u===o)break;continue}if(!(i<y&&i<E))if(i>E&&i>y)c=1-c;else{let L=ne(x,g,i,t,n,s);if(L===0)return m.IsOn;L<0===l&&(c=1-c)}l=!l,u++}if(l===a)return c===0?m.IsOutside:m.IsInside;u===r&&(u=0);let p=u===0?ne(e[r-1],e[0],i,t,n,s):ne(e[u-1],e[u],i,t,n,s);return p===0?m.IsOn:(p<0===l&&(c=1-c),c===0?m.IsOutside:m.IsInside)}function ne(i,t,e,n,s,r){let o=t.x-s,l=t.y-r;return Y({x:i.x-s,y:i.y-r},{x:o,y:l},{x:e-o,y:n-l})}function Oo(i,t){let e=m.IsOn;for(let u of i)switch(ce(u,t)){case m.IsOutside:if(e===m.IsOutside)return!1;e=m.IsOutside;break;case m.IsInside:if(e===m.IsInside)return!0;e=m.IsInside;break;default:break}let n=le(i),s=le(t),r=n.left,o=n.top;if(Number.isSafeInteger(r)&&Number.isSafeInteger(o)&&Number.isSafeInteger(n.right)&&Number.isSafeInteger(n.bottom)&&Number.isSafeInteger(s.left)&&Number.isSafeInteger(s.right)&&Number.isSafeInteger(s.top)&&Number.isSafeInteger(s.bottom)&&n.right-r<=_t&&n.bottom-o<=_t&&Math.abs(s.left-r)<=_t&&Math.abs(s.right-r)<=_t&&Math.abs(s.top-o)<=_t&&Math.abs(s.bottom-o)<=_t){let u=e!==m.IsOn,f=m.IsOn;for(let p=0,g=i.length-1;p<i.length;g=p++){let x=cn(i[g].x-r+(i[p].x-r),i[g].y-o+(i[p].y-o),t,r,o);if(x!==m.IsOn){if(!u||x===f)return x===m.IsInside;f=x}}if(u&&(f===m.IsOn||f===e))return e===m.IsInside}let l,a;return Number.isSafeInteger(n.left)&&Number.isSafeInteger(n.right)&&Math.abs(n.left)+Math.abs(n.right)>Number.MAX_SAFE_INTEGER?(l=Number((BigInt(n.left)+BigInt(n.right))/Ft),a=Number((BigInt(n.top)+BigInt(n.bottom))/Ft)):(l=Math.trunc((n.left+n.right)/2),a=Math.trunc((n.top+n.bottom)/2)),ce({x:l,y:a},t)!==m.IsOutside}function ue(i,t){let e=i.length,n=[];if(e===0)return n;let s=i[0];n.push(s);for(let r=1;r<e;r++){let o=i[r];(s.x!==o.x||s.y!==o.y)&&(s=o,n.push(s))}for(;t&&n.length>1&&n[n.length-1].x===n[0].x&&n[n.length-1].y===n[0].y;)n.pop();return n}function he(i,t,e=0,n=0){if(e<=0&&(e=t),!(t>0&&Number.isFinite(t)&&Number.isFinite(e)))return[];if(!(Math.abs(i.x)+t<=ct&&Math.abs(i.y)+e<=ct))return[];if(n<=2){let c=Math.PI*Math.sqrt((t+e)/2);if(!(c<=sn))return[];n=Math.trunc(c),n<3&&(n=3)}let s=Math.sin(2*Math.PI/n),r=Math.cos(2*Math.PI/n),o=r,l=s,a=[{x:j(i.x+t),y:i.y}];for(let c=1;c<n;++c){a.push({x:j(i.x+t*o),y:j(i.y+e*l)});let u=o*r-l*s;l=l*r+o*s,o=u}return a}var b={MaxInt64:ae,MaxCoord:St,max_coord:St,min_coord:-St,Invalid64:en,floatingPointTolerance:nn,defaultMinimumEdgeLength:ao,maxCoordForSafeAreaProduct:oe,maxCoordForSafeCrossSq:uo,maxArcSteps:sn,maxSafeCoordinateForScale:ho,checkSafeScaleValue:fo,ensureSafeInteger:_o,productError:vt,crossProduct:po,crossProductSign:Y,checkPrecision:go,isAlmostZero:bo,triSign:yo,multiplyUInt64:xo,productsAreEqual:ln,isCollinear:Ao,dotProduct:mo,dotProductSign:Po,area:Eo,crossProductD:So,dotProductD:vo,roundToEven:Dt,roundAwayFromZero:j,checkCastInt64:Do,getLineIntersectPt:To,getLineIntersectPtD:Co,segsIntersect:Lo,getBounds:le,getClosestPtOnSegment:Mo,pointInPolygon:ce,pointInPolygon2x:cn,path2ContainsPath1:Oo},Tt={create(i=0,t=0,e=0){return{x:j(i),y:j(t),z:e}},fromPointD(i){return b.ensureSafeInteger(i.x,"Point64Utils.fromPointD"),b.ensureSafeInteger(i.y,"Point64Utils.fromPointD"),{x:j(i.x),y:j(i.y),z:i.z||0}},scale(i,t){return{x:j(i.x*t),y:j(i.y*t),z:i.z||0}},equals(i,t){return i.x===t.x&&i.y===t.y},add(i,t){if(Number.isSafeInteger(i.x)&&Number.isSafeInteger(t.x)&&Number.isSafeInteger(i.y)&&Number.isSafeInteger(t.y)){let e=i.x+t.x,n=i.y+t.y;return Number.isSafeInteger(e)&&Number.isSafeInteger(n)?{x:e,y:n,z:0}:{x:Number(BigInt(i.x)+BigInt(t.x)),y:Number(BigInt(i.y)+BigInt(t.y)),z:0}}return{x:i.x+t.x,y:i.y+t.y,z:0}},subtract(i,t){return{x:i.x-t.x,y:i.y-t.y,z:0}},toString(i){return i.z!==void 0&&i.z!==0?`${i.x},${i.y},${i.z} `:`${i.x},${i.y} `}},Ht={create(i=0,t=0,e=0){return{x:i,y:t,z:e}},fromPoint64(i){return{x:i.x,y:i.y,z:i.z||0}},scale(i,t){return{x:i.x*t,y:i.y*t,z:i.z||0}},equals(i,t){return b.isAlmostZero(i.x-t.x)&&b.isAlmostZero(i.y-t.y)},negate(i){i.x=-i.x,i.y=-i.y},toString(i,t=2){return i.z!==void 0&&i.z!==0?`${i.x.toFixed(t)},${i.y.toFixed(t)},${i.z}`:`${i.x.toFixed(t)},${i.y.toFixed(t)}`}},nt={create(i=0,t=0,e=0,n=0){return{left:i,top:t,right:e,bottom:n}},createInvalid(){return{left:Number.MAX_SAFE_INTEGER,top:Number.MAX_SAFE_INTEGER,right:Number.MIN_SAFE_INTEGER,bottom:Number.MIN_SAFE_INTEGER}},width(i){return i.right-i.left},height(i){return i.bottom-i.top},isEmpty(i){return i.bottom<=i.top||i.right<=i.left},isValid(i){return i.left<Number.MAX_SAFE_INTEGER},midPoint(i){if(Number.isSafeInteger(i.left)&&Number.isSafeInteger(i.right)&&Math.abs(i.left)+Math.abs(i.right)>Number.MAX_SAFE_INTEGER){let t=Number((BigInt(i.left)+BigInt(i.right))/Ft),e=Number((BigInt(i.top)+BigInt(i.bottom))/Ft);return{x:t,y:e}}return{x:Math.trunc((i.left+i.right)/2)+0,y:Math.trunc((i.top+i.bottom)/2)+0}},contains(i,t){return t.x>i.left&&t.x<i.right&&t.y>i.top&&t.y<i.bottom},containsRect(i,t){return t.left>=i.left&&t.right<=i.right&&t.top>=i.top&&t.bottom<=i.bottom},intersects(i,t){return Math.max(i.left,t.left)<=Math.min(i.right,t.right)&&Math.max(i.top,t.top)<=Math.min(i.bottom,t.bottom)},asPath(i){return[{x:i.left,y:i.top,z:0},{x:i.right,y:i.top,z:0},{x:i.right,y:i.bottom,z:0},{x:i.left,y:i.bottom,z:0}]}},fe={create(i=0,t=0,e=0,n=0){return{left:i,top:t,right:e,bottom:n}},createInvalid(){return{left:Number.MAX_VALUE,top:Number.MAX_VALUE,right:-Number.MAX_VALUE,bottom:-Number.MAX_VALUE}},width(i){return i.right-i.left},height(i){return i.bottom-i.top},isEmpty(i){return i.bottom<=i.top||i.right<=i.left},midPoint(i){return{x:(i.left+i.right)/2,y:(i.top+i.bottom)/2}},contains(i,t){return t.x>i.left&&t.x<i.right&&t.y>i.top&&t.y<i.bottom},containsRect(i,t){return t.left>=i.left&&t.right<=i.right&&t.top>=i.top&&t.bottom<=i.bottom},intersects(i,t){return Math.max(i.left,t.left)<Math.min(i.right,t.right)&&Math.max(i.top,t.top)<Math.min(i.bottom,t.bottom)},asPath(i){return[{x:i.left,y:i.top,z:0},{x:i.right,y:i.top,z:0},{x:i.right,y:i.bottom,z:0},{x:i.left,y:i.bottom,z:0}]}};var an=Object.freeze(nt.createInvalid()),un=Object.freeze(fe.createInvalid());var Ct=BigInt(0),wo=BigInt(1),No=BigInt(4),S;(function(i){i[i.None=0]="None",i[i.OpenStart=1]="OpenStart",i[i.OpenEnd=2]="OpenEnd",i[i.LocalMax=4]="LocalMax",i[i.LocalMin=8]="LocalMin"})(S||(S={}));var _e=class{data=[];push(t){this.data.push(t),this.siftUp(this.data.length-1)}peek(){return this.data.length===0?null:this.data[0]}pop(){if(this.data.length===0)return null;let t=this.data[0],e=this.data.pop();return this.data.length>0&&(this.data[0]=e,this.siftDown(0)),t}clear(){this.data.length=0}siftUp(t){let e=this.data[t];for(;t>0;){let n=t-1>>1;if(this.data[n]>=e)break;this.data[t]=this.data[n],t=n}this.data[t]=e}siftDown(t){let e=this.data.length,n=this.data[t];for(;;){let s=(t<<1)+1;if(s>=e)break;let r=s+1,o=s;if(r<e&&this.data[r]>this.data[s]&&(o=r),this.data[o]<=n)break;this.data[t]=this.data[o],t=o}this.data[t]=n}},pt=class{pt;next=null;prev=null;flags;constructor(t,e,n){this.pt=t,this.flags=e,this.prev=n}},Bt=class{vertex;polytype;isOpen;constructor(t,e,n=!1){this.vertex=t,this.polytype=e,this.isOpen=n}equals(t){return t!==null&&this.vertex===t.vertex}};function ko(i,t,e){return{pt:i,edge1:t,edge2:e}}var st=class{pt;next;prev;outrec;horz;constructor(t,e){this.pt=t,this.outrec=e,this.next=this,this.prev=this,this.horz=null}},Z;(function(i){i[i.None=0]="None",i[i.Left=1]="Left",i[i.Right=2]="Right"})(Z||(Z={}));var hn;(function(i){i[i.Bottom=0]="Bottom",i[i.Middle=1]="Middle",i[i.Top=2]="Top"})(hn||(hn={}));var at=class{static defaultThreshold=64;edgeA=[];edgeB=[];stripes=[];yMin=0;stripeHeight=1;stripeCount=1;get edgeCount(){return this.edgeA.length}get empty(){return this.edgeA.length===0}yToStripe(t){let e=Math.trunc((t-this.yMin)/this.stripeHeight);return e<0?0:e>=this.stripeCount?this.stripeCount-1:e}build(t,e){this.edgeA=t,this.edgeB=e,this.stripes=[];let n=t.length;if(n===0){this.yMin=0,this.stripeHeight=1,this.stripeCount=1;return}let s=t[0].y,r=s;for(let c=0;c<n;c++){let u=t[c].y,f=e[c].y;u<s&&(s=u),f<s&&(s=f),u>r&&(r=u),f>r&&(r=f)}if(this.yMin=s,r===s){this.edgeA=[],this.edgeB=[];return}let o=Math.trunc(Math.sqrt(n));o<1&&(o=1),o>65536&&(o=65536),this.stripeCount=o,this.stripeHeight=Math.max(1,Math.floor((r-s+o-1)/o));let l=0;for(let c=0;c<n;c++){let u=t[c].y,f=e[c].y;l+=this.yToStripe(u>f?u:f)-this.yToStripe(u<f?u:f)+1}if(l>n*8){this.edgeA=[],this.edgeB=[];return}let a=new Array(o);for(let c=0;c<o;c++)a[c]=[];for(let c=0;c<n;c++){let u=t[c].y,f=e[c].y,p=this.yToStripe(u<f?u:f),g=this.yToStripe(u>f?u:f);for(let x=p;x<=g;x++)a[x].push(c)}this.stripes=a}buildFromPath(t){let e=[],n=[],s=t.length;if(s>=3)for(let r=0,o=s-1;r<s;o=r++)(t[o].x!==t[r].x||t[o].y!==t[r].y)&&(e.push(t[o]),n.push(t[r]));this.build(e,n)}buildFromRing(t){let e=[],n=[];if(t!==null&&t.next!==t&&t.prev!==t.next){let s=t;do{let r=s.next;(s.pt.x!==r.pt.x||s.pt.y!==r.pt.y)&&(e.push(s.pt),n.push(r.pt)),s=r}while(s!==t)}this.build(e,n)}pointInPolygon(t){if(this.edgeA.length===0)return m.IsOutside;let e=this.stripes[this.yToStripe(t.y)],n=this.edgeA,s=this.edgeB,r=t.x,o=t.y,l=!1;for(let a=0,c=e.length;a<c;a++){let u=n[e[a]],f=s[e[a]],p=u.y>o,g=f.y>o;if(p===g&&u.y!==o&&f.y!==o||u.x<r&&f.x<r)continue;let x=b.crossProductSign(u,f,t);if(x===0&&r>=(u.x<f.x?u.x:f.x))return m.IsOn;p!==g&&(g?x>0:x<0)&&(l=!l)}return l?m.IsInside:m.IsOutside}},pe=class{idx=0;owner=null;frontEdge=null;backEdge=null;pts=null;polypath=null;bounds={left:0,top:0,right:0,bottom:0};path=[];isOpen=!1;splits=null;recursiveSplit=null;isSweepRing=!1;isSweepOuter=!1;nestsAsSweep=!1;isJoined=!1;isDisposed=!1;hasRoundedPt=!1;isCleaned=!1;pipIndex=null;cleanPath=null},de=class{ring;ax;ay;qx;qy;x;y;height;isOuter;subj=0;clip=0;others=0;constructor(t){this.ring=t;let e=t.pts,n=e.pt,s=e.next.pt,r=e.prev.pt,o=s.x-n.x,l=s.y-n.y,a=r.x-n.x,c=r.y-n.y;this.ax=n.x,this.ay=n.y,this.qx=o+a,this.qy=l+c,this.x=n.x+this.qx/3,this.y=n.y+this.qy/3,this.height=n.y+Math.floor(this.qy/3),this.isOuter=o*c-l*a>0;let u=0x4000000000000;(Math.abs(o)>u||Math.abs(l)>u||Math.abs(a)>u||Math.abs(c)>u)&&(this.subj=NaN)}},ge=class i{cells=[];byHeight;count;left;top;cellWidth;cellHeight;constructor(t){let e=t[0].x,n=e,s=t[0].y,r=s;for(let o of t)o.x<e?e=o.x:o.x>n&&(n=o.x),o.y<s?s=o.y:o.y>r&&(r=o.y);this.count=Math.ceil(Math.sqrt(t.length)),this.left=e,this.top=s,this.cellWidth=Math.max(1,(n-e)/this.count),this.cellHeight=Math.max(1,(r-s)/this.count);for(let o=this.count*this.count;o>0;o--)this.cells.push([]);for(let o of t)this.cells[this.row(o.y)*this.count+this.column(o.x)].push(o);this.byHeight=t.slice().sort(i.compareHeights)}column(t){let e=Math.floor((t-this.left)/this.cellWidth);return e<0?0:e>=this.count?this.count-1:e}row(t){let e=Math.floor((t-this.top)/this.cellHeight);return e<0?0:e>=this.count?this.count-1:e}within(t,e){let n=t.left-1,s=t.top-1,r=t.right+1,o=t.bottom+1,l=this.column(n),a=this.column(r),c=this.row(s),u=this.row(o);if((a-l+1)*(u-c+1)*4>this.cells.length)return this.byHeight;e.length=0;for(let f=c;f<=u;f++)for(let p=l;p<=a;p++)for(let g of this.cells[f*this.count+p])g.x>=n&&g.x<=r&&g.y>=s&&g.y<=o&&e.push(g);return e.length>1&&e.sort(i.compareHeights),e}static compareHeights(t,e){return t.height-e.height}},be=class{leftOp;rightOp;leftToRight;constructor(t){this.leftOp=t,this.rightOp=null,this.leftToRight=!0}},Ut=class{op1;op2;constructor(t,e){this.op1=t,this.op2=e}};function Fo(i,t){return i.rightOp===null?t.rightOp===null?0:1:t.rightOp===null?-1:i.leftOp.pt.x-t.leftOp.pt.x}function Ho(i,t){return i.pt.y!==t.pt.y?i.pt.y>t.pt.y?-1:1:i.pt.x!==t.pt.x?i.pt.x<t.pt.x?-1:1:0}var $t=class{bot={x:0,y:0};top={x:0,y:0};curX=0;dx=0;windDx=0;windCount=0;windCount2=0;outrec=null;prevInAEL=null;nextInAEL=null;nextInSEL=null;nextAtTop=null;vertexTop=null;localMin=null;isLeftBound=!1;joinWith=Z.None},Lt={addLocMin(i,t,e,n){if((i.flags&S.LocalMin)!==S.None)return;i.flags|=S.LocalMin;let s=new Bt(i,t,e);n.push(s)},addPathsToVertexList(i,t,e,n,s){for(let r=0,o=i.length;r<o;r++){let l=i[r],a=null,c=null,u=null;for(let x=0,y=l.length;x<y;x++){let v=l[x];if(a===null)a=new pt(v,S.None,null),c=a,u=v;else if(!(u.x===v.x&&u.y===v.y)){let E=new pt(v,S.None,c);c.next=E,c=E,u=v}}if(c?.prev==null||(!e&&c.pt.x===a.pt.x&&c.pt.y===a.pt.y&&(c=c.prev),c.next=a,a.prev=c,s.push(a),!e&&a.next===a.prev))continue;let f;if(e){let x=a.next;for(;x!==a&&x.pt.y===a.pt.y;)x=x.next;f=x.pt.y<=a.pt.y,f?(a.flags=S.OpenStart,Lt.addLocMin(a,t,!0,n)):a.flags=S.OpenStart|S.LocalMax}else{for(c=a.prev;c!==a&&c.pt.y===a.pt.y;)c=c.prev;if(c===a)continue;f=c.pt.y>a.pt.y}let p=f;c=a;let g=a.next;for(;g!==a;)g.pt.y>c.pt.y&&f?(c.flags|=S.LocalMax,f=!1):g.pt.y<c.pt.y&&!f&&(f=!0,Lt.addLocMin(c,t,e,n)),c=g,g=g.next;e?(c.flags|=S.OpenEnd,f?c.flags|=S.LocalMax:Lt.addLocMin(c,t,e,n)):f!==p&&(p?Lt.addLocMin(c,t,!1,n):c.flags|=S.LocalMax)}}};var ye=class i{cliptype=O.NoClip;fillrule=P.EvenOdd;actives=null;sel=null;horzLeft=0;horzRight=0;minimaList=[];intersectList=[];vertexList=[];attachedData=new Set;outrecList=[];scanlineHeap=new _e;scanlineArr=[];useScanlineArray=!1;horzSegList=[];horzJoinList=[];currentLocMin=0;nextLocMinY=0;hasLocMin=!1;currentBotY=0;curXValidAtTop=!1;topEdges=null;selLo=[];selHi=[];selMaxX=[];selFirst=[];selOrder=[];isSortedMinimaList=!1;hasOpenPaths=!1;usingPolytree=!1;succeeded=!1;zCallbackInternal=void 0;collectCrossingOps=!1;crossingOps=[];sweepBands=[];inputVertices=[];inputTable=null;inputSideScans=0;pendingRegions=null;preserveCollinear=!0;reverseSolution=!1;pipIndexThreshold=at.defaultThreshold;constructor(){}getZCallback(){}xyEqual(t,e){return t.x===e.x&&t.y===e.y}setZ(t,e,n){let s=this.zCallbackInternal;if(!s)return;let r={x:n.pt.x,y:n.pt.y,z:0};n.pt=r,i.getPolyType(t)===B.Subject?(this.xyEqual(r,t.bot)?r.z=t.bot.z??0:this.xyEqual(r,t.top)?r.z=t.top.z??0:this.xyEqual(r,e.bot)?r.z=e.bot.z??0:this.xyEqual(r,e.top)?r.z=e.top.z??0:r.z=0,s(t.bot,t.top,e.bot,e.top,r)):(this.xyEqual(r,e.bot)?r.z=e.bot.z??0:this.xyEqual(r,e.top)?r.z=e.top.z??0:this.xyEqual(r,t.bot)?r.z=t.bot.z??0:this.xyEqual(r,t.top)?r.z=t.top.z??0:r.z=0,s(e.bot,e.top,t.bot,t.top,r))}setCrossingZ(t,e,n){this.collectCrossingOps=!1;let s=this.crossingOps;if(s.length===0)return;let r=i.isOpen(e)?e:t,o=r===t?e:t;for(let l=0;l<s.length;l++)s[l].pt===n&&this.setZ(r,o,s[l]);s.length=0}static isOdd(t){return(t&1)!==0}static isHotEdge(t){return t.outrec!=null}static isOpen(t){return t.localMin.isOpen}static isOpenEnd(t){return t.localMin.isOpen&&i.isOpenEndVertex(t.vertexTop)}static isOpenEndVertex(t){return(t.flags&(S.OpenStart|S.OpenEnd))!==S.None}static getPrevHotEdge(t){let e=t.prevInAEL;for(;e!==null&&(e.localMin.isOpen||!i.isHotEdge(e));)e=e.prevInAEL;return e}static isFront(t){return t===t.outrec.frontEdge}static getDx(t,e){let n=e.y-t.y;return n!==0?(e.x-t.x)/n:e.x>t.x?Number.NEGATIVE_INFINITY:Number.POSITIVE_INFINITY}static topX(t,e){return e===t.top.y||t.top.x===t.bot.x?t.top.x:e===t.bot.y?t.bot.x:t.bot.x+b.roundToEven(t.dx*(e-t.bot.y))}static isHorizontal(t){return t.dx===Number.NEGATIVE_INFINITY||t.dx===Number.POSITIVE_INFINITY}static isHeadingRightHorz(t){return t.dx===Number.NEGATIVE_INFINITY}static isHeadingLeftHorz(t){return t.dx===Number.POSITIVE_INFINITY}static getPolyType(t){return t.localMin.polytype}static isSamePolyType(t,e){return t.localMin.polytype===e.localMin.polytype}static setDx(t){t.dx=i.getDx(t.bot,t.top)}static nextVertex(t){return t.windDx>0?t.vertexTop.next:t.vertexTop.prev}static prevPrevVertex(t){return t.windDx>0?t.vertexTop.prev.prev:t.vertexTop.next.next}static isMaximaVertex(t){return(t.flags&S.LocalMax)!==S.None}static isMaximaEdge(t){return(t.vertexTop.flags&S.LocalMax)!==S.None}static getMaximaPair(t){let e=t.nextInAEL;for(;e!==null;){if(e.vertexTop===t.vertexTop)return e;e=e.nextInAEL}return null}boundingBoxesOverlap(t,e,n,s){let r=t.x<e.x?t.x:e.x;if((n.x>s.x?n.x:s.x)<r)return!1;let l=t.x>e.x?t.x:e.x,a=n.x<s.x?n.x:s.x;if(l<a)return!1;let c=t.y<e.y?t.y:e.y;if((n.y>s.y?n.y:s.y)<c)return!1;let f=t.y>e.y?t.y:e.y,p=n.y<s.y?n.y:s.y;return f>=p}clearSolutionOnly(){for(;this.actives!==null;)this.deleteFromAEL(this.actives);this.scanlineHeap.clear(),this.scanlineArr.length=0,this.disposeIntersectNodes(),this.outrecList.length=0,this.horzSegList.length=0,this.horzJoinList.length=0,this.collectCrossingOps=!1,this.crossingOps.length=0,this.sweepBands.length=0,this.inputVertices.length=0,this.inputTable=null,this.inputSideScans=0,this.pendingRegions=null,this.topEdges=null,this.selFirst.length=0,this.selOrder.length=0}clear(){this.clearSolutionOnly(),this.minimaList.length=0,this.vertexList.length=0,this.attachedData.clear(),this.currentLocMin=0,this.isSortedMinimaList=!1,this.hasOpenPaths=!1}reset(){this.isSortedMinimaList||(this.minimaList.sort((t,e)=>e.vertex.pt.y-t.vertex.pt.y||t.vertex.pt.x-e.vertex.pt.x),this.isSortedMinimaList=!0),this.scanlineHeap.clear(),this.scanlineArr.length=0,this.useScanlineArray=this.minimaList.length<=16,this.currentBotY=0,this.currentLocMin=0,this.hasLocMin=this.minimaList.length>0,this.nextLocMinY=this.hasLocMin?this.minimaList[0].vertex.pt.y:0,this.actives=null,this.sel=null,this.curXValidAtTop=!1,this.succeeded=!0}upgradeScanlineStructureFromArray(){let t=this.scanlineArr;for(let e=0,n=t.length;e<n;e++){let s=t[e];this.scanlineHeap.push(s)}t.length=0,this.useScanlineArray=!1}insertScanline(t){if(this.useScanlineArray){let e=this.scanlineArr;for(let n=0,s=e.length;n<s;n++)if(e[n]===t)return;e.push(t),e.length>64&&this.upgradeScanlineStructureFromArray();return}this.scanlineHeap.push(t)}popScanline(){let t=this.hasLocMin,e=this.nextLocMinY;if(this.useScanlineArray){let s=this.scanlineArr,r=s.length;if(r===0)return t?e:null;let o=0,l=s[0];for(let a=1;a<r;a++){let c=s[a];c>l&&(l=c,o=a)}return t&&e>l?e:(s[o]=s[r-1],s.pop(),l)}let n=this.scanlineHeap.peek();if(n===null)return t?e:null;if(t&&e>n)return e;for(this.scanlineHeap.pop();this.scanlineHeap.peek()===n;)this.scanlineHeap.pop();return n}hasLocMinAtY(t){return this.hasLocMin&&this.nextLocMinY===t}popLocalMinima(){let t=this.minimaList[this.currentLocMin++];return this.hasLocMin=this.currentLocMin<this.minimaList.length,this.nextLocMinY=this.hasLocMin?this.minimaList[this.currentLocMin].vertex.pt.y:0,t}addPath(t,e,n=!1){let s=[t];this.addPaths(s,e,n)}addPaths(t,e,n=!1){n&&(this.hasOpenPaths=!0),this.isSortedMinimaList=!1,Lt.addPathsToVertexList(t,e,n,this.minimaList,this.vertexList)}addReuseableData(t){if(t.minimaList.length===0)return;this.isSortedMinimaList=!1;let e=this.attachedData.has(t)?i.copyVertices(t.vertexList):null;this.attachedData.add(t);for(let n of t.minimaList){let s=e===null?n.vertex:e.get(n.vertex);this.minimaList.push(new Bt(s,n.polytype,n.isOpen)),n.isOpen&&(this.hasOpenPaths=!0)}}static copyVertices(t){let e=new Map;for(let n of t){let s=new pt(n.pt,n.flags,null);e.set(n,s);let r=s;for(let o=n.next;o!==n;o=o.next){let l=new pt(o.pt,o.flags,r);e.set(o,l),r.next=l,r=l}r.next=s,s.prev=r}return e}deleteFromAEL(t){let e=t.prevInAEL,n=t.nextInAEL;e===null&&n===null&&t!==this.actives||(e!==null?e.nextInAEL=n:this.actives=n,n!==null&&(n.prevInAEL=e))}getBounds(){let t={left:Number.MAX_SAFE_INTEGER,top:Number.MAX_SAFE_INTEGER,right:Number.MIN_SAFE_INTEGER,bottom:Number.MIN_SAFE_INTEGER};for(let e of this.vertexList){let n=e;do n.pt.x<t.left&&(t.left=n.pt.x),n.pt.x>t.right&&(t.right=n.pt.x),n.pt.y<t.top&&(t.top=n.pt.y),n.pt.y>t.bottom&&(t.bottom=n.pt.y),n=n.next;while(n!==e)}return nt.isEmpty(t)?{left:0,top:0,right:0,bottom:0}:t}executeInternal(t,e){if(t===O.NoClip){this.succeeded=!0;return}this.zCallbackInternal=this.getZCallback(),this.fillrule=e,this.cliptype=t,this.reset();let n=this.popScanline();if(n!==null){for(;this.succeeded;){this.insertLocalMinimaIntoAEL(n);let s;for(;(s=this.popHorz())!==null;)this.doHorizontal(s);this.horzSegList.length>0&&(this.convertHorzSegsToJoins(),this.horzSegList.length=0),this.currentBotY=n;let r=this.popScanline();if(r===null)break;for(n=r,this.doIntersections(n),this.doTopOfScanbeam(n);(s=this.popHorz())!==null;)this.doHorizontal(s)}this.succeeded&&this.processHorzJoins()}}insertLocalMinimaIntoAEL(t){let e=null;for(;this.hasLocMinAtY(t);){let n=this.popLocalMinima(),s;(n.vertex.flags&S.OpenStart)!==S.None?s=null:(s=new $t,s.bot=n.vertex.pt,s.curX=n.vertex.pt.x,s.windDx=-1,s.vertexTop=n.vertex.prev,s.top=n.vertex.prev.pt,s.outrec=null,s.localMin=n,i.setDx(s));let r;if((n.vertex.flags&S.OpenEnd)!==S.None?r=null:(r=new $t,r.bot=n.vertex.pt,r.curX=n.vertex.pt.x,r.windDx=1,r.vertexTop=n.vertex.next,r.top=n.vertex.next.pt,r.outrec=null,r.localMin=n,i.setDx(r)),s!==null&&r!==null){if(i.isHorizontal(s)){if(i.isHeadingRightHorz(s)){let l=s;s=r,r=l}}else if(i.isHorizontal(r)){if(i.isHeadingLeftHorz(r)){let l=s;s=r,r=l}}else if(s.dx<r.dx){let l=s;s=r,r=l}}else s===null&&(s=r,r=null);let o;if(s.isLeftBound=!0,this.insertLeftEdge(s,e),e=s,this.hasOpenPaths?i.isOpen(s)?(this.setWindCountForOpenPathEdge(s),o=this.isContributingOpen(s)):(this.setWindCountForClosedPathEdge(s),o=this.isContributingClosed(s)):(this.setWindCountForClosedPathEdge(s),o=this.isContributingClosed(s)),r!==null){for(r.windCount=s.windCount,r.windCount2=s.windCount2,this.insertRightEdge(s,r),o&&(this.addLocalMinPoly(s,r,s.bot,!0),i.isHorizontal(s)||this.checkJoinLeft(s,s.bot));r.nextInAEL!==null&&this.isValidAelOrder(r.nextInAEL,r);)this.intersectEdges(r,r.nextInAEL,r.bot),this.swapPositionsInAEL(r,r.nextInAEL);i.isHorizontal(r)?this.pushHorz(r):(this.checkJoinRight(r,r.bot),this.insertScanline(r.top.y))}else o&&this.hasOpenPaths&&this.startOpenPath(s,s.bot);i.isHorizontal(s)?this.pushHorz(s):this.insertScanline(s.top.y)}}pushHorz(t){t.nextInSEL=this.sel,this.sel=t}popHorz(){let t=this.sel;return t===null?null:(this.sel=this.sel.nextInSEL,t)}doHorizontal(t){if(!this.hasOpenPaths){this.doHorizontalClosed(t);return}let e=i.isOpen(t),n=t.bot.y,s=this.zCallbackInternal!==void 0,r=e?this.getCurrYMaximaVertexOpen(t):this.getCurrYMaximaVertex(t),o=this.resetHorzDirection(t,r),l=this.horzLeft,a=this.horzRight;if(i.isHotEdge(t)){let c=this.addOutPt(t,t.bot.z===void 0?{x:t.curX,y:n}:{x:t.curX,y:n,z:t.bot.z});this.addToHorzSegList(c)}for(;;){let c=o?t.nextInAEL:t.prevInAEL;for(;c!==null;){if(c.vertexTop===r){if(i.isHotEdge(t)&&this.isJoined(c)&&this.split(c,c.top),i.isHotEdge(t)){for(;t.vertexTop!==r;)this.addOutPt(t,t.top),this.updateEdgeIntoAEL(t);o?this.addLocalMaxPoly(t,c,t.top):this.addLocalMaxPoly(c,t,t.top)}this.deleteFromAEL(c),this.deleteFromAEL(t);return}if(r!==t.vertexTop||i.isOpenEnd(t)){if(o&&c.curX>a||!o&&c.curX<l)break;if(c.curX===t.top.x&&!i.isHorizontal(c)){let f=i.nextVertex(t).pt;if(i.isOpen(c)&&!i.isSamePolyType(c,t)&&!i.isHotEdge(c)){if(o&&i.topX(c,f.y)>f.x||!o&&i.topX(c,f.y)<f.x)break}else if(o&&i.topX(c,f.y)>=f.x||!o&&i.topX(c,f.y)<=f.x)break}}let u={x:c.curX,y:n};s&&(this.collectCrossingOps=!0),o?(this.intersectEdges(t,c,u),this.swapPositionsInAEL(t,c),this.checkJoinLeft(c,u),s&&this.setCrossingZ(t,c,u),t.curX=c.curX,c=t.nextInAEL):(this.intersectEdges(c,t,u),this.swapPositionsInAEL(c,t),this.checkJoinRight(c,u),s&&this.setCrossingZ(c,t,u),t.curX=c.curX,c=t.prevInAEL),i.isHotEdge(t)&&this.addToHorzSegList(this.getLastOp(t))}if(e&&i.isOpenEnd(t)){i.isHotEdge(t)&&(this.addOutPt(t,t.top),i.isFront(t)?t.outrec.frontEdge=null:t.outrec.backEdge=null,t.outrec=null),this.deleteFromAEL(t);return}if(i.nextVertex(t).pt.y!==t.top.y)break;i.isHotEdge(t)&&this.addOutPt(t,t.top),this.updateEdgeIntoAEL(t),o=this.resetHorzDirection(t,r),l=this.horzLeft,a=this.horzRight}if(i.isHotEdge(t)){let c=this.addOutPt(t,t.top);this.addToHorzSegList(c)}this.updateEdgeIntoAEL(t)}doHorizontalClosed(t){let e=t.bot.y,n=this.zCallbackInternal!==void 0,s=this.getCurrYMaximaVertex(t),r=this.resetHorzDirection(t,s),o=this.horzLeft,l=this.horzRight;if(i.isHotEdge(t)){let a=this.addOutPt(t,t.bot.z===void 0?{x:t.curX,y:e}:{x:t.curX,y:e,z:t.bot.z});this.addToHorzSegList(a)}for(;;){let a=r?t.nextInAEL:t.prevInAEL;for(;a!==null;){if(a.vertexTop===s){if(i.isHotEdge(t)&&this.isJoined(a)&&this.split(a,a.top),i.isHotEdge(t)){for(;t.vertexTop!==s;)this.addOutPt(t,t.top),this.updateEdgeIntoAEL(t);r?this.addLocalMaxPoly(t,a,t.top):this.addLocalMaxPoly(a,t,t.top)}this.deleteFromAEL(a),this.deleteFromAEL(t);return}if(s!==t.vertexTop){if(r&&a.curX>l||!r&&a.curX<o)break;if(a.curX===t.top.x&&!i.isHorizontal(a)){let u=i.nextVertex(t).pt,f=i.topX(a,u.y);if(r&&f>=u.x||!r&&f<=u.x)break}}let c={x:a.curX,y:e};n&&(this.collectCrossingOps=!0),r?(this.intersectEdges(t,a,c),this.swapPositionsInAEL(t,a),this.checkJoinLeft(a,c),n&&this.setCrossingZ(t,a,c),t.curX=a.curX,a=t.nextInAEL):(this.intersectEdges(a,t,c),this.swapPositionsInAEL(a,t),this.checkJoinRight(a,c),n&&this.setCrossingZ(a,t,c),t.curX=a.curX,a=t.prevInAEL),i.isHotEdge(t)&&this.addToHorzSegList(this.getLastOp(t))}if(i.nextVertex(t).pt.y!==t.top.y)break;i.isHotEdge(t)&&this.addOutPt(t,t.top),this.updateEdgeIntoAEL(t),r=this.resetHorzDirection(t,s),o=this.horzLeft,l=this.horzRight}if(i.isHotEdge(t)){let a=this.addOutPt(t,t.top);this.addToHorzSegList(a)}this.updateEdgeIntoAEL(t)}convertHorzSegsToJoins(){let t=this.horzSegList,e=0;for(let s=0,r=t.length;s<r;s++){let o=t[s];this.updateHorzSegment(o)&&(t[e++]=o)}if(e<2)return;t.length=e,this.horzSegList.sort(Fo);let n=!0;for(let s=0;s<e-1;s++){let r=this.horzSegList[s];for(let o=s+1;o<e;o++){let l=this.horzSegList[o];if(l.leftOp.pt.x>=r.rightOp.pt.x){if(n)break;continue}if(l.leftToRight===r.leftToRight||l.rightOp.pt.x<=r.leftOp.pt.x)continue;let a=l.leftOp.pt.x,c=r.leftOp.pt.y;if(r.leftToRight){for(;r.leftOp.next.pt.y===c&&r.leftOp.next.pt.x<=l.leftOp.pt.x;)r.leftOp=r.leftOp.next;for(;l.leftOp.prev.pt.y===c&&l.leftOp.prev.pt.x<=r.leftOp.pt.x;)l.leftOp=l.leftOp.prev;let u=new Ut(this.duplicateOp(r.leftOp,!0),this.duplicateOp(l.leftOp,!1));this.horzJoinList.push(u)}else{for(;r.leftOp.prev.pt.y===c&&r.leftOp.prev.pt.x<=l.leftOp.pt.x;)r.leftOp=r.leftOp.prev;for(;l.leftOp.next.pt.y===c&&l.leftOp.next.pt.x<=r.leftOp.pt.x;)l.leftOp=l.leftOp.next;let u=new Ut(this.duplicateOp(l.leftOp,!0),this.duplicateOp(r.leftOp,!1));this.horzJoinList.push(u)}n=n&&l.leftOp.pt.x===a}}}updateHorzSegment(t){let e=t.leftOp,n=this.getRealOutRec(e.outrec),s=n.frontEdge!==null,r=e.pt.y,o=e,l=e;if(s){let c=n.pts,u=c.next;for(;o!==u&&o.prev.pt.y===r;)o=o.prev;for(;l!==c&&l.next.pt.y===r;)l=l.next}else{for(;o.prev!==l&&o.prev.pt.y===r;)o=o.prev;for(;l.next!==o&&l.next.pt.y===r;)l=l.next}let a=this.setHorzSegHeadingForward(t,o,l)&&t.leftOp.horz===null;return a?t.leftOp.horz=t:t.rightOp=null,a}setHorzSegHeadingForward(t,e,n){return e.pt.x===n.pt.x?!1:(e.pt.x<n.pt.x?(t.leftOp=e,t.rightOp=n,t.leftToRight=!0):(t.leftOp=n,t.rightOp=e,t.leftToRight=!1),!0)}duplicateOp(t,e){let n=new st(t.pt,t.outrec);return e?(n.next=t.next,n.next.prev=n,n.prev=t,t.next=n):(n.prev=t.prev,n.prev.next=n,n.next=t,t.prev=n),n}getRealOutRec(t){for(;t!==null&&t.pts===null;)t=t.owner;return t}doIntersections(t){this.buildIntersectList(t)&&(this.processIntersectList(),this.disposeIntersectNodes())}doTopOfScanbeam(t){if(this.curXValidAtTop){this.curXValidAtTop=!1;for(let n=this.topEdges;n!==null;n=n.nextAtTop)(n.prevInAEL!==null?n.prevInAEL.nextInAEL!==n:this.actives!==n)||(i.isMaximaEdge(n)?this.doMaxima(n):this.doIntermediateVertex(n));return}let e=this.actives;for(;e!==null;){if(e.top.y===t)if(e.curX=e.top.x,i.isMaximaEdge(e)){e=this.doMaxima(e);continue}else this.doIntermediateVertex(e);else e.curX=i.topX(e,t);e=e.nextInAEL}}doIntermediateVertex(t){i.isHotEdge(t)&&this.addOutPt(t,t.top),this.updateEdgeIntoAEL(t),i.isHorizontal(t)&&this.pushHorz(t)}processHorzJoins(){let t=null;for(let e of this.horzJoinList){let n=this.getRealOutRec(e.op1.outrec),s=this.getRealOutRec(e.op2.outrec),r=e.op1.next,o=e.op2.prev;if(e.op1.next=e.op2,e.op2.prev=e.op1,r.prev=o,o.next=r,n===s){n.isSweepRing=!1;let l=this.newOutRec();l.hasRoundedPt=n.hasRoundedPt,l.pts=r;let a=null;this.usingPolytree&&n===t?a=this.fixOutRecPtsGetBounds(l):this.fixOutRecPts(l),n.pts.outrec===l&&(n.pts=e.op1,n.pts.outrec=n),this.usingPolytree?(this.path1InsidePath2(n.pts,l.pts,void 0,null,a)?([l.pts,n.pts]=[n.pts,l.pts],this.fixOutRecPts(n),this.fixOutRecPts(l),l.owner=n):this.path1InsidePath2(l.pts,n.pts)?l.owner=n:l.owner=n.owner,n.splits===null&&(n.splits=[]),n.splits.push(l.idx),t=l):l.owner=n}else(!s.isSweepRing||n.isSweepOuter!==s.isSweepOuter)&&(n.isSweepRing=!1),s.isSweepRing=!1,s.pts=null,s.hasRoundedPt&&(n.hasRoundedPt=!0),this.usingPolytree?(this.setOwner(s,n),this.moveSplits(s,n)):s.owner=n}}fixOutRecPts(t){let e=t.pts;do e.outrec=t,e=e.next;while(e!==t.pts)}fixOutRecPtsGetBounds(t){let e=t.pts,n=e.pt.x,s=e.pt.y,r=n,o=s;do{e.outrec=t;let l=e.pt.x,a=e.pt.y;l<n?n=l:l>r&&(r=l),a<s?s=a:a>o&&(o=a),e=e.next}while(e!==t.pts);return{left:n,top:s,right:r,bottom:o}}path1InsidePath2(t,e,n,s=null,r=null){let o=m.IsOn,l=t;do{let c=l.pt;switch(s!==null?s.pointInPolygon(c):r!==null&&(c.x<r.left||c.x>r.right||c.y<r.top||c.y>r.bottom)?m.IsOutside:this.pointInOpPolygon(c,e)){case m.IsOutside:if(o===m.IsOutside)return!1;o=m.IsOutside;break;case m.IsInside:if(o===m.IsInside)return!0;o=m.IsInside;break;default:break}l=l.next}while(l!==t);let a=n!==void 0?this.ownerCleanPath(n):this.getCleanPath(e);return b.path2ContainsPath1(this.getCleanPath(t),a)}ownerCleanPath(t){let e=t.cleanPath;return e===null&&(e=this.getCleanPath(t.pts),t.cleanPath=e),e}path1InsideOwner(t,e){if(e.path.length<=this.pipIndexThreshold)return this.path1InsidePath2(t,e.pts,e);let n=e.pipIndex;return n===null&&(n=new at,n.buildFromRing(e.pts),e.pipIndex=n),this.path1InsidePath2(t,e.pts,e,n.empty?null:n)}pointInOpPolygon(t,e){if(e===e.next||e.prev===e.next)return m.IsOutside;let n=e;do{if(e.pt.y!==t.y)break;e=e.next}while(e!==n);if(e.pt.y===t.y)return m.IsOutside;let s=e.pt.y<t.y,r=s,o=0;for(n=e.next;n!==e;){if(s)for(;n!==e&&n.pt.y<t.y;)n=n.next;else for(;n!==e&&n.pt.y>t.y;)n=n.next;if(n===e)break;if(n.pt.y===t.y){if(n.pt.x===t.x||n.pt.y===n.prev.pt.y&&t.x<n.prev.pt.x!=t.x<n.pt.x)return m.IsOn;if(n=n.next,n===e)break;continue}if(n.pt.x<=t.x||n.prev.pt.x<=t.x)if(n.prev.pt.x<t.x&&n.pt.x<t.x)o=1-o;else{let l=b.crossProductSign(n.prev.pt,n.pt,t);if(l===0)return m.IsOn;l<0===s&&(o=1-o)}s=!s,n=n.next}if(s===r)return o===0?m.IsOutside:m.IsInside;{let l=b.crossProductSign(n.prev.pt,n.pt,t);if(l===0)return m.IsOn;l<0===s&&(o=1-o)}return o===0?m.IsOutside:m.IsInside}getCleanPath(t){let e=[],n=t;for(;n.next!==t&&(n.pt.x===n.next.pt.x&&n.pt.x===n.prev.pt.x||n.pt.y===n.next.pt.y&&n.pt.y===n.prev.pt.y);)n=n.next;e.push(n.pt);let s=n;for(n=n.next;n!==t;)(n.pt.x!==n.next.pt.x||n.pt.x!==s.pt.x)&&(n.pt.y!==n.next.pt.y||n.pt.y!==s.pt.y)&&(e.push(n.pt),s=n),n=n.next;return e}moveSplits(t,e){if(t.splits!==null){e.splits===null&&(e.splits=[]);for(let n of t.splits)n!==e.idx&&e.splits.push(n);t.splits=null}}buildIntersectList(t){if(this.actives?.nextInAEL===null)return!1;if(!this.adjustCurrXAndFindSelWindows(t))return this.curXValidAtTop=!0,!1;let e=this.selLo,n=this.selHi,s=this.selFirst,r=this.selOrder,o=e.length;for(let l=r.length,a=n[o-1];l<a;l++)r.push(s[0]);for(let l=0;l<o;l++){let a=s[l];for(let c=e[l],u=n[l];c<u;c++,a=a.nextInAEL)r[c]=a}for(let l=1;o>0;l*=2){let a=l*2,c=0;for(let u=0;u<o;u++){let f=e[u],p=n[u],g=Math.floor(f/a)*a+l;for(g<=f&&(g+=a);g<p;g+=a)this.mergeSelRange(g-l>f?g-l:f,g,g+l<p?g+l:p,t);Math.floor(f/a)!==Math.floor((p-1)/a)&&(e[c]=f,n[c++]=p)}o=c}return this.intersectList.length>0}mergeSelRange(t,e,n,s){let r=this.selOrder;if(!(r[e-1].curX<=r[e].curX))for(;t<e&&e<n;){let o=r[e];if(o.curX<r[t].curX){for(let l=e;l>t;l--)this.addNewIntersectNode(r[l-1],o,s),r[l]=r[l-1];r[t]=o,e++}t++}}addToSelWindow(t,e,n){let s=this.selLo,r=this.selHi,o=this.selMaxX,l=this.selFirst,a=t.curX,c=e,u=t;for(;;){let f=s.length-1,p=f<0?0:r[f];for(let g=u.prevInAEL;c>p&&g.curX>a;g=g.prevInAEL)u=g,c--;if(c>p||f<0||o[f]<=a)break;c=s[f],u=l[f],s.pop(),r.pop(),o.pop(),l.pop()}s.push(c),r.push(e+1),o.push(n),l.push(u)}processIntersectList(){this.intersectList.sort(Ho);let t=this.zCallbackInternal!==void 0;for(let e=0;e<this.intersectList.length;++e){if(!this.edgesAdjacentInAEL(this.intersectList[e])){let s=e+1;for(;!this.edgesAdjacentInAEL(this.intersectList[s]);)s++;[this.intersectList[s],this.intersectList[e]]=[this.intersectList[e],this.intersectList[s]]}let n=this.intersectList[e];t&&(this.collectCrossingOps=!0),this.intersectEdges(n.edge1,n.edge2,n.pt),this.swapPositionsInAEL(n.edge1,n.edge2),n.edge1.curX=n.pt.x,n.edge2.curX=n.pt.x,this.checkJoinLeft(n.edge2,n.pt,!0),this.checkJoinRight(n.edge1,n.pt,!0),t&&this.setCrossingZ(n.edge1,n.edge2,n.pt)}}edgesAdjacentInAEL(t){return t.edge1.nextInAEL===t.edge2||t.edge1.prevInAEL===t.edge2}adjustCurrXAndFindSelWindows(t){this.selLo.length=0,this.selHi.length=0,this.selMaxX.length=0,this.selFirst.length=0;let e=this.actives,n=null;this.topEdges=null;let s=Number.NEGATIVE_INFINITY,r=0;for(;e!==null;){let o;t===e.top.y?(o=e.top.x,e.nextAtTop=null,n===null?this.topEdges=e:n.nextAtTop=e,n=e):o=e.bot.x+b.roundToEven(e.dx*(t-e.bot.y)),e.curX=o,o<s?this.addToSelWindow(e,r,s):s=o,e=e.nextInAEL,r++}return this.selLo.length>0}doMaxima(t){let e=t.prevInAEL,n=t.nextInAEL;if(i.isOpenEnd(t))return i.isHotEdge(t)&&this.addOutPt(t,t.top),i.isHorizontal(t)||(i.isHotEdge(t)&&(i.isFront(t)?t.outrec.frontEdge=null:t.outrec.backEdge=null,t.outrec=null),this.deleteFromAEL(t)),n;let s=i.getMaximaPair(t);if(s===null)return n;for(this.isJoined(t)&&this.split(t,t.top),this.isJoined(s)&&this.split(s,s.top);n!==s;)this.intersectEdges(t,n,t.top),this.swapPositionsInAEL(t,n),n=t.nextInAEL;return i.isOpen(t)?(i.isHotEdge(t)&&this.addLocalMaxPoly(t,s,t.top),this.deleteFromAEL(s),this.deleteFromAEL(t),e!==null?e.nextInAEL:this.actives):(i.isHotEdge(t)&&this.addLocalMaxPoly(t,s,t.top),this.deleteFromAEL(t),this.deleteFromAEL(s),e!==null?e.nextInAEL:this.actives)}updateEdgeIntoAEL(t){if(t.bot=t.top,t.vertexTop=i.nextVertex(t),t.top=t.vertexTop.pt,t.curX=t.bot.x,i.setDx(t),this.isJoined(t)&&this.split(t,t.bot),i.isHorizontal(t)){this.hasOpenPaths?i.isOpen(t)||this.trimHorz(t,this.preserveCollinear):this.trimHorz(t,this.preserveCollinear);return}this.insertScanline(t.top.y);let e=t.bot,n=t.prevInAEL;for(;n!==null&&n.bot.x===e.x&&n.bot.y===e.y&&!i.isHorizontal(n)&&b.crossProductSign(n.top,e,t.top)>0;)this.intersectEdges(n,t,e),this.swapPositionsInAEL(n,t),n=t.prevInAEL;let s=t.nextInAEL;for(;s!==null&&s.bot.x===e.x&&s.bot.y===e.y&&!i.isHorizontal(s)&&b.crossProductSign(s.top,e,t.top)<0;)this.intersectEdges(t,s,e),this.swapPositionsInAEL(t,s),s=t.nextInAEL;this.checkJoinLeft(t,t.bot),this.checkJoinRight(t,t.bot,!0)}trimHorz(t,e){let n=!1,s=i.nextVertex(t).pt;for(;s.y===t.top.y&&!(e&&s.x<t.top.x!=t.bot.x<t.top.x||(t.vertexTop=i.nextVertex(t),t.top=s,n=!0,i.isMaximaVertex(t.vertexTop)));)s=i.nextVertex(t).pt;n&&i.setDx(t)}addToHorzSegList(t){t.outrec.isOpen||this.horzSegList.push(new be(t))}addNewIntersectNode(t,e,n){let s=b.getLineIntersectPt(t.bot,t.top,e.bot,e.top);if(s===null&&(s={x:t.curX,y:n}),s.y>this.currentBotY||s.y<n){let o=Math.abs(t.dx),l=Math.abs(e.dx);if(o>100||l>100){let a=o>l?t:e,c=this.currentBotY;s=b.getClosestPtOnSegment(s,{x:i.topX(a,c),y:c},{x:i.topX(a,n),y:n}),s.y<n?s.y=n:s.y>c&&(s.y=c)}else s.y<n?s.y=n:s.y=this.currentBotY,o<l?s.x=i.topX(t,s.y):s.x=i.topX(e,s.y)}let r=ko(s,t,e);this.intersectList.push(r)}getCurrYMaximaVertexOpen(t){let e=t.vertexTop;if(t.windDx>0)for(;e.next.pt.y===e.pt.y&&(e.flags&(S.OpenEnd|S.LocalMax))===S.None;)e=e.next;else for(;e.prev.pt.y===e.pt.y&&(e.flags&(S.OpenEnd|S.LocalMax))===S.None;)e=e.prev;return i.isMaximaVertex(e)||(e=null),e}getCurrYMaximaVertex(t){let e=t.vertexTop;if(t.windDx>0)for(;e.next.pt.y===e.pt.y;)e=e.next;else for(;e.prev.pt.y===e.pt.y;)e=e.prev;return i.isMaximaVertex(e)||(e=null),e}resetHorzDirection(t,e){if(t.bot.x===t.top.x){this.horzLeft=t.curX,this.horzRight=t.curX;let n=t.nextInAEL;for(;n!==null&&n.vertexTop!==e;)n=n.nextInAEL;return n!==null}return t.curX<t.top.x?(this.horzLeft=t.curX,this.horzRight=t.top.x,!0):(this.horzLeft=t.top.x,this.horzRight=t.curX,!1)}getLastOp(t){let e=t.outrec;return t===e.frontEdge?e.pts:e.pts.next}insertLeftEdge(t,e){if(this.actives===null)t.prevInAEL=null,t.nextInAEL=null,this.actives=t;else if(!this.isValidAelOrder(this.actives,t))t.prevInAEL=null,t.nextInAEL=this.actives,this.actives.prevInAEL=t,this.actives=t;else{let n=this.actives;for(e!==null&&e.curX<t.curX&&(e.prevInAEL===null||e.prevInAEL.curX<t.curX)&&(n=e);n.nextInAEL!==null&&this.isValidAelOrder(n.nextInAEL,t);)n=n.nextInAEL;n.joinWith===Z.Right&&(n=n.nextInAEL),t.nextInAEL=n.nextInAEL,n.nextInAEL!==null&&(n.nextInAEL.prevInAEL=t),t.prevInAEL=n,n.nextInAEL=t}}insertRightEdge(t,e){e.nextInAEL=t.nextInAEL,t.nextInAEL!==null&&(t.nextInAEL.prevInAEL=e),e.prevInAEL=t,t.nextInAEL=e}setWindCountForOpenPathEdge(t){let e=this.actives;if(this.fillrule===P.EvenOdd){let n=0,s=0;for(;e!==t;)i.getPolyType(e)===B.Clip?s++:i.isOpen(e)||n++,e=e.nextInAEL;t.windCount=i.isOdd(n)?1:0,t.windCount2=i.isOdd(s)?1:0}else for(;e!==t;)i.getPolyType(e)===B.Clip?t.windCount2+=e.windDx:i.isOpen(e)||(t.windCount+=e.windDx),e=e.nextInAEL}setWindCountForClosedPathEdge(t){let e=t.prevInAEL,n=i.getPolyType(t);if(!this.hasOpenPaths){for(;e!==null&&i.getPolyType(e)!==n;)e=e.prevInAEL;if(e===null?(t.windCount=t.windDx,e=this.actives):this.fillrule===P.EvenOdd?(t.windCount=t.windDx,t.windCount2=e.windCount2,e=e.nextInAEL):(e.windCount*e.windDx<0?Math.abs(e.windCount)>1?e.windDx*t.windDx<0?t.windCount=e.windCount:t.windCount=e.windCount+t.windDx:t.windCount=t.windDx:e.windDx*t.windDx<0?t.windCount=e.windCount:t.windCount=e.windCount+t.windDx,t.windCount2=e.windCount2,e=e.nextInAEL),this.fillrule===P.EvenOdd)for(;e!==t;)i.getPolyType(e)!==n&&(t.windCount2=t.windCount2===0?1:0),e=e.nextInAEL;else for(;e!==t;)i.getPolyType(e)!==n&&(t.windCount2+=e.windDx),e=e.nextInAEL;return}for(;e!==null&&(i.getPolyType(e)!==n||i.isOpen(e));)e=e.prevInAEL;if(e===null?(t.windCount=t.windDx,e=this.actives):this.fillrule===P.EvenOdd?(t.windCount=t.windDx,t.windCount2=e.windCount2,e=e.nextInAEL):(e.windCount*e.windDx<0?Math.abs(e.windCount)>1?e.windDx*t.windDx<0?t.windCount=e.windCount:t.windCount=e.windCount+t.windDx:t.windCount=i.isOpen(t)?1:t.windDx:e.windDx*t.windDx<0?t.windCount=e.windCount:t.windCount=e.windCount+t.windDx,t.windCount2=e.windCount2,e=e.nextInAEL),this.fillrule===P.EvenOdd)for(;e!==t;)i.getPolyType(e)!==n&&!i.isOpen(e)&&(t.windCount2=t.windCount2===0?1:0),e=e.nextInAEL;else for(;e!==t;)i.getPolyType(e)!==n&&!i.isOpen(e)&&(t.windCount2+=e.windDx),e=e.nextInAEL}isContributingOpen(t){let e,n;switch(this.fillrule){case P.Positive:n=t.windCount>0,e=t.windCount2>0;break;case P.Negative:n=t.windCount<0,e=t.windCount2<0;break;default:n=t.windCount!==0,e=t.windCount2!==0;break}switch(this.cliptype){case O.Intersection:return e;case O.Union:return!n&&!e;default:return!e}}isContributingClosed(t){switch(this.fillrule){case P.Positive:if(t.windCount!==1)return!1;break;case P.Negative:if(t.windCount!==-1)return!1;break;case P.NonZero:if(Math.abs(t.windCount)!==1)return!1;break}switch(this.cliptype){case O.Intersection:return this.fillrule===P.Positive?t.windCount2>0:this.fillrule===P.Negative?t.windCount2<0:t.windCount2!==0;case O.Union:return this.fillrule===P.Positive?t.windCount2<=0:this.fillrule===P.Negative?t.windCount2>=0:t.windCount2===0;case O.Difference:{let e=this.fillrule===P.Positive?t.windCount2<=0:this.fillrule===P.Negative?t.windCount2>=0:t.windCount2===0;return i.getPolyType(t)===B.Subject?e:!e}case O.Xor:return!0;default:return!1}}addLocalMinPoly(t,e,n,s=!1){let r=this.newOutRec();if(t.outrec=r,e.outrec=r,i.isOpen(t))r.owner=null,r.isOpen=!0,t.windDx>0?this.setSides(r,t,e):this.setSides(r,e,t);else{r.isOpen=!1;let l=i.getPrevHotEdge(t);l!==null?(this.usingPolytree&&this.setOwner(r,l.outrec,!0),r.owner=l.outrec,this.outrecIsAscending(l)===s?this.setSides(r,e,t):this.setSides(r,t,e)):(r.owner=null,s?this.setSides(r,t,e):this.setSides(r,e,t))}let o=new st(n,r);return r.pts=o,o}outrecIsAscending(t){return t===t.outrec.frontEdge}newOutRec(){let t=new pe;return t.idx=this.outrecList.length,this.outrecList.push(t),t}startOpenPath(t,e){let n=this.newOutRec();n.isOpen=!0,t.windDx>0?(n.frontEdge=t,n.backEdge=null):(n.frontEdge=null,n.backEdge=t),t.outrec=n;let s=new st(e,n);return n.pts=s,s}checkJoinLeft(t,e,n=!1){let s=t.prevInAEL;s!==null&&(!n&&t.curX!==s.curX||!i.isHotEdge(t)||!i.isHotEdge(s)||i.isHorizontal(t)||i.isHorizontal(s)||i.isOpen(t)||i.isOpen(s)||(e.y<t.top.y+2||e.y<s.top.y+2)&&(t.bot.y>e.y||s.bot.y>e.y)||n&&this.perpendicDistFromLineSqrdGreaterThan(e,s.bot,s.top,1,4)||b.isCollinear(t.top,e,s.top)&&this.joinEdges(t,s,t,e))}joinEdges(t,e,n,s){let r=t===e?n:e;if(!(s.x===t.bot.x&&s.y===t.bot.y&&!b.isCollinear(r.bot,s,r.top))){if(this.noteRoundedPt(e,n,s),e.outrec!==n.outrec&&i.isFront(e)){let o=this.addOutPt(t,s);this.collectCrossingOps&&this.crossingOps.push(o)}if(e.outrec.idx===n.outrec.idx){let o=this.addLocalMaxPoly(e,n,s);this.collectCrossingOps&&o!==null&&this.crossingOps.push(o)}else e.outrec.idx<n.outrec.idx?this.joinOutrecPaths(e,n):this.joinOutrecPaths(n,e);e.joinWith=Z.Right,n.joinWith=Z.Left}}checkJoinRight(t,e,n=!1){let s=t.nextInAEL;s!==null&&(!n&&t.curX!==s.curX||!i.isHotEdge(t)||!i.isHotEdge(s)||i.isHorizontal(t)||i.isHorizontal(s)||i.isOpen(t)||i.isOpen(s)||(e.y<t.top.y+2||e.y<s.top.y+2)&&(t.bot.y>e.y||s.bot.y>e.y)||n&&this.perpendicDistFromLineSqrdGreaterThan(e,s.bot,s.top,7,20)||b.isCollinear(t.top,e,s.top)&&this.joinEdges(t,t,s,e))}perpendicDistFromLineSqrdGreaterThan(t,e,n,s,r){let o=s/r,l=t.x-e.x,a=t.y-e.y,c=n.x-e.x,u=n.y-e.y;if(c===0&&u===0)return!1;let f=b.maxCoordForSafeCrossSq;if(Math.abs(l)<f&&Math.abs(a)<f&&Math.abs(c)<f&&Math.abs(u)<f){let v=l*u-c*a;return v*v/(c*c+u*u)>o}let p=b.crossProduct(e,t,n),g=p*p,x=o*(c*c+u*u);if(g>x*1.000000000001)return!0;if(g<x*.999999999999)return!1;if(Number.isSafeInteger(l)&&Number.isSafeInteger(a)&&Number.isSafeInteger(c)&&Number.isSafeInteger(u)){let v=BigInt(l)*BigInt(u)-BigInt(c)*BigInt(a),E=v*v,L=BigInt(c)*BigInt(c)+BigInt(u)*BigInt(u);return BigInt(r)*E>BigInt(s)*L}let y=l*u-c*a;return y*y/(c*c+u*u)>o}intersectEdges(t,e,n){let s;if(this.hasOpenPaths&&(i.isOpen(t)||i.isOpen(e))){if(i.isOpen(t)&&i.isOpen(e))return;if(i.isOpen(e)){let c=t;t=e,e=c}if(this.isJoined(e)&&this.split(e,n),this.cliptype===O.Union){if(!i.isHotEdge(e))return}else if(e.localMin.polytype===B.Subject)return;switch(this.fillrule){case P.Positive:if(e.windCount!==1)return;break;case P.Negative:if(e.windCount!==-1)return;break;default:if(Math.abs(e.windCount)!==1)return;break}if(i.isHotEdge(t))s=this.addOutPt(t,n),this.setZ(t,e,s),i.isFront(t)?t.outrec.frontEdge=null:t.outrec.backEdge=null,t.outrec=null;else if(n.x===t.localMin.vertex.pt.x&&n.y===t.localMin.vertex.pt.y&&!i.isOpenEndVertex(t.localMin.vertex)){let c=this.findEdgeWithMatchingLocMin(t);if(c!==null&&i.isHotEdge(c)){t.outrec=c.outrec,t.windDx>0?this.setSides(c.outrec,t,c):this.setSides(c.outrec,c,t);return}s=this.startOpenPath(t,n)}else s=this.startOpenPath(t,n);this.setZ(t,e,s);return}this.isJoined(t)&&this.split(t,n),this.isJoined(e)&&this.split(e,n);let r,o;switch(t.localMin.polytype===e.localMin.polytype?this.fillrule===P.EvenOdd?(r=t.windCount,t.windCount=e.windCount,e.windCount=r):(t.windCount+e.windDx===0?t.windCount=-t.windCount:t.windCount+=e.windDx,e.windCount-t.windDx===0?e.windCount=-e.windCount:e.windCount-=t.windDx):(this.fillrule!==P.EvenOdd?t.windCount2+=e.windDx:t.windCount2=t.windCount2===0?1:0,this.fillrule!==P.EvenOdd?e.windCount2-=t.windDx:e.windCount2=e.windCount2===0?1:0),this.fillrule){case P.Positive:r=t.windCount,o=e.windCount;break;case P.Negative:r=-t.windCount,o=-e.windCount;break;default:r=Math.abs(t.windCount),o=Math.abs(e.windCount);break}let l=r===0||r===1,a=o===0||o===1;if(!(!i.isHotEdge(t)&&!l||!i.isHotEdge(e)&&!a))if(this.noteRoundedPt(t,e,n),i.isHotEdge(t)&&i.isHotEdge(e))if(r!==0&&r!==1||o!==0&&o!==1||t.localMin.polytype!==e.localMin.polytype&&this.cliptype!==O.Xor)s=this.addLocalMaxPoly(t,e,n),s&&this.setZ(t,e,s);else if(i.isFront(t)||t.outrec===e.outrec){s=this.addLocalMaxPoly(t,e,n),s&&this.setZ(t,e,s);let c=this.addLocalMinPoly(t,e,n);this.noteRoundedPt(t,e,n),this.setZ(t,e,c)}else{s=this.addOutPt(t,n),this.setZ(t,e,s);let c=this.addOutPt(e,n);this.setZ(t,e,c),this.swapOutrecs(t,e)}else if(i.isHotEdge(t))s=this.addOutPt(t,n),this.setZ(t,e,s),this.swapOutrecs(t,e);else if(i.isHotEdge(e))s=this.addOutPt(e,n),this.setZ(t,e,s),this.swapOutrecs(t,e);else{let c,u;switch(this.fillrule){case P.Positive:c=t.windCount2,u=e.windCount2;break;case P.Negative:c=-t.windCount2,u=-e.windCount2;break;default:c=Math.abs(t.windCount2),u=Math.abs(e.windCount2);break}if(!i.isSamePolyType(t,e))s=this.addLocalMinPoly(t,e,n),this.setZ(t,e,s);else if(r===1&&o===1){switch(s=null,this.cliptype){case O.Union:if(!(c<=0&&u<=0))return;s=this.addLocalMinPoly(t,e,n);break;case O.Difference:(i.getPolyType(t)===B.Clip&&c>0&&u>0||i.getPolyType(t)===B.Subject&&c<=0&&u<=0)&&(s=this.addLocalMinPoly(t,e,n));break;case O.Xor:s=this.addLocalMinPoly(t,e,n);break;default:if(c<=0||u<=0)return;s=this.addLocalMinPoly(t,e,n);break}s&&this.setZ(t,e,s)}this.noteRoundedPt(t,e,n)}}noteRoundedPt(t,e,n){let s=t.outrec,r=e.outrec;(s===null||s.hasRoundedPt)&&(r===null||r.hasRoundedPt)||b.isCollinear(t.bot,n,t.top)&&b.isCollinear(e.bot,n,e.top)||(s!==null&&(s.hasRoundedPt=!0),r!==null&&(r.hasRoundedPt=!0))}swapPositionsInAEL(t,e){let n=e.nextInAEL;n!==null&&(n.prevInAEL=t);let s=t.prevInAEL;s!==null&&(s.nextInAEL=e),e.prevInAEL=s,e.nextInAEL=t,t.prevInAEL=e,t.nextInAEL=n,e.prevInAEL===null&&(this.actives=e)}isValidAelOrder(t,e){if(e.curX!==t.curX)return e.curX>t.curX;let n=b.crossProductSign(t.top,e.bot,e.top);if(n!==0)return n<0;if(!i.isMaximaEdge(t)&&t.top.y>e.top.y)return b.crossProductSign(e.bot,t.top,i.nextVertex(t).pt)<=0;if(!i.isMaximaEdge(e)&&e.top.y>t.top.y)return b.crossProductSign(e.bot,e.top,i.nextVertex(e).pt)>=0;let s=e.bot.y,r=e.isLeftBound;return t.bot.y!==s||t.localMin.vertex.pt.y!==s?e.isLeftBound:t.isLeftBound!==r?r:b.isCollinear(i.prevPrevVertex(t).pt,t.bot,t.top)?!0:b.crossProductSign(i.prevPrevVertex(t).pt,e.bot,i.prevPrevVertex(e).pt)>0===r}isJoined(t){return t.joinWith!==Z.None}split(t,e){let n;t.joinWith===Z.Right?(t.joinWith=Z.None,t.nextInAEL.joinWith=Z.None,n=this.addLocalMinPoly(t,t.nextInAEL,e,!0),this.noteRoundedPt(t,t.nextInAEL,e)):(t.joinWith=Z.None,t.prevInAEL.joinWith=Z.None,n=this.addLocalMinPoly(t.prevInAEL,t,e,!0),this.noteRoundedPt(t.prevInAEL,t,e)),this.collectCrossingOps&&this.crossingOps.push(n)}setSides(t,e,n){t.frontEdge=e,t.backEdge=n}findEdgeWithMatchingLocMin(t){let e=t.nextInAEL;for(;e!==null;){if(e.localMin?.equals(t.localMin))return e;!i.isHorizontal(e)&&!(t.bot.x===e.bot.x&&t.bot.y===e.bot.y)?e=null:e=e.nextInAEL}for(e=t.prevInAEL;e!==null;){if(e.localMin?.equals(t.localMin))return e;if(!i.isHorizontal(e)&&!(t.bot.x===e.bot.x&&t.bot.y===e.bot.y))return null;e=e.prevInAEL}return e}addOutPt(t,e){let n=t.outrec,s=i.isFront(t),r=n.pts,o=r.next;if(s&&e.x===r.pt.x&&e.y===r.pt.y)return r;if(!s&&e.x===o.pt.x&&e.y===o.pt.y)return o;let l=new st(e,n);return o.prev=l,l.prev=r,l.next=o,r.next=l,s&&(n.pts=l),l}addLocalMaxPoly(t,e,n){if(this.isJoined(t)&&this.split(t,n),this.isJoined(e)&&this.split(e,n),i.isFront(t)===i.isFront(e))if(i.isOpenEnd(t))this.swapFrontBackSides(t.outrec);else if(i.isOpenEnd(e))this.swapFrontBackSides(e.outrec);else return this.succeeded=!1,null;let s=this.addOutPt(t,n);if(t.outrec===e.outrec){let r=t.outrec;if(r.pts=s,this.usingPolytree){let o=i.getPrevHotEdge(t);r.isSweepRing=!0,r.isSweepOuter=i.isFront(t),o===null?r.owner=null:this.setOwner(r,o.outrec)}this.uncoupleOutRec(t)}else i.isOpen(t)?t.windDx<0?this.joinOutrecPaths(t,e):this.joinOutrecPaths(e,t):t.outrec.idx<e.outrec.idx?this.joinOutrecPaths(t,e):this.joinOutrecPaths(e,t);return s}swapFrontBackSides(t){let e=t.frontEdge;t.frontEdge=t.backEdge,t.backEdge=e,t.pts=t.pts.next}setOwner(t,e,n=!1){for(;e.owner!==null&&e.owner.pts===null;)e.owner=e.owner.owner,e.isSweepRing=!1;let s=e;if(!n)for(;s!==null&&s!==t;)s=s.owner;s===t&&(e.owner=t.owner,e.isSweepRing=!1),t.owner=e}uncoupleOutRec(t){let e=t.outrec;e!==null&&(e.frontEdge.outrec=null,e.backEdge.outrec=null,e.frontEdge=null,e.backEdge=null)}joinOutrecPaths(t,e){let n=t.outrec.pts,s=e.outrec.pts,r=n.next,o=s.next;i.isFront(t)?(o.prev=n,n.next=o,s.next=r,r.prev=s,t.outrec.pts=s,t.outrec.frontEdge=e.outrec.frontEdge,t.outrec.frontEdge!==null&&(t.outrec.frontEdge.outrec=t.outrec)):(r.prev=s,s.next=r,n.next=o,o.prev=n,t.outrec.backEdge=e.outrec.backEdge,t.outrec.backEdge!==null&&(t.outrec.backEdge.outrec=t.outrec)),e.outrec.hasRoundedPt&&(t.outrec.hasRoundedPt=!0),e.outrec.frontEdge=null,e.outrec.backEdge=null,e.outrec.pts=null,this.setOwner(e.outrec,t.outrec),e.outrec.isJoined=!e.outrec.isOpen,i.isOpenEnd(t)&&(e.outrec.pts=t.outrec.pts,t.outrec.pts=null),t.outrec=null,e.outrec=null}swapOutrecs(t,e){let n=t.outrec,s=e.outrec;if(n===s){let r=n.frontEdge;n.frontEdge=n.backEdge,n.backEdge=r;return}n!==null&&(t===n.frontEdge?n.frontEdge=e:n.backEdge=e),s!==null&&(e===s.frontEdge?s.frontEdge=t:s.backEdge=t),t.outrec=s,e.outrec=n}disposeIntersectNodes(){this.intersectList.length=0}static ptsReallyClose(t,e){return Math.abs(t.x-e.x)<2&&Math.abs(t.y-e.y)<2}static isVerySmallTriangle(t){return t.next.next===t.prev&&(i.ptsReallyClose(t.prev.pt,t.next.pt)||i.ptsReallyClose(t.pt,t.next.pt)||i.ptsReallyClose(t.pt,t.prev.pt))}static buildPath(t,e,n,s){if(t===null||t.next===t||!n&&t.next===t.prev)return!1;s.length=0;let r,o;for(e?(r=t.pt,o=t.prev):(t=t.next,r=t.pt,o=t.next),s.push(r);o!==t;)o.pt.x===r.x&&o.pt.y===r.y||(r=o.pt,s.push(r)),e?o=o.prev:o=o.next;return!0}buildPaths(t,e){t.length=0,e.length=0;let n=0;for(;n<this.outrecList.length;){let s=this.outrecList[n++];if(s.pts===null)continue;let r=[];s.isOpen?i.buildPath(s.pts,this.reverseSolution,!0,r)&&e.push(r):(this.cleanCollinear(s),i.buildPath(s.pts,this.reverseSolution,!1,r)&&t.push(r))}return!0}buildTree(t,e){t.clear(),e.length=0;let n=0;for(;n<this.outrecList.length;){let s=this.outrecList[n++];if(s.pts!==null){if(s.isOpen){let r=[];i.buildPath(s.pts,this.reverseSolution,!0,r)&&e.push(r);continue}this.checkBounds(s)&&this.recursiveCheckOwners(s,t)}}}checkBounds(t){return t.pts===null?!1:nt.isEmpty(t.bounds)?(this.cleanCollinear(t),t.pts===null||!i.buildPath(t.pts,this.reverseSolution,!1,t.path)?!1:(t.bounds=b.getBounds(t.path),!0)):!0}recursiveCheckOwners(t,e){if(t.polypath!==null||nt.isEmpty(t.bounds))return;this.climbOwners(t);let n=this.climbSweepOwner,s=this.climbChainEnd,r=this.climbSweepChain;t.owner!==null&&t.owner.polypath===null&&this.placeOwners(t.owner,e),this.placeOutRec(t,n,s,r,e)}placeOwners(t,e){let n=[],s=[],r=[],o=[];for(let l=t;l!==null&&l.polypath===null&&!nt.isEmpty(l.bounds);l=l.owner)this.climbOwners(l),n.push(l),s.push(this.climbSweepOwner),r.push(this.climbChainEnd),o.push(this.climbSweepChain);for(let l=n.length-1;l>=0;l--)this.placeOutRec(n[l],s[l],r[l],o[l],e)}climbSweepOwner=null;climbChainEnd=null;climbSweepChain=!1;climbOwners(t){let e=t.isSweepRing?t.owner:null;for(;e!==null&&e.isJoined;)e=e.owner;let n=t.isSweepRing,s=null,r=!0;for(;t.owner!==null&&!(t.owner.splits!==null&&this.checkSplitOwner(t,t.owner.splits,r?this.getRealOutRec(t.owner.owner):null));){if(t.owner.pts!==null&&this.checkBounds(t.owner)&&this.containsRect(t.owner.bounds,t.bounds)){if(this.path1InsideOwner(t.pts,t.owner)){s=t.owner;break}r=!1}n=n&&i.isSweepSibling(t.owner,t),t.owner=t.owner.owner}this.climbSweepOwner=e,this.climbChainEnd=s,this.climbSweepChain=n}placeOutRec(t,e,n,s,r){t.nestsAsSweep=s&&(t.owner===null||t.owner===n&&n.isSweepRing&&n.isSweepOuter!==t.isSweepOuter&&n.nestsAsSweep),s&&n!==null&&n.isSweepRing&&n.isSweepOuter===t.isSweepOuter&&(e=n),e!==null&&this.checkSweepOwner(t,e,r),t.owner!==null?t.polypath=t.owner.polypath.addChild(t.path):t.polypath=r.addChild(t.path)}static isSweepSibling(t,e){return t.isSweepRing&&t.isSweepOuter===e.isSweepOuter&&(t.polypath===null||t.nestsAsSweep)||t.isJoined}hasVertexClearlyOn(t,e,n){let r={x:0,y:0},o=t;do{let l=o.pt.x,a=o.pt.y;if(this.pointInOpPolygon(o.pt,e)===n){let c=!0;for(let u=0;u<4&&c;u++)r.x=(u&1)===0?l-2:l+2,r.y=u<2?a-2:a+2,c=this.pointInOpPolygon(r,e)===n;if(c)return!0}o=o.next}while(o!==t);return!1}isInputSmall(t){let n=this.sweepBands;if(n.length===0){let o=[];for(let l of this.minimaList){let a=l.vertex,c=a.pt.y,u=a.pt.y,f=!0;do a.pt.y<c&&(c=a.pt.y),a.pt.y>u&&(u=a.pt.y),f=f&&Math.abs(a.pt.x)<=17592186044416&&Math.abs(a.pt.y)<=17592186044416,a=a.next;while((a.flags&S.LocalMin)===S.None);a.pt.y>u&&(u=a.pt.y),o.push([c,u,f?1:0])}o.sort((l,a)=>l[0]-a[0]);for(let l of o){let a=n.length;a>0&&l[0]<=n[a-2]?(l[1]>n[a-2]&&(n[a-2]=l[1]),l[2]===0&&(n[a-1]=0)):n.push(l[0],l[1],l[2])}}let s=0,r=n.length/3;for(;s<r;){let o=s+r>>>1;t.bounds.top<n[o*3]?r=o:s=o+1}return s>0&&n[(s-1)*3+2]===1}checkSweepOwner(t,e,n){if(!e.isSweepRing||!(e.polypath===null&&e.owner===null&&this.checkBounds(e))&&(e.polypath===null||!e.nestsAsSweep))return;let r=e.isSweepOuter!==t.isSweepOuter,o=r?e:e.owner;if(t.owner!==o){if(!r&&t.owner!==e||!this.isInputSmall(t)||this.hasVertexClearlyOn(t.pts,e.pts,r?m.IsOutside:m.IsInside))return;t.owner=o,o!==null&&o.polypath===null&&this.recursiveCheckOwners(o,n)}t.nestsAsSweep=!0}cleanCollinear(t){if(t=this.getRealOutRec(t),t===null||t.isOpen||t.isCleaned)return;if(t.isCleaned=!0,!i.isValidClosedPath(t.pts)){t.pts=null,t.isDisposed=!0;return}if(!this.removeCollinear(t))return;for(;this.fixSelfIntersects(t);){if(t.pts===null)return;let n=t.pts.prev===t.pts.next.next;if(!this.removeCollinear(t)||!n&&t.pts.prev===t.pts.next.next)return}let e=t.pts;e!==null&&t.hasRoundedPt&&i.isVerySmallTriangle(e)&&!this.isRegionOfInput(e,t)&&(t.pts=null,t.isDisposed=!0)}removeCollinear(t){let e=t.pts,n=e;for(;;){if(n!==null&&b.isCollinear(n.prev.pt,n.pt,n.next.pt)&&(n.pt.x===n.prev.pt.x&&n.pt.y===n.prev.pt.y||n.pt.x===n.next.pt.x&&n.pt.y===n.next.pt.y||!this.preserveCollinear||b.dotProductSign(n.prev.pt,n.pt,n.next.pt)<0)){if(n===t.pts&&(t.pts=n.prev),n=this.disposeOutPt(n),!i.isValidClosedPath(n))return t.pts=null,t.isDisposed=!0,!1;e=n;continue}if(n===null||(n=n.next,n===e))break}return!0}static isValidClosedPath(t){return t!==null&&t.next!==t&&t.next!==t.prev}isRegionOfInput(t,e){let n=t.pt,s=t.next.pt,r=t.prev.pt,o=s.x-n.x,l=s.y-n.y,a=r.x-n.x,c=r.y-n.y;return Math.abs(o*c-l*a)<.7*(Math.hypot(o,l)+Math.hypot(a,c)+Math.hypot(a-o,c-l))?!1:this.hasInputSide(n,s,r)?!0:this.pendingRegions!==null?(this.pendingRegions.push(e),!0):this.resolveRegions(e)}resolveRegions(t){let e=[t];this.pendingRegions=e;for(let u=0;u<this.outrecList.length;u++){let f=this.outrecList[u];f.pts!==null&&!f.isOpen&&this.cleanCollinear(f)}this.pendingRegions=null;let n=[];for(let u of e)n.push(new de(u));let s=new ge(n),r={left:0,top:0,right:0,bottom:0},o=[],l=new Set;for(let u of this.minimaList){let f=u.vertex;if(u.isOpen||l.has(f))continue;r.left=r.right=f.pt.x,r.top=r.bottom=f.pt.y;let p=f;do(p.flags&S.LocalMin)!==S.None&&l.add(p),i.growBounds(r,p.pt),p=p.next;while(p!==f);let g=s.within(r,o);if(g.length===0)continue;let x=u.polytype===B.Subject?0:1;do i.windAround(g,p.pt,p.next.pt,x,null),p=p.next;while(p!==f)}let a=new Set(e);for(let u of this.outrecList){let f=u.pts;if(f===null||u.isOpen||a.has(u))continue;r.left=r.right=f.pt.x,r.top=r.bottom=f.pt.y;let p=f;do i.growBounds(r,p.pt),p=p.next;while(p!==f);let g=s.within(r,o);if(g.length!==0)do i.windAround(g,p.pt,p.next.pt,2,null),p=p.next;while(p!==f)}let c=!1;for(let u of n){let f=u.ring;if(this.isRegionAtCentroid(u)){f===t&&(c=!0);let p=f.pts.pt,g=f.pts.next.pt,x=f.pts.prev.pt;r.left=r.right=p.x,r.top=r.bottom=p.y,i.growBounds(r,g),i.growBounds(r,x);let y=s.within(r,o);i.windAround(y,p,g,2,f),i.windAround(y,g,x,2,f),i.windAround(y,x,p,2,f)}else f.pts=null,f.isDisposed=!0}return c}isRegionAtCentroid(t){if(Number.isNaN(t.subj)||Number.isNaN(t.clip)||t.others!==(t.isOuter?0:1))return!1;let e=this.isFilledWinding(t.subj),n=this.isFilledWinding(t.clip);switch(this.cliptype){case O.Intersection:return(e&&n)===t.isOuter;case O.Union:return(e||n)===t.isOuter;case O.Difference:return(e&&!n)===t.isOuter;case O.Xor:return e!==n===t.isOuter;default:return!1}}static growBounds(t,e){e.x<t.left?t.left=e.x:e.x>t.right&&(t.right=e.x),e.y<t.top?t.top=e.y:e.y>t.bottom&&(t.bottom=e.y)}static windAround(t,e,n,s,r){let o=e.y<n.y?e.y:n.y,l=e.y<n.y?n.y:e.y,a=0,c=t.length;for(;a<c;){let u=a+c>>>1;t[u].height<o?a=u+1:c=u}for(;a<t.length&&t[a].height<=l;a++){let u=t[a];if(u.ring===r)continue;let f=3*(e.y-u.ay),p=3*(n.y-u.ay),g=u.qy,x=3*(e.x-u.ax),y=3*(n.x-u.ax),v=u.qx,E,L=f<=g!=p<=g;if(!(L&&x<v&&y<v)){if(L&&x>v&&y>v&&x<=Number.MAX_SAFE_INTEGER&&y<=Number.MAX_SAFE_INTEGER)E=p>f?1:-1;else if(E=i.edgeWinding(x,f,y,p,v,g),E===0)continue;s===0?u.subj+=E:s===1?u.clip+=E:u.others+=E}}}hasInputSide(t,e,n){if(this.inputTable===null)if(this.inputSideScans++>=4)this.indexInputVertices();else{for(let s of this.minimaList){if(s.isOpen)continue;let r=s.vertex;do{let o=r.pt,l=r.next.pt;if(i.isOneOf(o,t,e,n)&&i.isOneOf(l,t,e,n)&&(o.x!==l.x||o.y!==l.y))return!0;r=r.next}while((r.flags&S.LocalMin)===S.None)}return!1}return this.isInputEdge(t,e)||this.isInputEdge(e,n)||this.isInputEdge(n,t)}static isOneOf(t,e,n,s){return t.x===e.x&&t.y===e.y||t.x===n.x&&t.y===n.y||t.x===s.x&&t.y===s.y}static hashPoint(t){return Math.imul(t.x|0,73856093)^Math.imul(t.y|0,19349663)^Math.imul(t.x/4294967296|0,83492791)^Math.imul(t.y/4294967296|0,2654435761)}indexInputVertices(){let t=this.inputVertices;t.length=0;for(let r of this.minimaList){if(r.isOpen)continue;let o=r.vertex;do t.push(o),o=o.next;while((o.flags&S.LocalMin)===S.None)}let e=16;for(;e<2*t.length;)e*=2;let n=new Int32Array(e).fill(-1),s=e-1;for(let r=0;r<t.length;r++){let o=i.hashPoint(t[r].pt)&s;for(;n[o]!==-1;)o=o+1&s;n[o]=r}this.inputTable=n}isInputEdge(t,e){let n=this.inputVertices,s=this.inputTable,r=s.length-1;for(let o=i.hashPoint(t)&r;s[o]!==-1;o=o+1&r){let l=n[s[o]];if(l.pt.x!==t.x||l.pt.y!==t.y)continue;let a=l.prev.pt,c=l.next.pt;if(a.x===e.x&&a.y===e.y||c.x===e.x&&c.y===e.y)return!0}return!1}isFilledWinding(t){switch(this.fillrule){case P.EvenOdd:return(t&1)!==0;case P.NonZero:return t!==0;case P.Positive:return t>0;default:return t<0}}static edgeWinding(t,e,n,s,r,o){if(e<=o==s<=o)return e===o&&s===o?t<r==n<r&&t!==r&&n!==r?0:NaN:e===o&&t===r||s===o&&n===r?NaN:0;let l=n-t,a=s-e,c=r-n,u=o-s,f;if(l<67108864&&l>-67108864&&a<67108864&&a>-67108864&&c<67108864&&c>-67108864&&u<67108864&&u>-67108864){let p=l*u-a*c;f=p>0?1:p<0?-1:0}else{if(!Number.isSafeInteger(t)||!Number.isSafeInteger(e)||!Number.isSafeInteger(n)||!Number.isSafeInteger(s))return NaN;f=b.crossProductSign({x:t,y:e},{x:n,y:s},{x:r,y:o})}return f===0?NaN:s>e==f>0?f:0}disposeOutPt(t){let e=t.next===t?null:t.next;return t.prev.next=t.next,t.next.prev=t.prev,e}fixSelfIntersects(t){let e=t.pts;if(e.prev===e.next.next)return!1;let n=!1;for(;;){if(e.next&&e.next.next&&this.boundingBoxesOverlap(e.prev.pt,e.pt,e.next.pt,e.next.next.pt)&&b.segsIntersect(e.prev.pt,e.pt,e.next.pt,e.next.next.pt)){if((e===t.pts||e.next===t.pts)&&(t.pts=t.pts.prev),this.doSplitOp(t,e),n=!0,t.pts===null)return!0;if(e=t.pts,e.prev===e.next.next)break;continue}if(e=e.next,e===t.pts)break}return n}doSplitOp(t,e){let n=e.prev,s=e.next.next;t.pts=n;let r=b.getLineIntersectPt(n.pt,e.pt,e.next.pt,s.pt);this.zCallbackInternal&&this.zCallbackInternal(n.pt,e.pt,e.next.pt,s.pt,r);let o=i.areaOutPt(n),l=o<Ct?-o:o;if(l<No){t.pts=null,t.isDisposed=!0;return}let a=this.areaTriangle(r,e.pt,e.next.pt),c=a<Ct?-a:a;if(t.isSweepRing=!1,t.hasRoundedPt=!0,r.x===n.pt.x&&r.y===n.pt.y||r.x===s.pt.x&&r.y===s.pt.y)s.prev=n,n.next=s;else{let g=new st(r,t);g.prev=n,g.next=s,s.prev=g,n.next=g}if(c<wo)return;let u=!(c>l)&&a>Ct!=o>Ct;if(u&&!i.triangleInsidePath(n,r,e.pt,e.next.pt))return;let f=this.newOutRec();f.hasRoundedPt=!0,f.owner=u?t:t.owner,e.outrec=f,e.next.outrec=f;let p=new st(r,f);p.prev=e.next,p.next=e,f.pts=p,e.prev=p,e.next.next=p,this.usingPolytree&&(this.path1InsidePath2(n,p)?(f.splits===null&&(f.splits=[]),f.splits.push(t.idx)):(t.splits===null&&(t.splits=[]),t.splits.push(f.idx)))}static triangleInsidePath(t,e,n,s){let r=(e.x+n.x+s.x)/3,o=(e.y+n.y+s.y)/3,l=0,a=t;do{let c=a.pt,u=a.next.pt,f=(u.x-c.x)*(o-c.y)-(r-c.x)*(u.y-c.y);c.y<=o?u.y>o&&f>0&&l++:u.y<=o&&f<0&&l--,a=a.next}while(a!==t);return l!==0}static areaOutPt(t){let e=b.maxCoordForSafeAreaProduct,n=0,s=!0,r=t;do{let l=r.prev,a=r.pt;if(Math.abs(l.pt.x)>=e||Math.abs(l.pt.y)>=e||Math.abs(a.x)>=e||Math.abs(a.y)>=e){s=!1;break}n+=(l.pt.y+a.y)*(l.pt.x-a.x),r=r.next}while(r!==t);if(s)return BigInt(Math.round(n));let o=Ct;r=t;do{let l=r.prev;if(Number.isSafeInteger(l.pt.y)&&Number.isSafeInteger(r.pt.y)&&Number.isSafeInteger(l.pt.x)&&Number.isSafeInteger(r.pt.x)){let a=BigInt(l.pt.y)+BigInt(r.pt.y),c=BigInt(l.pt.x)-BigInt(r.pt.x);o+=a*c}else{let a=l.pt.y+r.pt.y,c=l.pt.x-r.pt.x;o+=BigInt(Math.round(a*c))}r=r.next}while(r!==t);return o}areaTriangle(t,e,n){let s=b.maxCoordForSafeAreaProduct;if(Math.abs(t.x)<s&&Math.abs(t.y)<s&&Math.abs(e.x)<s&&Math.abs(e.y)<s&&Math.abs(n.x)<s&&Math.abs(n.y)<s){let o=(n.y+t.y)*(n.x-t.x)+(t.y+e.y)*(t.x-e.x)+(e.y+n.y)*(e.x-n.x);return BigInt(Math.round(o))}if(Number.isSafeInteger(t.x)&&Number.isSafeInteger(t.y)&&Number.isSafeInteger(e.x)&&Number.isSafeInteger(e.y)&&Number.isSafeInteger(n.x)&&Number.isSafeInteger(n.y)){let o=(BigInt(n.y)+BigInt(t.y))*(BigInt(n.x)-BigInt(t.x)),l=(BigInt(t.y)+BigInt(e.y))*(BigInt(t.x)-BigInt(e.x)),a=(BigInt(e.y)+BigInt(n.y))*(BigInt(e.x)-BigInt(n.x));return o+l+a}let r=(n.y+t.y)*(n.x-t.x)+(t.y+e.y)*(t.x-e.x)+(e.y+n.y)*(e.x-n.x);return BigInt(Math.round(r))}isValidOwner(t,e){for(;e!==null&&e!==t;)e=e.owner;return e===null}containsRect(t,e){return e.left>=t.left&&e.right<=t.right&&e.top>=t.top&&e.bottom<=t.bottom}checkSplitOwner(t,e,n){let s=null,r=0,o=t,l=0;for(;;){if(l===0){if(r>=e.length){if(s===null)return!1;e=s.splits,r=s.idx,o=s.split,l=s.step,s=s.prev;continue}if(o=this.outrecList[e[r]],l=1,o.pts===null&&o.splits!==null){if(o.recursiveSplit===t){++r,l=0;continue}o.recursiveSplit=t,s={splits:e,idx:r,split:o,step:l,prev:s},e=o.splits,r=0,l=0;continue}}if(l===1){let a=o.isDisposed,c=this.getRealOutRec(o);if(c===null||c===t||a&&c===n||c.recursiveSplit===t){++r,l=0;continue}if(c.recursiveSplit=t,o=c,l=2,c.splits!==null){s={splits:e,idx:r,split:o,step:l,prev:s},e=c.splits,r=0,l=0;continue}}if(++r,l=0,!(!this.checkBounds(o)||!this.containsRect(o.bounds,t.bounds)||!this.path1InsideOwner(t.pts,o)))return this.isValidOwner(t,o)||(o.owner=t.owner,o.isSweepRing=!1),t.owner=o,!0}}},ut=class extends ye{zCallback;getZCallback(){return this.zCallback}addPath(t,e,n=!1){super.addPath(t,e,n)}addReuseableData(t){super.addReuseableData(t)}addPaths(t,e,n=!1){super.addPaths(t,e,n)}addSubject(t){this.addPaths(t,B.Subject)}addOpenSubject(t){this.addPaths(t,B.Subject,!0)}addClip(t){this.addPaths(t,B.Clip)}execute(t,e,n,s){if(Array.isArray(n)){let r=n,o=s;r.length=0,o&&(o.length=0),this.usingPolytree=!1;try{this.executeInternal(t,e),this.succeeded&&this.buildPaths(r,o||[])}finally{this.clearSolutionOnly()}return this.succeeded}else{let r=n,o=s;r.clear(),o&&(o.length=0),this.usingPolytree=!0;try{this.executeInternal(t,e),this.succeeded&&this.buildTree(r,o||[])}finally{this.clearSolutionOnly()}return this.succeeded}}};var V;(function(i){i[i.Miter=0]="Miter",i[i.Square=1]="Square",i[i.Bevel=2]="Bevel",i[i.Round=3]="Round"})(V||(V={}));var k;(function(i){i[i.Polygon=0]="Polygon",i[i.Joined=1]="Joined",i[i.Butt=2]="Butt",i[i.Square=3]="Square",i[i.Round=4]="Round"})(k||(k={}));function Xt(i){return i<=BigInt(Number.MAX_SAFE_INTEGER)?Number(i):i}function Bo(i){let t=i.length,e=i[0].x,n=e,s=i[0].y,r=s,o=!0;for(let c=0;c<t;c++){let u=i[c];u.x<e?e=u.x:u.x>n&&(n=u.x),u.y<s?s=u.y:u.y>r&&(r=u.y),o&&!(Number.isSafeInteger(u.x)&&Number.isSafeInteger(u.y))&&(o=!1)}let l=Math.max(n-e,r-s);if(!o||l<67108864){let c=o?Number.MAX_SAFE_INTEGER:1/0,u=0,f=i[t-1].x-e,p=i[t-1].y-s,g=0;for(;g<t;g++){let x=i[g].x-e,y=i[g].y-s;if(u+=f*y-x*p,u>c||u<-c)break;f=x,p=y}if(g===t)return u<0?{sign:-1,twiceMagnitude:-u}:{sign:u>0?1:0,twiceMagnitude:u}}if(o&&l<=Number.MAX_SAFE_INTEGER){let c=Number.MAX_SAFE_INTEGER,u=0,f=0,p=i[t-1].x-e,g=i[t-1].y-s,x=0;for(;x<t;x++){let y=i[x].x-e,v=i[x].y-s,E=p*v,L=y*g,$=E-L,X=E-$;if(f+=b.productError(p,v,E)-b.productError(y,g,L)+(E-($+X)+(X-L)),f>c||f<-c)break;let U=u+$;if(X=U-u,f+=u-(U-X)+($-X),u=U,f>c||f<-c)break;p=y,g=v}if(x===t){let y=BigInt(u)+BigInt(f);return y<0?{sign:-1,twiceMagnitude:Xt(-y)}:{sign:y>0?1:0,twiceMagnitude:Xt(y)}}}let a=BigInt(0);for(let c=0,u=t-1;c<t;u=c++)a+=BigInt(i[u].x)*BigInt(i[c].y)-BigInt(i[c].x)*BigInt(i[u].y);return a<0?{sign:-1,twiceMagnitude:Xt(-a)}:{sign:a>0?1:0,twiceMagnitude:Xt(a)}}function Uo(i,t){for(let e of i){let n=t(e);if(n!==m.IsOn)return n===m.IsInside}return!0}function fn(i,t){let e=!0;for(let n of i){let s=t(n);if(s===m.IsInside)return!0;s===m.IsOutside&&(e=!1)}return e}function $o(i){let t=i.length,e=i[0],n=1;for(;n<t&&i[n].x===e.x&&i[n].y===e.y;)n++;if(n===t)return!0;let s=i[n];for(n++;n<t;n++)if(b.crossProductSign(e,s,i[n])!==0)return!1;return!0}var xe=class i{static nodeSize=16;boxes;isActive;levels=[];constructor(t){this.boxes=t,this.isActive=new Array(t.length).fill(!1);let e=i.nodeSize,n=t;for(;n.length>0;){let s=i.tileOrder(n),r=new Array(n.length),o=[];for(let l=0;l<s.length;l+=e){let a=Math.min(e,s.length-l),c={left:1/0,top:1/0,right:-1/0,bottom:-1/0,first:l,count:a,activeCount:0};for(let u=l;u<l+a;u++){let f=n[s[u]];f.left<c.left&&(c.left=f.left),f.top<c.top&&(c.top=f.top),f.right>c.right&&(c.right=f.right),f.bottom>c.bottom&&(c.bottom=f.bottom),r[s[u]]=o.length}o.push(c)}if(this.levels.push({items:s,parents:r,nodes:o}),o.length===1)break;n=o}}setActive(t,e){if(this.isActive[t]===e)return;this.isActive[t]=e;let n=t;for(let s of this.levels)n=s.parents[n],s.nodes[n].activeCount+=e?1:-1}query(t,e,n=!1){let s=this.levels;if(s.length===0)return;let r=[],o=[],l=s.length-1;for(let a=0;a<s[l].nodes.length;a++)r.push(l),o.push(a);for(;r.length>0;){let a=r.pop(),c=s[a],u=c.nodes[o.pop()];if(!(n&&u.activeCount===0||!t(u)))for(let f=u.first;f<u.first+u.count;f++){let p=c.items[f];a>0?(r.push(a-1),o.push(p)):(!n||this.isActive[p])&&t(this.boxes[p])&&e(p)}}}static tileOrder(t){let e=t.length,n=i.nodeSize,s=new Array(e),r=new Array(e),o=new Array(e);for(let f=0;f<e;f++)s[f]=t[f].left/2+t[f].right/2,r[f]=t[f].top/2+t[f].bottom/2,o[f]=f;o.sort((f,p)=>s[f]-s[p]);let l=Math.floor((e+n-1)/n),a=Math.ceil(Math.sqrt(l)),c=Math.floor((l+a-1)/a)*n;if(c>=e)return o.sort((f,p)=>r[f]-r[p]);let u=[];for(let f=0;f<e;f+=c){let p=o.slice(f,Math.min(f+c,e));p.sort((g,x)=>r[g]-r[x]);for(let g of p)u.push(g)}return u}},Ae=class{indexes;constructor(t){this.indexes=new Array(t)}locate(t,e,n){if(e.length<=at.defaultThreshold)return b.pointInPolygon(t,e);let s=this.indexes[n];return s===void 0&&(s=new at,s.buildFromPath(e),this.indexes[n]=s),s.empty?b.pointInPolygon(t,e):s.pointInPolygon(t)}},Ie=class{inPaths;joinType;endType;areas=[];outerIdx=0;outerSign=0;isStray=null;pathsReversed=!1;constructor(t,e,n=k.Polygon){this.joinType=e,this.endType=n;let s=n===k.Polygon||n===k.Joined;this.inPaths=[];for(let o of t){let l=dt.stripDuplicates(o,s);for(let a of l)if(!(Math.abs(a.x)<=Number.MAX_SAFE_INTEGER&&Math.abs(a.y)<=Number.MAX_SAFE_INTEGER))throw new RangeError("ClipperOffset: path coordinates must be finite and within Number.MAX_SAFE_INTEGER");l.length>0&&this.inPaths.push(l)}if(n!==k.Polygon)return;let r=0;for(let o=0;o<this.inPaths.length;o++){let l=Bo(this.inPaths[o]);this.areas.push(l),l.twiceMagnitude>r&&(r=l.twiceMagnitude,this.outerSign=l.sign,this.outerIdx=o)}}isStrayPath(t){return this.isStray!==null&&this.isStray[t]}},dt=class i{static Tolerance=1e-12;static arc_const=.002;static clampedStepsPer360=1048576;groupList=[];pathOut=[];normals=[];solution=[];solutionTree=null;groupDelta=0;delta=0;mitLimSqr=0;stepsPerRad=0;stepSin=0;stepCos=0;joinType=V.Bevel;arcTolerance=0;mergeGroups=!0;miterLimit=2;preserveCollinear=!1;reverseSolution=!1;nonNegativeInput=!1;clampToRange=!1;concaveCrossings=!1;zCallback;deltaCallback=null;constructor(t=2,e=0,n=!1,s=!1){this.miterLimit=t,this.arcTolerance=e,this.mergeGroups=!0,this.preserveCollinear=n,this.reverseSolution=s}clear(){this.groupList.length=0}ZCB=(t,e,n,s,r)=>{(t.z||0)!==0&&(t.z===n.z||t.z===s.z)?r.z=t.z:(n.z||0)!==0&&n.z===e.z?r.z=n.z:(e.z||0)!==0&&e.z===s.z?r.z=e.z:this.zCallback&&this.zCallback(t,e,n,s,r)};addPath(t,e,n){if(t.length===0)return;let s=[t];this.addPaths(s,e,n)}addPaths(t,e,n){t.length!==0&&this.groupList.push(new Ie(t,e,n))}setGroupOrientations(){let t=this.groupList,e=!1,n=!1,s=!1;for(let A of t){A.pathsReversed=A.outerSign<0,A.isStray=null,e=e||A.outerSign>0,n=n||A.outerSign<0;for(let T=0;T<A.areas.length&&!s;T++){let C=A.areas[T].sign;s=C!==0&&C!==A.outerSign}}let r=e&&n;if(!r&&!s)return;let o=[],l=[],a=[],c=[],u=[],f=new Array(t.length).fill(0);for(let A=0;A<t.length;A++){let T=t[A];for(let C=0;C<T.areas.length;C++)T.areas[C].sign!==0&&(C===T.outerIdx&&(f[A]=o.length),o.push(T.areas[C].twiceMagnitude),l.push(A),a.push(C),c.push(b.getBounds(T.inPaths[C])));u.push(o.length)}let p=o.length,g=new Array(p);for(let A=0;A<p;A++)g[A]=A;let x=A=>a[A]===t[l[A]].outerIdx;r&&g.sort((A,T)=>{if(o[A]>o[T])return-1;if(o[A]<o[T])return 1;let C=x(A),W=x(T);return C===W?0:C?-1:1});let y=A=>t[l[A]].inPaths[a[A]],v=A=>t[l[A]].areas[a[A]].sign,E=A=>v(A)<0===t[l[A]].pathsReversed,L=null,$=()=>{if(L!==null)return L;L=new xe(c);for(let A=0;A<p;A++)L.setActive(A,E(A));return L},X=new Ae(p),U=A=>T=>X.locate(T,y(A),A);for(let A of g){let T=l[A],C=t[T],W=y(A),H=c[A];if(a[A]===C.outerIdx){if(!r)continue;let z=[];$().query(R=>H.left>=R.left&&H.right<=R.right&&H.top>=R.top&&H.bottom<=R.bottom,R=>{l[R]!==T&&o[R]>o[A]&&!t[l[R]].isStrayPath(a[R])&&z.push(R)}),z.sort((R,yt)=>o[R]<o[yt]?-1:o[R]>o[yt]?1:0);let bt=p,Ot=!1;for(let R of z){if(bt<p&&o[R]>o[bt])break;Uo(W,U(R))&&(bt=R,E(R)&&v(R)!==C.outerSign&&(Ot=!0))}if(!Ot)continue;C.pathsReversed=!C.pathsReversed;let Zt=$();for(let R=T>0?u[T-1]:0;R<u[T];R++)Zt.setActive(R,E(R));continue}if(E(A))continue;let rt=f[T],K=c[rt],ht=E(rt)&&Math.max(K.left,H.left)<=Math.min(K.right,H.right)&&Math.max(K.top,H.top)<=Math.min(K.bottom,H.bottom)&&fn(W,U(rt));ht||$().query(z=>!ht&&Math.max(z.left,H.left)<=Math.min(z.right,H.right)&&Math.max(z.top,H.top)<=Math.min(z.bottom,H.bottom),z=>{o[z]>=o[A]&&(ht=fn(W,U(z)))},!0),!ht&&(C.isStray===null&&(C.isStray=new Array(C.inPaths.length).fill(!1)),C.isStray[a[A]]=!0)}}initClipper(t){t.preserveCollinear=this.preserveCollinear,t.zCallback=this.ZCB}fail(t){throw this.solution.length=0,new RangeError(t)}checkDelta(t){return Math.abs(t)<=Number.MAX_SAFE_INTEGER?t:this.clampToRange&&!Number.isNaN(t)?t<0?-Number.MAX_SAFE_INTEGER:Number.MAX_SAFE_INTEGER:this.fail("ClipperOffset: delta must be finite and within Number.MAX_SAFE_INTEGER")}checkArcSteps(t){return t<=b.maxArcSteps||this.fail("ClipperOffset: arcTolerance is too small for this delta, an arc would need more than 2^22 steps"),t}checkCoordRange(t,e){let n=Number.MAX_SAFE_INTEGER;for(let s=e;s<t.length;s++){let r=t[s];for(let o=0;o<r.length;o++){let l=r[o];Math.abs(l.x)<=n&&Math.abs(l.y)<=n||((!this.clampToRange||Number.isNaN(l.x)||Number.isNaN(l.y))&&this.fail("ClipperOffset: the offset passes Number.MAX_SAFE_INTEGER"),l.x=i.clampCoord(l.x),l.y=i.clampCoord(l.y))}}}static clampCoord(t){return t>Number.MAX_SAFE_INTEGER?Number.MAX_SAFE_INTEGER:t<-Number.MAX_SAFE_INTEGER?-Number.MAX_SAFE_INTEGER:t}keepGrownRegions(){this.checkCoordRange(this.solution,this.solution.length-1);let t=new ut;this.initClipper(t),t.addSubject([this.solution.pop()]);let e=[];t.execute(O.Union,P.Positive,e);for(let n of e)this.solution.push(n)}executeInternal(t){if(t=this.checkDelta(t),this.groupList.length===0)return;this.setGroupOrientations();let e=[];if(Math.abs(t)<.5)for(let n of this.groupList){if(n.endType!==k.Polygon){for(let s of n.inPaths)e.push(s);continue}for(let s=0;s<n.inPaths.length;s++){if(n.isStrayPath(s))continue;let r=n.inPaths[s];this.solution.push(n.pathsReversed?[...r].reverse():r)}}else{this.delta=t,this.concaveCrossings=this.nonNegativeInput&&t>0&&t<17592186044416&&this.deltaCallback===null&&this.groupList.every(n=>n.joinType===V.Round&&n.endType===k.Polygon),this.mitLimSqr=this.miterLimit<=1?2:2/i.sqr(this.miterLimit);for(let n of this.groupList)this.doGroupOffset(n);this.checkCoordRange(this.solution,0)}if(this.solution.length>0){let n=new ut;this.initClipper(n),n.reverseSolution=this.reverseSolution,n.addSubject(this.solution),this.solutionTree!==null?n.execute(O.Union,P.Positive,this.solutionTree):n.execute(O.Union,P.Positive,this.solution)}if(this.solutionTree===null)for(let n of e)this.solution.push(n)}execute(t,e){if(Array.isArray(e)){let n=e;n.length=0,this.solution=n,this.solutionTree=null,this.executeInternal(t)}else{let n=e;n.clear(),this.solutionTree=n,this.solution=[],this.executeInternal(t)}}executeWithCallback(t,e){this.deltaCallback=t,this.execute(1,e)}static getUnitNormal(t,e){let n=e.x-t.x,s=e.y-t.y;if(n===0&&s===0)return{x:0,y:0};let r=1/Math.sqrt(n*n+s*s);return{x:s*r,y:-n*r}}static translatePoint(t,e,n){return{x:t.x+e,y:t.y+n,z:t.z}}static reflectPoint(t,e){return{x:e.x+(e.x-t.x),y:e.y+(e.y-t.y),z:t.z}}static almostZero(t,e=.001){return Math.abs(t)<e}static hypotenuse(t,e){return Math.sqrt(t*t+e*e)}static normalizeVector(t){let e=i.hypotenuse(t.x,t.y);if(i.almostZero(e))return{x:0,y:0};let n=1/e;return{x:t.x*n,y:t.y*n}}static getAvgUnitVector(t,e){return i.normalizeVector({x:t.x+e.x,y:t.y+e.y})}static squareIntersect(t,e,n,s,r){let o=b.getLineIntersectPtD(t,e,n,s),l=o.success?o.ip:{x:r.x,y:r.y};return l.z=r.z,l}getPerpendic(t,e){return{x:b.roundAwayFromZero(t.x+e.x*this.groupDelta),y:b.roundAwayFromZero(t.y+e.y*this.groupDelta),z:t.z||0}}getPerpendicD(t,e){return{x:t.x+e.x*this.groupDelta,y:t.y+e.y*this.groupDelta,z:t.z||0}}doBevel(t,e,n){let s,r,o=t[e].z||0;if(e===n){let l=Math.abs(this.groupDelta);s={x:b.roundAwayFromZero(t[e].x-l*this.normals[e].x),y:b.roundAwayFromZero(t[e].y-l*this.normals[e].y),z:o},r={x:b.roundAwayFromZero(t[e].x+l*this.normals[e].x),y:b.roundAwayFromZero(t[e].y+l*this.normals[e].y),z:o}}else s={x:b.roundAwayFromZero(t[e].x+this.groupDelta*this.normals[n].x),y:b.roundAwayFromZero(t[e].y+this.groupDelta*this.normals[n].y),z:o},r={x:b.roundAwayFromZero(t[e].x+this.groupDelta*this.normals[e].x),y:b.roundAwayFromZero(t[e].y+this.groupDelta*this.normals[e].y),z:o};this.pathOut.push(s),this.pathOut.push(r)}static roundPoint(t){return Tt.create(t.x,t.y,t.z||0)}doSquare(t,e,n){let s;e===n?s={x:this.normals[e].y,y:-this.normals[e].x}:s=i.getAvgUnitVector({x:-this.normals[n].y,y:this.normals[n].x},{x:this.normals[e].y,y:-this.normals[e].x});let r=Math.abs(this.groupDelta),o={x:t[e].x,y:t[e].y,z:t[e].z||0};o=i.translatePoint(o,r*s.x,r*s.y);let l=i.translatePoint(o,this.groupDelta*s.y,this.groupDelta*-s.x),a=i.translatePoint(o,this.groupDelta*-s.y,this.groupDelta*s.x),c=this.getPerpendicD(t[n],this.normals[n]);if(e===n){let u={x:c.x+s.x*this.groupDelta,y:c.y+s.y*this.groupDelta},f=i.squareIntersect(l,a,c,u,o);this.pathOut.push(i.roundPoint(i.reflectPoint(f,o))),this.pathOut.push(i.roundPoint(f))}else{let u=this.getPerpendicD(t[e],this.normals[n]),f=i.squareIntersect(l,a,c,u,o);this.pathOut.push(i.roundPoint(f)),this.pathOut.push(i.roundPoint(i.reflectPoint(f,o)))}}doMiter(t,e,n,s){let r=this.groupDelta/(s+1);this.pathOut.push({x:b.roundAwayFromZero(t[e].x+(this.normals[n].x+this.normals[e].x)*r),y:b.roundAwayFromZero(t[e].y+(this.normals[n].y+this.normals[e].y)*r),z:t[e].z||0})}setArcSteps(t){let e=Math.abs(t),n=this.arcTolerance>i.Tolerance?Math.min(e,this.arcTolerance):e*i.arc_const,s=Math.min(Math.PI/Math.acos(1-n/e),e*Math.PI);this.clampToRange&&s>i.clampedStepsPer360&&(s=i.clampedStepsPer360),this.stepSin=Math.sin(2*Math.PI/s),this.stepCos=Math.cos(2*Math.PI/s),t<0&&(this.stepSin=-this.stepSin),this.stepsPerRad=s/(2*Math.PI)}doRound(t,e,n,s){this.deltaCallback!==null&&this.setArcSteps(this.groupDelta);let r=this.checkArcSteps(Math.ceil(this.stepsPerRad*Math.abs(s))),o=t[e],l=o.z||0,a={x:this.normals[n].x*this.groupDelta,y:this.normals[n].y*this.groupDelta};e===n&&Ht.negate(a),this.pathOut.push({x:b.roundAwayFromZero(o.x+a.x),y:b.roundAwayFromZero(o.y+a.y),z:l});for(let c=1;c<r;c++)a={x:a.x*this.stepCos-this.stepSin*a.y,y:a.x*this.stepSin+a.y*this.stepCos},this.pathOut.push({x:b.roundAwayFromZero(o.x+a.x),y:b.roundAwayFromZero(o.y+a.y),z:l});this.pathOut.push(this.getPerpendic(t[e],this.normals[e]))}buildNormals(t){let e=t.length;if(this.normals.length=0,e!==0){for(let n=0;n<e-1;n++)this.normals.push(i.getUnitNormal(t[n],t[n+1]));this.normals.push(i.getUnitNormal(t[e-1],t[0]))}}offsetPoint(t,e,n,s){if(Tt.equals(e[n],e[s]))return;let r=b.crossProductD(this.normals[n],this.normals[s]),o=b.dotProductD(this.normals[n],this.normals[s]);if(r>1?r=1:r<-1&&(r=-1),this.deltaCallback!==null&&(this.groupDelta=this.checkDelta(this.deltaCallback(e,this.normals,n,s)),t.pathsReversed&&(this.groupDelta=-this.groupDelta)),Math.abs(this.groupDelta)<=i.Tolerance){this.pathOut.push(e[n]);return}if(o>-.999?r*this.groupDelta<0:t.endType===k.Polygon&&b.crossProductSign(e[s],e[n],e[n+1===e.length?0:n+1])*this.groupDelta<0)this.pathOut.push(this.getPerpendic(e[n],this.normals[s])),this.pathOut.push(e[n]),this.pathOut.push(this.getPerpendic(e[n],this.normals[n]));else if(o>.999&&this.joinType!==V.Round)this.doMiter(e,n,s,o);else switch(this.joinType){case V.Miter:o>this.mitLimSqr-1?this.doMiter(e,n,s,o):this.doSquare(e,n,s);break;case V.Round:this.doRound(e,n,s,Math.atan2(r,o));break;case V.Bevel:this.doBevel(e,n,s);break;default:this.doSquare(e,n,s);break}}offsetPolygon(t,e){this.pathOut=[];let n=e.length;if((t.outerSign!==0&&this.delta<0&&this.delta>-17592186044416&&this.deltaCallback===null||this.concaveCrossings)&&n>=3)this.offsetPolygonCrossings(t,e);else{let r=n-1;for(let o=0;o<n;o++)this.offsetPoint(t,e,o,r),r=o}t.pathsReversed&&this.pathOut.reverse(),this.solution.push(this.pathOut)}crossingReach(t,e,n){let s=b.crossProductD(this.normals[e],this.normals[n]),r=b.dotProductD(this.normals[e],this.normals[n]);if(s*this.groupDelta>=0||r<0)return 0;let o=Math.abs(this.groupDelta);if(!this.concaveCrossings&&o*(1-r)>=2)return 0;let l=4503599627370496-2*o,a=t[e+1===t.length?0:e+1],c=t[e],u=t[n];return Math.abs(u.x)<l&&Math.abs(u.y)<l&&Math.abs(c.x)<l&&Math.abs(c.y)<l&&Math.abs(a.x)<l&&Math.abs(a.y)<l?Math.abs(this.groupDelta*s)+1:0}offsetPolygonCrossings(t,e){let n=e.length,s=this.crossingReach(e,0,n-1),r=this.crossingReach(e,n-1,n-2),o=s;for(let l=0,a=n-1;l<n;a=l,l++){let c=l+1===n?0:l+1,u=c!==0?this.crossingReach(e,c,l):s,f=e[l].x-e[a].x,p=e[l].y-e[a].y,g=e[c].x-e[l].x,x=e[c].y-e[l].y;o>0&&r+o<=Math.sqrt(f*f+p*p)&&o+u<=Math.sqrt(g*g+x*x)?this.doMiter(e,l,a,b.dotProductD(this.normals[l],this.normals[a])):this.offsetPoint(t,e,l,a),r=o,o=u}}offsetOpenJoined(t,e){this.offsetPolygon(t,e);let n=[...e].reverse();this.buildNormals(n),this.offsetPolygon(t,n)}offsetOpenPath(t,e,n){this.pathOut=[];let s=e.length-1;if(this.deltaCallback!==null&&(this.groupDelta=this.checkDelta(this.deltaCallback(e,this.normals,0,0))),Math.abs(this.groupDelta)<=i.Tolerance)this.pathOut.push(e[0]);else switch(n){case k.Butt:this.doBevel(e,0,0);break;case k.Round:this.doRound(e,0,0,Math.PI);break;default:this.doSquare(e,0,0);break}for(let r=1,o=0;r<s;r++)this.offsetPoint(t,e,r,o),o=r;for(let r=s;r>0;r--)this.normals[r]={x:-this.normals[r-1].x,y:-this.normals[r-1].y};if(this.normals[0]=this.normals[s],this.deltaCallback!==null&&(this.groupDelta=this.checkDelta(this.deltaCallback(e,this.normals,s,s))),Math.abs(this.groupDelta)<=i.Tolerance)this.pathOut.push(e[s]);else switch(n){case k.Butt:this.doBevel(e,s,s);break;case k.Round:this.doRound(e,s,s,Math.PI);break;default:this.doSquare(e,s,s);break}for(let r=s-1,o=s;r>0;r--)this.offsetPoint(t,e,r,o),o=r;this.solution.push(this.pathOut)}doGroupOffset(t){if(t.endType===k.Polygon){let e=t.outerSign!==0?this.delta:Math.abs(this.delta);this.groupDelta=t.pathsReversed?-e:e}else this.groupDelta=Math.abs(this.delta);this.joinType=t.joinType,(t.joinType===V.Round||t.endType===k.Round)&&this.setArcSteps(this.groupDelta),this.concaveCrossings=this.concaveCrossings&&this.stepsPerRad*Math.PI>=2;for(let e=0;e<t.inPaths.length;e++){if(t.isStrayPath(e))continue;let n=t.inPaths[e];this.pathOut=[];let s=n.length;if(s===0)continue;if(this.buildNormals(n),s===1){let o=n[0],l=t.endType===k.Polygon?this.delta:Math.abs(this.delta);if(this.deltaCallback!==null&&(l=this.checkDelta(this.deltaCallback(n,this.normals,0,0)),this.groupDelta=t.pathsReversed?-l:l),l<1)continue;let a=o.z||0;if(t.joinType===V.Round){this.deltaCallback!==null&&this.setArcSteps(this.groupDelta);let c=Math.abs(this.groupDelta),u=this.checkArcSteps(Math.ceil(this.stepsPerRad*2*Math.PI));if(this.clampToRange&&(u=Math.min(u>2?u:Math.max(3,Math.trunc(Math.PI*Math.sqrt(c))),i.clampedStepsPer360)),this.pathOut=i.ellipse(o,c,c,u),this.pathOut.length===0){this.clampToRange||this.fail("ClipperOffset: the offset passes Number.MAX_SAFE_INTEGER");for(let f of i.ellipse({x:0,y:0},c,c,u))this.pathOut.push({x:i.clampCoord(b.roundAwayFromZero(o.x+f.x)),y:i.clampCoord(b.roundAwayFromZero(o.y+f.y))})}if(a!==0)for(let f=0;f<this.pathOut.length;f++)this.pathOut[f].z=a}else{let c=Math.ceil(Math.abs(this.groupDelta)),u={left:o.x-c,top:o.y-c,right:o.x+c,bottom:o.y+c};this.pathOut=[{x:u.left,y:u.top,z:a},{x:u.right,y:u.top,z:a},{x:u.right,y:u.bottom,z:a},{x:u.left,y:u.bottom,z:a}]}this.solution.push(this.pathOut);continue}let r=t.endType;switch(s===2&&r===k.Joined&&(r=t.joinType===V.Round?k.Round:k.Square),r){case k.Polygon:{let o=t.areas[e].sign===0&&$o(n);if(o&&this.deltaCallback===null&&this.delta<0)break;this.offsetPolygon(t,n),o&&this.deltaCallback!==null&&this.keepGrownRegions();break}case k.Joined:this.offsetOpenJoined(t,n);break;default:this.offsetOpenPath(t,n,r);break}}}static stripDuplicates(t,e){return ue(t,e)}static sqr(t){return t*t}static ellipse(t,e,n=0,s=0){return he(t,e,n,s)}};var fl=BigInt(2);function Gt(i,t,e){return typeof t=="number"?me(O.Union,i,null,t):me(O.Union,i,t,e)}function me(i,t,e,n){let s=[];if(t===null)return s;let r=new ut;return r.addPaths(t,B.Subject),e!==null&&r.addPaths(e,B.Clip),r.execute(i,n,s),s}function Pe(i,t,e,n,s=2,r=0){let o=new dt(s,r);o.addPaths(i,e,n);let l=[];return o.execute(t,l),l}function Ee(i){return b.area(i)}var _n=`  0
+SECTION
+  2
+HEADER
+  9
+$ACADVER
+  1
+AC1015
+  9
+$ACADMAINTVER
+ 70
+6
+  9
+$DWGCODEPAGE
+  3
+ANSI_1252
+  9
+$INSBASE
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$EXTMIN
+ 10
+1e+20
+ 20
+1e+20
+ 30
+1e+20
+  9
+$EXTMAX
+ 10
+-1e+20
+ 20
+-1e+20
+ 30
+-1e+20
+  9
+$LIMMIN
+ 10
+0.0
+ 20
+0.0
+  9
+$LIMMAX
+ 10
+420.0
+ 20
+297.0
+  9
+$ORTHOMODE
+ 70
+0
+  9
+$REGENMODE
+ 70
+1
+  9
+$FILLMODE
+ 70
+1
+  9
+$QTEXTMODE
+ 70
+0
+  9
+$MIRRTEXT
+ 70
+1
+  9
+$LTSCALE
+ 40
+1.0
+  9
+$ATTMODE
+ 70
+1
+  9
+$TEXTSIZE
+ 40
+2.5
+  9
+$TRACEWID
+ 40
+1.0
+  9
+$TEXTSTYLE
+  7
+Standard
+  9
+$CLAYER
+  8
+0
+  9
+$CELTYPE
+  6
+ByLayer
+  9
+$CECOLOR
+ 62
+256
+  9
+$CELTSCALE
+ 40
+1.0
+  9
+$DISPSILH
+ 70
+0
+  9
+$DIMSCALE
+ 40
+1.0
+  9
+$DIMASZ
+ 40
+2.5
+  9
+$DIMEXO
+ 40
+0.625
+  9
+$DIMDLI
+ 40
+3.75
+  9
+$DIMRND
+ 40
+0.0
+  9
+$DIMDLE
+ 40
+0.0
+  9
+$DIMEXE
+ 40
+1.25
+  9
+$DIMTP
+ 40
+0.0
+  9
+$DIMTM
+ 40
+0.0
+  9
+$DIMTXT
+ 40
+2.5
+  9
+$DIMCEN
+ 40
+2.5
+  9
+$DIMTSZ
+ 40
+0.0
+  9
+$DIMTOL
+ 70
+0
+  9
+$DIMLIM
+ 70
+0
+  9
+$DIMTIH
+ 70
+0
+  9
+$DIMTOH
+ 70
+0
+  9
+$DIMSE1
+ 70
+0
+  9
+$DIMSE2
+ 70
+0
+  9
+$DIMTAD
+ 70
+1
+  9
+$DIMZIN
+ 70
+8
+  9
+$DIMBLK
+  1
+
+  9
+$DIMASO
+ 70
+1
+  9
+$DIMSHO
+ 70
+1
+  9
+$DIMPOST
+  1
+
+  9
+$DIMAPOST
+  1
+
+  9
+$DIMALT
+ 70
+0
+  9
+$DIMALTD
+ 70
+3
+  9
+$DIMALTF
+ 40
+0.03937007874
+  9
+$DIMLFAC
+ 40
+1.0
+  9
+$DIMTOFL
+ 70
+1
+  9
+$DIMTVP
+ 40
+0.0
+  9
+$DIMTIX
+ 70
+0
+  9
+$DIMSOXD
+ 70
+0
+  9
+$DIMSAH
+ 70
+0
+  9
+$DIMBLK1
+  1
+
+  9
+$DIMBLK2
+  1
+
+  9
+$DIMSTYLE
+  2
+ISO-25
+  9
+$DIMCLRD
+ 70
+0
+  9
+$DIMCLRE
+ 70
+0
+  9
+$DIMCLRT
+ 70
+0
+  9
+$DIMTFAC
+ 40
+1.0
+  9
+$DIMGAP
+ 40
+0.625
+  9
+$DIMJUST
+ 70
+0
+  9
+$DIMSD1
+ 70
+0
+  9
+$DIMSD2
+ 70
+0
+  9
+$DIMTOLJ
+ 70
+0
+  9
+$DIMTZIN
+ 70
+8
+  9
+$DIMALTZ
+ 70
+0
+  9
+$DIMALTTZ
+ 70
+0
+  9
+$DIMUPT
+ 70
+0
+  9
+$DIMDEC
+ 70
+2
+  9
+$DIMTDEC
+ 70
+2
+  9
+$DIMALTU
+ 70
+2
+  9
+$DIMALTTD
+ 70
+3
+  9
+$DIMTXSTY
+  7
+Standard
+  9
+$DIMAUNIT
+ 70
+0
+  9
+$DIMADEC
+ 70
+0
+  9
+$DIMALTRND
+ 40
+0.0
+  9
+$DIMAZIN
+ 70
+0
+  9
+$DIMDSEP
+ 70
+44
+  9
+$DIMATFIT
+ 70
+3
+  9
+$DIMFRAC
+ 70
+0
+  9
+$DIMLDRBLK
+  1
+
+  9
+$DIMLUNIT
+ 70
+2
+  9
+$DIMLWD
+ 70
+-2
+  9
+$DIMLWE
+ 70
+-2
+  9
+$DIMTMOVE
+ 70
+0
+  9
+$LUNITS
+ 70
+2
+  9
+$LUPREC
+ 70
+4
+  9
+$SKETCHINC
+ 40
+1.0
+  9
+$FILLETRAD
+ 40
+10.0
+  9
+$AUNITS
+ 70
+0
+  9
+$AUPREC
+ 70
+2
+  9
+$MENU
+  1
+.
+  9
+$ELEVATION
+ 40
+0.0
+  9
+$PELEVATION
+ 40
+0.0
+  9
+$THICKNESS
+ 40
+0.0
+  9
+$LIMCHECK
+ 70
+0
+  9
+$CHAMFERA
+ 40
+0.0
+  9
+$CHAMFERB
+ 40
+0.0
+  9
+$CHAMFERC
+ 40
+0.0
+  9
+$CHAMFERD
+ 40
+0.0
+  9
+$SKPOLY
+ 70
+0
+  9
+$TDCREATE
+ 40
+2461397.9484375
+  9
+$TDUCREATE
+ 40
+2458532.153996898
+  9
+$TDUPDATE
+ 40
+2461397.9484375
+  9
+$TDUUPDATE
+ 40
+2458532.1544311
+  9
+$TDINDWG
+ 40
+0.0
+  9
+$TDUSRTIMER
+ 40
+0.0
+  9
+$USRTIMER
+ 70
+1
+  9
+$ANGBASE
+ 50
+0.0
+  9
+$ANGDIR
+ 70
+0
+  9
+$PDMODE
+ 70
+0
+  9
+$PDSIZE
+ 40
+0.0
+  9
+$PLINEWID
+ 40
+0.0
+  9
+$SPLFRAME
+ 70
+0
+  9
+$SPLINETYPE
+ 70
+6
+  9
+$SPLINESEGS
+ 70
+8
+  9
+$HANDSEED
+  5
+34
+  9
+$SURFTAB1
+ 70
+6
+  9
+$SURFTAB2
+ 70
+6
+  9
+$SURFTYPE
+ 70
+6
+  9
+$SURFU
+ 70
+6
+  9
+$SURFV
+ 70
+6
+  9
+$UCSBASE
+  2
+
+  9
+$UCSNAME
+  2
+
+  9
+$UCSORG
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$UCSXDIR
+ 10
+1.0
+ 20
+0.0
+ 30
+0.0
+  9
+$UCSYDIR
+ 10
+0.0
+ 20
+1.0
+ 30
+0.0
+  9
+$UCSORTHOREF
+  2
+
+  9
+$UCSORTHOVIEW
+ 70
+0
+  9
+$UCSORGTOP
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$UCSORGBOTTOM
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$UCSORGLEFT
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$UCSORGRIGHT
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$UCSORGFRONT
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$UCSORGBACK
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$PUCSBASE
+  2
+
+  9
+$PUCSNAME
+  2
+
+  9
+$PUCSORG
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$PUCSXDIR
+ 10
+1.0
+ 20
+0.0
+ 30
+0.0
+  9
+$PUCSYDIR
+ 10
+0.0
+ 20
+1.0
+ 30
+0.0
+  9
+$PUCSORTHOREF
+  2
+
+  9
+$PUCSORTHOVIEW
+ 70
+0
+  9
+$PUCSORGTOP
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$PUCSORGBOTTOM
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$PUCSORGLEFT
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$PUCSORGRIGHT
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$PUCSORGFRONT
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$PUCSORGBACK
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$USERI1
+ 70
+0
+  9
+$USERI2
+ 70
+0
+  9
+$USERI3
+ 70
+0
+  9
+$USERI4
+ 70
+0
+  9
+$USERI5
+ 70
+0
+  9
+$USERR1
+ 40
+0.0
+  9
+$USERR2
+ 40
+0.0
+  9
+$USERR3
+ 40
+0.0
+  9
+$USERR4
+ 40
+0.0
+  9
+$USERR5
+ 40
+0.0
+  9
+$WORLDVIEW
+ 70
+1
+  9
+$SHADEDGE
+ 70
+3
+  9
+$SHADEDIF
+ 70
+70
+  9
+$TILEMODE
+ 70
+1
+  9
+$MAXACTVP
+ 70
+64
+  9
+$PINSBASE
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  9
+$PLIMCHECK
+ 70
+0
+  9
+$PEXTMIN
+ 10
+1e+20
+ 20
+1e+20
+ 30
+1e+20
+  9
+$PEXTMAX
+ 10
+-1e+20
+ 20
+-1e+20
+ 30
+-1e+20
+  9
+$PLIMMIN
+ 10
+0.0
+ 20
+0.0
+  9
+$PLIMMAX
+ 10
+420.0
+ 20
+297.0
+  9
+$UNITMODE
+ 70
+0
+  9
+$VISRETAIN
+ 70
+1
+  9
+$PLINEGEN
+ 70
+0
+  9
+$PSLTSCALE
+ 70
+1
+  9
+$TREEDEPTH
+ 70
+3020
+  9
+$CMLSTYLE
+  2
+Standard
+  9
+$CMLJUST
+ 70
+0
+  9
+$CMLSCALE
+ 40
+20.0
+  9
+$PROXYGRAPHICS
+ 70
+1
+  9
+$MEASUREMENT
+ 70
+1
+  9
+$CELWEIGHT
+370
+-1
+  9
+$ENDCAPS
+280
+0
+  9
+$JOINSTYLE
+280
+0
+  9
+$LWDISPLAY
+290
+0
+  9
+$INSUNITS
+ 70
+4
+  9
+$HYPERLINKBASE
+  1
+
+  9
+$STYLESHEET
+  1
+
+  9
+$XEDIT
+290
+1
+  9
+$CEPSNTYPE
+380
+0
+  9
+$PSTYLEMODE
+290
+1
+  9
+$FINGERPRINTGUID
+  2
+{2DBE6986-B45F-4B6F-A0AF-ABCFEB36E898}
+  9
+$VERSIONGUID
+  2
+{DC1E418F-A94A-494F-A87C-6BB512557C5E}
+  9
+$EXTNAMES
+290
+1
+  9
+$PSVPSCALE
+ 40
+0.0
+  9
+$OLESTARTUP
+290
+0
+  0
+ENDSEC
+  0
+SECTION
+  2
+CLASSES
+  0
+CLASS
+  1
+ACDBDICTIONARYWDFLT
+  2
+AcDbDictionaryWithDefault
+  3
+ObjectDBX Classes
+ 90
+0
+280
+0
+281
+0
+  0
+CLASS
+  1
+SUN
+  2
+AcDbSun
+  3
+SCENEOE
+ 90
+1153
+280
+0
+281
+0
+  0
+CLASS
+  1
+VISUALSTYLE
+  2
+AcDbVisualStyle
+  3
+ObjectDBX Classes
+ 90
+4095
+280
+0
+281
+0
+  0
+CLASS
+  1
+MATERIAL
+  2
+AcDbMaterial
+  3
+ObjectDBX Classes
+ 90
+1153
+280
+0
+281
+0
+  0
+CLASS
+  1
+SCALE
+  2
+AcDbScale
+  3
+ObjectDBX Classes
+ 90
+1153
+280
+0
+281
+0
+  0
+CLASS
+  1
+TABLESTYLE
+  2
+AcDbTableStyle
+  3
+ObjectDBX Classes
+ 90
+4095
+280
+0
+281
+0
+  0
+CLASS
+  1
+MLEADERSTYLE
+  2
+AcDbMLeaderStyle
+  3
+ACDB_MLEADERSTYLE_CLASS
+ 90
+4095
+280
+0
+281
+0
+  0
+CLASS
+  1
+DICTIONARYVAR
+  2
+AcDbDictionaryVar
+  3
+ObjectDBX Classes
+ 90
+0
+280
+0
+281
+0
+  0
+CLASS
+  1
+CELLSTYLEMAP
+  2
+AcDbCellStyleMap
+  3
+ObjectDBX Classes
+ 90
+1152
+280
+0
+281
+0
+  0
+CLASS
+  1
+MENTALRAYRENDERSETTINGS
+  2
+AcDbMentalRayRenderSettings
+  3
+SCENEOE
+ 90
+1024
+280
+0
+281
+0
+  0
+CLASS
+  1
+ACDBDETAILVIEWSTYLE
+  2
+AcDbDetailViewStyle
+  3
+ObjectDBX Classes
+ 90
+1025
+280
+0
+281
+0
+  0
+CLASS
+  1
+ACDBSECTIONVIEWSTYLE
+  2
+AcDbSectionViewStyle
+  3
+ObjectDBX Classes
+ 90
+1025
+280
+0
+281
+0
+  0
+CLASS
+  1
+RASTERVARIABLES
+  2
+AcDbRasterVariables
+  3
+ISM
+ 90
+0
+280
+0
+281
+0
+  0
+CLASS
+  1
+ACDBPLACEHOLDER
+  2
+AcDbPlaceHolder
+  3
+ObjectDBX Classes
+ 90
+0
+280
+0
+281
+0
+  0
+CLASS
+  1
+LAYOUT
+  2
+AcDbLayout
+  3
+ObjectDBX Classes
+ 90
+0
+280
+0
+281
+0
+  0
+ENDSEC
+  0
+SECTION
+  2
+TABLES
+  0
+TABLE
+  2
+VPORT
+  5
+8
+330
+0
+100
+AcDbSymbolTable
+ 70
+1
+  0
+VPORT
+  5
+23
+330
+8
+100
+AcDbSymbolTableRecord
+100
+AcDbViewportTableRecord
+  2
+*Active
+ 70
+0
+ 10
+0.0
+ 20
+0.0
+ 11
+1.0
+ 21
+1.0
+ 12
+0.0
+ 22
+0.0
+ 13
+0.0
+ 23
+0.0
+ 14
+0.5
+ 24
+0.5
+ 15
+0.5
+ 25
+0.5
+ 16
+0.0
+ 26
+0.0
+ 36
+1.0
+ 17
+0.0
+ 27
+0.0
+ 37
+0.0
+ 40
+1000.0
+ 41
+1.34
+ 42
+50.0
+ 43
+0.0
+ 44
+0.0
+ 50
+0.0
+ 51
+0.0
+ 71
+0
+ 72
+1000
+ 73
+1
+ 74
+3
+ 75
+0
+ 76
+0
+ 77
+0
+ 78
+0
+281
+0
+ 65
+0
+146
+0.0
+  0
+ENDTAB
+  0
+TABLE
+  2
+LTYPE
+  5
+2
+330
+0
+100
+AcDbSymbolTable
+ 70
+3
+  0
+LTYPE
+  5
+24
+330
+2
+100
+AcDbSymbolTableRecord
+100
+AcDbLinetypeTableRecord
+  2
+ByBlock
+ 70
+0
+  3
+
+ 72
+65
+ 73
+0
+ 40
+0.0
+  0
+LTYPE
+  5
+25
+330
+2
+100
+AcDbSymbolTableRecord
+100
+AcDbLinetypeTableRecord
+  2
+ByLayer
+ 70
+0
+  3
+
+ 72
+65
+ 73
+0
+ 40
+0.0
+  0
+LTYPE
+  5
+26
+330
+2
+100
+AcDbSymbolTableRecord
+100
+AcDbLinetypeTableRecord
+  2
+Continuous
+ 70
+0
+  3
+
+ 72
+65
+ 73
+0
+ 40
+0.0
+  0
+ENDTAB
+  0
+TABLE
+  2
+LAYER
+  5
+1
+330
+0
+100
+AcDbSymbolTable
+ 70
+4
+  0
+LAYER
+  5
+27
+330
+1
+100
+AcDbSymbolTableRecord
+100
+AcDbLayerTableRecord
+  2
+0
+ 70
+0
+ 62
+7
+  6
+Continuous
+370
+-3
+390
+13
+  0
+LAYER
+  5
+28
+330
+1
+100
+AcDbSymbolTableRecord
+100
+AcDbLayerTableRecord
+  2
+Defpoints
+ 70
+0
+ 62
+7
+  6
+Continuous
+290
+0
+370
+-3
+390
+13
+  0
+LAYER
+  5
+2F
+330
+1
+100
+AcDbSymbolTableRecord
+100
+AcDbLayerTableRecord
+  2
+YAZI
+ 70
+0
+ 62
+1
+  6
+Continuous
+370
+-3
+390
+13
+  0
+LAYER
+  5
+30
+330
+1
+100
+AcDbSymbolTableRecord
+100
+AcDbLayerTableRecord
+  2
+KONTUR
+ 70
+0
+ 62
+5
+  6
+Continuous
+370
+-3
+390
+13
+  0
+ENDTAB
+  0
+TABLE
+  2
+STYLE
+  5
+5
+330
+0
+100
+AcDbSymbolTable
+ 70
+1
+  0
+STYLE
+  5
+29
+330
+5
+100
+AcDbSymbolTableRecord
+100
+AcDbTextStyleTableRecord
+  2
+Standard
+ 70
+0
+ 40
+0.0
+ 41
+1.0
+ 50
+0.0
+ 71
+0
+ 42
+2.5
+  3
+txt
+  4
+
+  0
+ENDTAB
+  0
+TABLE
+  2
+VIEW
+  5
+7
+330
+0
+100
+AcDbSymbolTable
+ 70
+0
+  0
+ENDTAB
+  0
+TABLE
+  2
+UCS
+  5
+6
+330
+0
+100
+AcDbSymbolTable
+ 70
+0
+  0
+ENDTAB
+  0
+TABLE
+  2
+APPID
+  5
+3
+330
+0
+100
+AcDbSymbolTable
+ 70
+3
+  0
+APPID
+  5
+2A
+330
+3
+100
+AcDbSymbolTableRecord
+100
+AcDbRegAppTableRecord
+  2
+ACAD
+ 70
+0
+  0
+APPID
+  5
+31
+330
+3
+100
+AcDbSymbolTableRecord
+100
+AcDbRegAppTableRecord
+  2
+HATCHBACKGROUNDCOLOR
+ 70
+0
+  0
+APPID
+  5
+32
+330
+3
+100
+AcDbSymbolTableRecord
+100
+AcDbRegAppTableRecord
+  2
+EZDXF
+ 70
+0
+  0
+ENDTAB
+  0
+TABLE
+  2
+DIMSTYLE
+  5
+4
+330
+0
+100
+AcDbSymbolTable
+ 70
+1
+100
+AcDbDimStyleTable
+  0
+DIMSTYLE
+105
+2B
+330
+4
+100
+AcDbSymbolTableRecord
+100
+AcDbDimStyleTableRecord
+  2
+Standard
+ 70
+0
+  3
+
+  4
+
+ 40
+1.0
+ 41
+2.5
+ 42
+0.625
+ 43
+3.75
+ 44
+1.25
+ 45
+0.0
+ 46
+0.0
+ 47
+0.0
+ 48
+0.0
+140
+2.5
+141
+2.5
+142
+0.0
+143
+0.03937007874
+144
+1.0
+145
+0.0
+146
+1.0
+147
+0.625
+148
+0.0
+ 71
+0
+ 72
+0
+ 73
+0
+ 74
+0
+ 75
+0
+ 76
+0
+ 77
+1
+ 78
+8
+ 79
+3
+170
+0
+171
+3
+172
+1
+173
+0
+174
+0
+175
+0
+176
+0
+177
+0
+178
+0
+179
+2
+271
+2
+272
+2
+273
+2
+274
+3
+275
+0
+276
+0
+277
+2
+278
+44
+279
+0
+280
+0
+281
+0
+282
+0
+283
+0
+284
+8
+285
+0
+286
+0
+288
+0
+289
+3
+371
+-2
+372
+-2
+  0
+ENDTAB
+  0
+TABLE
+  2
+BLOCK_RECORD
+  5
+9
+330
+0
+100
+AcDbSymbolTable
+ 70
+2
+  0
+BLOCK_RECORD
+  5
+17
+330
+9
+100
+AcDbSymbolTableRecord
+100
+AcDbBlockTableRecord
+  2
+*Model_Space
+340
+1A
+  0
+BLOCK_RECORD
+  5
+1B
+330
+9
+100
+AcDbSymbolTableRecord
+100
+AcDbBlockTableRecord
+  2
+*Paper_Space
+340
+1E
+  0
+ENDTAB
+  0
+ENDSEC
+  0
+SECTION
+  2
+BLOCKS
+  0
+BLOCK
+  5
+18
+330
+17
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockBegin
+  2
+*Model_Space
+ 70
+0
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  3
+*Model_Space
+  1
+
+  0
+ENDBLK
+  5
+19
+330
+17
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockEnd
+  0
+BLOCK
+  5
+1C
+330
+1B
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockBegin
+  2
+*Paper_Space
+ 70
+0
+ 10
+0.0
+ 20
+0.0
+ 30
+0.0
+  3
+*Paper_Space
+  1
+
+  0
+ENDBLK
+  5
+1D
+330
+1B
+100
+AcDbEntity
+  8
+0
+100
+AcDbBlockEnd
+  0
+ENDSEC
+  0
+SECTION
+  2
+ENTITIES
+  0
+ENDSEC
+  0
+SECTION
+  2
+OBJECTS
+  0
+DICTIONARY
+  5
+A
+330
+0
+100
+AcDbDictionary
+281
+1
+  3
+ACAD_COLOR
+350
+B
+  3
+ACAD_GROUP
+350
+C
+  3
+ACAD_LAYOUT
+350
+D
+  3
+ACAD_MATERIAL
+350
+E
+  3
+ACAD_MLEADERSTYLE
+350
+F
+  3
+ACAD_MLINESTYLE
+350
+10
+  3
+ACAD_PLOTSETTINGS
+350
+11
+  3
+ACAD_PLOTSTYLENAME
+350
+12
+  3
+ACAD_SCALELIST
+350
+14
+  3
+ACAD_TABLESTYLE
+350
+15
+  3
+ACAD_VISUALSTYLE
+350
+16
+  3
+EZDXF_META
+350
+2D
+  0
+DICTIONARY
+  5
+B
+330
+A
+100
+AcDbDictionary
+281
+1
+  0
+DICTIONARY
+  5
+C
+330
+A
+100
+AcDbDictionary
+281
+1
+  0
+DICTIONARY
+  5
+D
+330
+A
+100
+AcDbDictionary
+281
+1
+  3
+Model
+350
+1A
+  3
+Layout1
+350
+1E
+  0
+DICTIONARY
+  5
+E
+330
+A
+100
+AcDbDictionary
+281
+1
+  3
+ByBlock
+350
+1F
+  3
+ByLayer
+350
+20
+  3
+Global
+350
+21
+  0
+DICTIONARY
+  5
+F
+330
+A
+100
+AcDbDictionary
+281
+1
+  3
+Standard
+350
+2C
+  0
+DICTIONARY
+  5
+10
+330
+A
+100
+AcDbDictionary
+281
+1
+  3
+Standard
+350
+22
+  0
+DICTIONARY
+  5
+11
+330
+A
+100
+AcDbDictionary
+281
+1
+  0
+ACDBDICTIONARYWDFLT
+  5
+12
+330
+A
+100
+AcDbDictionary
+281
+1
+  3
+Normal
+350
+13
+100
+AcDbDictionaryWithDefault
+340
+13
+  0
+ACDBPLACEHOLDER
+  5
+13
+330
+12
+  0
+DICTIONARY
+  5
+14
+330
+A
+100
+AcDbDictionary
+281
+1
+  0
+DICTIONARY
+  5
+15
+330
+A
+100
+AcDbDictionary
+281
+1
+  0
+DICTIONARY
+  5
+16
+330
+A
+100
+AcDbDictionary
+281
+1
+  0
+LAYOUT
+  5
+1A
+330
+D
+100
+AcDbPlotSettings
+  1
+
+  4
+A3
+  6
+
+ 40
+7.5
+ 41
+20.0
+ 42
+7.5
+ 43
+20.0
+ 44
+420.0
+ 45
+297.0
+ 46
+0.0
+ 47
+0.0
+ 48
+0.0
+ 49
+0.0
+140
+0.0
+141
+0.0
+142
+1.0
+143
+1.0
+ 70
+1024
+ 72
+1
+ 73
+0
+ 74
+5
+  7
+
+ 75
+16
+ 76
+0
+ 77
+2
+ 78
+300
+147
+1.0
+148
+0.0
+149
+0.0
+100
+AcDbLayout
+  1
+Model
+ 70
+1
+ 71
+0
+ 10
+0.0
+ 20
+0.0
+ 11
+420.0
+ 21
+297.0
+ 12
+0.0
+ 22
+0.0
+ 32
+0.0
+ 14
+1e+20
+ 24
+1e+20
+ 34
+1e+20
+ 15
+-1e+20
+ 25
+-1e+20
+ 35
+-1e+20
+146
+0.0
+ 13
+0.0
+ 23
+0.0
+ 33
+0.0
+ 16
+1.0
+ 26
+0.0
+ 36
+0.0
+ 17
+0.0
+ 27
+1.0
+ 37
+0.0
+ 76
+1
+330
+17
+  0
+LAYOUT
+  5
+1E
+330
+D
+100
+AcDbPlotSettings
+  1
+
+  4
+A3
+  6
+
+ 40
+7.5
+ 41
+20.0
+ 42
+7.5
+ 43
+20.0
+ 44
+420.0
+ 45
+297.0
+ 46
+0.0
+ 47
+0.0
+ 48
+0.0
+ 49
+0.0
+140
+0.0
+141
+0.0
+142
+1.0
+143
+1.0
+ 70
+0
+ 72
+1
+ 73
+0
+ 74
+5
+  7
+
+ 75
+16
+ 76
+0
+ 77
+2
+ 78
+300
+147
+1.0
+148
+0.0
+149
+0.0
+100
+AcDbLayout
+  1
+Layout1
+ 70
+1
+ 71
+1
+ 10
+0.0
+ 20
+0.0
+ 11
+420.0
+ 21
+297.0
+ 12
+0.0
+ 22
+0.0
+ 32
+0.0
+ 14
+1e+20
+ 24
+1e+20
+ 34
+1e+20
+ 15
+-1e+20
+ 25
+-1e+20
+ 35
+-1e+20
+146
+0.0
+ 13
+0.0
+ 23
+0.0
+ 33
+0.0
+ 16
+1.0
+ 26
+0.0
+ 36
+0.0
+ 17
+0.0
+ 27
+1.0
+ 37
+0.0
+ 76
+1
+330
+1B
+  0
+MATERIAL
+  5
+1F
+102
+{ACAD_REACTORS
+330
+E
+102
+}
+330
+E
+100
+AcDbMaterial
+  1
+ByBlock
+  2
+
+ 70
+0
+ 40
+1.0
+ 71
+1
+ 41
+1.0
+ 91
+-1023410177
+ 42
+1.0
+ 72
+1
+  3
+
+ 73
+1
+ 74
+1
+ 75
+1
+ 44
+0.5
+ 73
+0
+ 45
+1.0
+ 46
+1.0
+ 77
+1
+  4
+
+ 78
+1
+ 79
+1
+170
+1
+ 48
+1.0
+171
+1
+  6
+
+172
+1
+173
+1
+174
+1
+140
+1.0
+141
+1.0
+175
+1
+  7
+
+176
+1
+177
+1
+178
+1
+143
+1.0
+179
+1
+  8
+
+270
+1
+271
+1
+272
+1
+145
+1.0
+146
+1.0
+273
+1
+  9
+
+274
+1
+275
+1
+276
+1
+ 42
+1.0
+ 72
+1
+  3
+
+ 73
+1
+ 74
+1
+ 75
+1
+ 94
+63
+  0
+MATERIAL
+  5
+20
+102
+{ACAD_REACTORS
+330
+E
+102
+}
+330
+E
+100
+AcDbMaterial
+  1
+ByLayer
+  2
+
+ 70
+0
+ 40
+1.0
+ 71
+1
+ 41
+1.0
+ 91
+-1023410177
+ 42
+1.0
+ 72
+1
+  3
+
+ 73
+1
+ 74
+1
+ 75
+1
+ 44
+0.5
+ 73
+0
+ 45
+1.0
+ 46
+1.0
+ 77
+1
+  4
+
+ 78
+1
+ 79
+1
+170
+1
+ 48
+1.0
+171
+1
+  6
+
+172
+1
+173
+1
+174
+1
+140
+1.0
+141
+1.0
+175
+1
+  7
+
+176
+1
+177
+1
+178
+1
+143
+1.0
+179
+1
+  8
+
+270
+1
+271
+1
+272
+1
+145
+1.0
+146
+1.0
+273
+1
+  9
+
+274
+1
+275
+1
+276
+1
+ 42
+1.0
+ 72
+1
+  3
+
+ 73
+1
+ 74
+1
+ 75
+1
+ 94
+63
+  0
+MATERIAL
+  5
+21
+102
+{ACAD_REACTORS
+330
+E
+102
+}
+330
+E
+100
+AcDbMaterial
+  1
+Global
+  2
+
+ 70
+0
+ 40
+1.0
+ 71
+1
+ 41
+1.0
+ 91
+-1023410177
+ 42
+1.0
+ 72
+1
+  3
+
+ 73
+1
+ 74
+1
+ 75
+1
+ 44
+0.5
+ 73
+0
+ 45
+1.0
+ 46
+1.0
+ 77
+1
+  4
+
+ 78
+1
+ 79
+1
+170
+1
+ 48
+1.0
+171
+1
+  6
+
+172
+1
+173
+1
+174
+1
+140
+1.0
+141
+1.0
+175
+1
+  7
+
+176
+1
+177
+1
+178
+1
+143
+1.0
+179
+1
+  8
+
+270
+1
+271
+1
+272
+1
+145
+1.0
+146
+1.0
+273
+1
+  9
+
+274
+1
+275
+1
+276
+1
+ 42
+1.0
+ 72
+1
+  3
+
+ 73
+1
+ 74
+1
+ 75
+1
+ 94
+63
+  0
+MLINESTYLE
+  5
+22
+102
+{ACAD_REACTORS
+330
+10
+102
+}
+330
+10
+100
+AcDbMlineStyle
+  2
+Standard
+ 70
+0
+  3
+
+ 62
+256
+ 51
+90.0
+ 52
+90.0
+ 71
+2
+ 49
+0.5
+ 62
+256
+  6
+BYLAYER
+ 49
+-0.5
+ 62
+256
+  6
+BYLAYER
+  0
+MLEADERSTYLE
+  5
+2C
+102
+{ACAD_REACTORS
+330
+F
+102
+}
+330
+F
+100
+AcDbMLeaderStyle
+179
+2
+170
+2
+171
+1
+172
+0
+ 90
+2
+ 40
+0.0
+ 41
+0.0
+173
+1
+ 91
+-1056964608
+ 92
+-2
+290
+1
+ 42
+2.0
+291
+1
+ 43
+8.0
+  3
+Standard
+ 44
+4.0
+300
+
+342
+29
+174
+1
+175
+1
+176
+0
+178
+1
+ 93
+-1056964608
+ 45
+4.0
+292
+0
+297
+0
+ 46
+4.0
+ 94
+-1056964608
+ 47
+1.0
+ 49
+1.0
+140
+1.0
+294
+1
+141
+0.0
+177
+0
+142
+1.0
+295
+0
+296
+0
+143
+3.75
+271
+0
+272
+9
+273
+9
+  0
+DICTIONARY
+  5
+2D
+330
+A
+100
+AcDbDictionary
+280
+1
+281
+1
+  3
+CREATED_BY_EZDXF
+350
+2E
+  3
+WRITTEN_BY_EZDXF
+350
+33
+  0
+DICTIONARYVAR
+  5
+2E
+330
+2D
+100
+DictionaryVariables
+280
+0
+  1
+1.4.5 @ 2026-12-22T22:45:45.652316+00:00
+  0
+DICTIONARYVAR
+  5
+33
+330
+2D
+100
+DictionaryVariables
+280
+0
+  1
+1.4.5 @ 2026-12-22T22:45:45.653940+00:00
+  0
+ENDSEC
+  0
+EOF
+`;var gt=1e4,pn=.004,Vt=new Map;function Vo(i){if(!Vt.has(i)){let t=(async()=>{let e=await fetch(new URL("../fonts/cizim/"+i.replace(/ /g,"")+".ttf",import.meta.url));if(!e.ok)throw new Error("Yaz\u0131 tipi indirilemedi");let n=new te(new qe(await e.arrayBuffer()));return{font:new ee(n),upem:n.upem}})();t.catch(()=>Vt.delete(i)),Vt.set(i,t)}return Vt.get(i)}function dn(i,t){let e=new Ke;e.addText(t),e.guessSegmentProperties(),tn(i.font,e);let n=[],s=[],r=0;for(let o of e.getGlyphInfosAndPositions())o.codepoint||s.push(String.fromCodePoint(t.codePointAt(o.cluster))),n.push({path:i.font.glyphToJson(o.codepoint),x:r+o.xOffset,y:o.yOffset}),r+=o.xAdvance;return{glyphs:n,missing:s}}var it=(i,t,e)=>[i[0]+(t[0]-i[0])*e,i[1]+(t[1]-i[1])*e];function Se(i,t,e){let n=e[0]-t[0],s=e[1]-t[1],r=Math.hypot(n,s);return r<1e-9?Math.hypot(i[0]-t[0],i[1]-t[1]):Math.abs((i[0]-t[0])*s-(i[1]-t[1])*n)/r}function Yt(i,t,e,n,s,r,o=0){if(o>1&&(o>14||Math.max(Se(e,t,s),Se(n,t,s))*.75<=r)){i.push(s);return}let l=it(t,e,.5),a=it(e,n,.5),c=it(n,s,.5),u=it(l,a,.5),f=it(a,c,.5),p=it(u,f,.5);Yt(i,t,l,u,p,r,o+1),Yt(i,p,f,c,s,r,o+1)}function gn(i,t){let e=[],n=null,s=[0,0];for(let{type:r,values:o}of i)if(r==="M")s=[o[0],o[1]],n=[s],e.push(n);else if(r==="L")s=[o[0],o[1]],n.push(s);else if(r==="Q"){let l=[o[0],o[1]],a=[o[2],o[3]];Yt(n,s,it(s,l,2/3),it(a,l,2/3),a,t),s=a}else if(r==="C"){let l=[o[4],o[5]];Yt(n,s,[o[0],o[1]],[o[2],o[3]],l,t),s=l}return e.filter(r=>r.length>2)}function Mt(i){let t=1/0,e=1/0,n=-1/0,s=-1/0;for(let r of i)for(let[o,l]of r)o<t&&(t=o),o>n&&(n=o),l<e&&(e=l),l>s&&(s=l);return{x0:t,y0:e,x1:n,y1:s,w:n-t,h:s-e}}function zo(i){let t=i.filter((s,r)=>{let o=i[(r+1)%i.length];return Math.hypot(s[0]-o[0],s[1]-o[1])>.001}),e=[],n=[];return t.forEach((s,r)=>{let o=e[e.length-1],l=t[(r+1)%t.length];n.push(s),(!o||n.length>200||n.some(a=>Se(a,o,l)>.001))&&(e.push(s),n=[])}),e}var Yo=i=>i.map(t=>t.map(([e,n])=>({x:Math.round(e*gt),y:Math.round(n*gt)}))),bn=i=>i.map(t=>({hole:Ee(t)<0,pts:zo(t.map(e=>[e.x/gt,e.y/gt]))})).filter(t=>t.pts.length>2),yn=i=>i.pts.reduce((t,e)=>Math.min(t,e[0]),1/0),xn=i=>i.sort((t,e)=>e.hole-t.hole||yn(t)-yn(e)),Zo=i=>i.reduce((t,e)=>t+e.pts.reduce((n,s,r)=>{let o=e.pts[(r+1)%e.pts.length];return n+Math.hypot(o[0]-s[0],o[1]-s[1])},0),0);async function Dc(i){let t=i.text.split(`
+`).map(y=>y.trim()).filter(Boolean);if(i.vertical&&(t=[...t.join("")].filter(y=>y!==" ")),!t.length)return{error:"\xD6nce yaz\u0131 yaz\u0131n."};let e=await Vo(i.font),n=t.map(y=>dn(e,y)),s=[...new Set(n.flatMap(y=>y.missing))];if(s.length)return{error:`Bu yaz\u0131 tipinde \u015Fu karakter yok: ${s.join(" ")} Ba\u015Fka yaz\u0131 tipi se\xE7in veya karakteri silin.`};let r=Mt(dn(e,"H").glyphs.flatMap(y=>gn(y.path,1))).y1,o=(y,v)=>{let E=n.map(A=>A.glyphs.flatMap(T=>gn(T.path,v/y).map(C=>C.map(([W,H])=>[(W+T.x)*y,(H+T.y)*y])))),L=E.map(Mt),$=Math.max(...L.map(A=>A.w)),X=e.upem*y,U=[0];for(let A=1;A<L.length;A++)U[A]=U[A-1]+(i.vertical?r*1.6*y:Math.max(X*1.12,L[A].y1-L[A-1].y0+X*.04));return E.flatMap((A,T)=>{let C=$-L[T].w,W=(i.align==="left"?0:i.align==="right"?C:C/2)-L[T].x0;return A.map(H=>H.map(([rt,K])=>[rt+W,K-U[T]]))})},l=i.cap?i.cap/r:i.width/Mt(o(1,1)).w;if(!Number.isFinite(l)||l<=0)return{error:"Bu yaz\u0131dan \xE7izim \xE7\u0131kmad\u0131."};let a=Gt(Yo(o(l,pn)),P.NonZero),c=i.outline?Gt(Pe(a,i.gap*gt,V.Round,k.Polygon,2,pn*gt),P.NonZero):[],u=i.letters?xn(bn(a)):[],f=xn(bn(c));i.outerOnly&&(f=f.filter(y=>!y.hole));let p=[...u,...f],g=Mt(p.map(y=>y.pts));for(let y of p)y.pts=y.pts.map(([v,E])=>[v-g.x0,E-g.y0]);let x=p.filter(y=>!y.hole).map(y=>Mt([y.pts])).reduce((y,v)=>v.w*v.h>y.w*y.h?v:y,{w:0,h:0});return{letters:u,contour:f,w:g.w,h:g.h,cap:r*l,length:Zo(p),big:x,count:p.length}}var zt=i=>String(+i.toFixed(4));function Wo(i){return i.split(/\n\s*0\nBLOCK_RECORD\n/).find(e=>/\n\s*2\n\*Model_Space\n/i.test(e)).match(/(?:^|\n)\s*5\n([0-9A-F]+)\n/)[1]}function Tc({letters:i,contour:t,w:e,h:n}){let s=_n.replace(/\r/g,""),r=parseInt(s.match(/\$HANDSEED\n\s*5\n([0-9A-F]+)/)[1],16),o="",l=Wo(s);for(let[c,u]of[["YAZI",i],["KONTUR",t]])for(let{pts:f}of u){o+=`  0
+LWPOLYLINE
+  5
+${(r++).toString(16).toUpperCase()}
+330
+${l}
+100
+AcDbEntity
+  8
+${c}
+100
+AcDbPolyline
+ 90
+${f.length}
+ 70
+1
+`;for(let[p,g]of f)o+=` 10
+${zt(p)}
+ 20
+${zt(g)}
+`}let a=(c,u,f)=>{s=s.replace(new RegExp(`(\\$${c}\\n\\s*10\\n)[^\\n]*(\\n\\s*20\\n)[^\\n]*`),(p,g,x)=>g+zt(u)+x+zt(f))};return a("EXTMIN",0,0),a("EXTMAX",e,n),s=s.replace(/(\$HANDSEED\n\s*5\n)[0-9A-F]+/,(c,u)=>u+r.toString(16).toUpperCase()),s.replace(/(\n\s*2\nENTITIES\n)/,(c,u)=>u+o).replace(/\n/g,`\r
+`)}export{Dc as draw,Tc as dxf};

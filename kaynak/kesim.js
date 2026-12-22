@@ -78,7 +78,24 @@ const leftOf = r => r.pts.reduce((m, p) => Math.min(m, p[0]), Infinity);
 const cutOrder = list => list.sort((a, b) => (b.hole - a.hole) || (leftOf(a) - leftOf(b)));
 const lengthOf = list => list.reduce((t, r) => t + r.pts.reduce((s, p, i) => { const n = r.pts[(i + 1) % r.pts.length]; return s + Math.hypot(n[0] - p[0], n[1] - p[1]); }, 0), 0);
 
-// spec: { text, font, align, vertical, cap veya width (mm), gap (mm), letters, outline, outerOnly }
+// Tabelanın dış kesimi: her yerde harften en az `margin` mm uzakta, tek parça.
+function backing(solid, shape, margin) {
+    const grow = (p, d) => union(inflatePaths(p, d * U, JoinType.Round, EndType.Polygon, 2, 0.01 * U), FillRule.NonZero), outer = p => p.filter(r => area(r) > 0);
+    if (shape !== 'wrap') {
+        const b = bounds(solid.map(r => r.map(p => [p.x / U, p.y / U]))), x0 = b.x0 - margin, y0 = b.y0 - margin, x1 = b.x1 + margin, y1 = b.y1 + margin;
+        if (shape === 'rect') return toInt([[[x0, y0], [x1, y0], [x1, y1], [x0, y1]]]);
+        const r = Math.min(margin, 50), core = toInt([[[x0 + r, y0 + r], [x1 - r, y0 + r], [x1 - r, y1 - r], [x0 + r, y1 - r]]]);
+        return grow(core, r);
+    }
+    // Kelime araları ve noktalar ayrı parça kalmasın: önce geniş sar, sonra geri daralt. Köprüler ince kalırsa daha geniş sarılır.
+    const size = bounds(solid.map(r => r.map(p => [p.x / U, p.y / U]))), limit = Math.max(size.w, size.h) + margin;
+    for (let reach = margin * 1.6; ; reach *= 1.35) {
+        const wide = outer(grow(solid, reach)), fit = outer(grow(wide, margin - reach));
+        if (reach > limit || (fit.length === 1 && outer(grow(fit, -margin * 0.6)).length === 1)) return fit;
+    }
+}
+
+// spec: { plate: '' | 'wrap' | 'rect' | 'round', margin (mm), text, font, align, vertical, cap veya width (mm), gap (mm), letters, outline, outerOnly }
 export async function draw(spec) {
     let rows = spec.text.split('\n').map(r => r.trim()).filter(Boolean);
     if (spec.vertical) rows = [...rows.join('')].filter(ch => ch !== ' ');
@@ -104,10 +121,11 @@ export async function draw(spec) {
     const letters = spec.letters ? cutOrder(toMm(solid)) : [];
     let contour = cutOrder(toMm(outline));
     if (spec.outerOnly) contour = contour.filter(r => !r.hole);
-    const all = [...letters, ...contour], b = bounds(all.map(r => r.pts)); // sol alt köşe 0,0 olur
+    const plate = spec.plate ? cutOrder(toMm(backing(solid, spec.plate, spec.margin))) : [];
+    const parts = [...letters, ...contour], all = [...parts, ...plate], b = bounds(all.map(r => r.pts)); // sol alt köşe 0,0 olur
     for (const r of all) r.pts = r.pts.map(([x, y]) => [x - b.x0, y - b.y0]);
-    const big = all.filter(r => !r.hole).map(r => bounds([r.pts])).reduce((m, o) => (o.w * o.h > m.w * m.h ? o : m), { w: 0, h: 0 });
-    return { letters, contour, w: b.w, h: b.h, cap: capUnits * scale, length: lengthOf(all), big, count: all.length };
+    const big = parts.filter(r => !r.hole).map(r => bounds([r.pts])).reduce((m, o) => (o.w * o.h > m.w * m.h ? o : m), { w: 0, h: 0 });
+    return { letters, contour, plate, w: b.w, h: b.h, cap: capUnits * scale, length: lengthOf(all), big, count: all.length };
 }
 
 const num = v => String(+v.toFixed(4));
@@ -115,10 +133,10 @@ function modelHandle(t) { // model alanının blok kaydı
     const rec = t.split(/\n\s*0\nBLOCK_RECORD\n/).find(s => /\n\s*2\n\*Model_Space\n/i.test(s));
     return rec.match(/(?:^|\n)\s*5\n([0-9A-F]+)\n/)[1];
 }
-export function dxf({ letters, contour, w, h }) {
+export function dxf({ letters, contour, plate, w, h }) {
     let t = TEMPLATE.replace(/\r/g, ''), next = parseInt(t.match(/\$HANDSEED\n\s*5\n([0-9A-F]+)/)[1], 16), body = '';
     const owner = modelHandle(t);
-    for (const [layer, list] of [['YAZI', letters], ['KONTUR', contour]]) for (const { pts } of list) {
+    for (const [layer, list] of [['YAZI', letters], ['KONTUR', contour], ['DIS_KESIM', plate]]) for (const { pts } of list) {
         body += `  0\nLWPOLYLINE\n  5\n${(next++).toString(16).toUpperCase()}\n330\n${owner}\n100\nAcDbEntity\n  8\n${layer}\n100\nAcDbPolyline\n 90\n${pts.length}\n 70\n1\n`;
         for (const [x, y] of pts) body += ` 10\n${num(x)}\n 20\n${num(y)}\n`;
     }

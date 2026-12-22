@@ -7,8 +7,8 @@
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#f59e0b">
     <!-- Tailwind ve Inter yerel dosyalardan yüklenir (çevrimdışı çalışması için) -->
-    <link rel="stylesheet" href="./tailwind.css?v=7">
-    <link rel="stylesheet" href="./fonts.css?v=7">
+    <link rel="stylesheet" href="./tailwind.css?v=8">
+    <link rel="stylesheet" href="./fonts.css?v=8">
     <style>
         @font-face {
             font-family: 'Inter';
@@ -515,7 +515,7 @@
                         <p class="text-[11px] text-slate-500 mt-1">Yukarıdaki yazıdan kendiliğinden hazırlanır. Ölçüler milimetredir.</p>
                     </div>
                     <div id="ds-cut-view" class="relative bg-white rounded-xl overflow-hidden h-40 flex items-center justify-center text-xs text-slate-500 text-center p-3">Çizim hazırlanıyor…</div>
-                    <div class="flex gap-4 text-[11px] font-semibold text-slate-300"><span><span class="text-rose-500">━</span> Yazı</span><span><span class="text-blue-500">━</span> Kontur</span><span id="ds-cut-zoom" class="ml-auto text-slate-500 font-medium"></span></div>
+                    <div class="flex gap-4 text-[11px] font-semibold text-slate-300"><span><span class="text-rose-500">━</span> Yazı</span><span><span class="text-blue-500">━</span> Kontur</span><span><span class="text-green-600">━</span> Dış</span><span id="ds-cut-zoom" class="ml-auto text-slate-500 font-medium"></span></div>
                     <div id="ds-cut-opts" class="space-y-3.5"></div>
                     <div id="ds-cut-info" class="space-y-2 pt-3 border-t border-[#262c3a] text-xs"></div>
                     <button id="ds-cut-save" class="w-full bg-cyan-500 hover:bg-cyan-400 text-[#0d0f14] text-xs font-bold py-3 rounded-xl active:scale-95 transition">DXF Dosyasını İndir</button>
@@ -1603,8 +1603,8 @@
             renderAll();
         };
     </script>
-    <script src="./tasarim.js?v=7"></script>
-    <script src="./hareket.js?v=7"></script>
+    <script src="./tasarim.js?v=8"></script>
+    <script src="./hareket.js?v=8"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js');

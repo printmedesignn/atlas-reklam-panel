@@ -77,6 +77,7 @@ function baslat() {
         const q = { id: Date.now(), mode: d.mode, params: d.params, name, phone: Teklif.phone(raw), city, note, size: d.size, text: d.text, photo: d.photo };
         const link = `${location.origin}${location.pathname}${number === Teklif.FIRMA ? '' : `?w=${number}`}#t=${Teklif.pack(q)}`;
         const text = ['Merhaba, fiyat teklifi almak istiyorum.', '', `*Ad:* ${name}`, `*Telefon:* ${raw}`, city ? `*Yer:* ${city}` : null, `*Tabela:* ${d.label}${d.text ? ` "${d.text}"` : ''}`, `*Ölçü:* ${d.size}`, `*Detay:* ${d.detail}`, note ? `*Not:* ${note}` : null, d.photo && 'Kendi resmimi de gönderiyorum.', '', `Tasarım: ${link}`].filter(l => typeof l === 'string').join('\n');
+        Teklif.drop(q);
         dialog.close(); showToast('WhatsApp açılıyor, mesajı gönderin'); Teklif.go(Teklif.whatsapp(number, text));
     };
 }

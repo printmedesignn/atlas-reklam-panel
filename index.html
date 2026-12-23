@@ -8,8 +8,8 @@
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#f59e0b">
     <!-- Tailwind ve Inter yerel dosyalardan yüklenir (çevrimdışı çalışması için) -->
-    <link rel="stylesheet" href="./tailwind.css?v=13">
-    <link rel="stylesheet" href="./fonts.css?v=13">
+    <link rel="stylesheet" href="./tailwind.css?v=14">
+    <link rel="stylesheet" href="./fonts.css?v=14">
     <style>
         @font-face {
             font-family: 'Inter';
@@ -166,6 +166,18 @@
                             <span class="text-[11px] font-semibold text-slate-200 text-center">Gelir / Gider</span>
                         </button>
                     </div>
+                </div>
+
+                <!-- Ortak kayıt durumu -->
+                <div id="sync-box" class="bg-[#161a23] border border-[#262c3a] rounded-2xl p-3.5 flex items-center gap-3">
+                    <span id="sync-dot" class="w-2.5 h-2.5 rounded-full shrink-0 bg-slate-500"></span>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-xs font-bold text-slate-200">Ortak kayıt</p>
+                        <p id="sync-text" role="status" class="text-[11px] text-slate-400"></p>
+                        <p id="sync-mail" class="text-[11px] text-slate-500 truncate"></p>
+                    </div>
+                    <button id="sync-login" class="shrink-0 bg-amber-500 text-[#0d0f14] text-xs font-bold px-3.5 py-2.5 rounded-xl">Giriş Yap</button>
+                    <button id="sync-out" class="hidden shrink-0 text-[11px] font-semibold text-slate-400 px-2 py-2">Çıkış</button>
                 </div>
 
                 <!-- Müşteriden gelen teklif istekleri -->
@@ -837,6 +849,18 @@
         </div>
     </div>
 
+    <!-- Giriş ekranı -->
+    <div id="login" class="hidden fixed inset-0 z-[80] bg-[#0d0f14] flex items-center justify-center px-6" role="dialog" aria-modal="true" aria-labelledby="login-title">
+        <form id="login-form" class="w-full max-w-sm space-y-4">
+            <div><p class="text-xs font-bold tracking-wider text-amber-500">ATLAS REKLAM</p><h2 id="login-title" class="text-2xl font-extrabold text-white mt-1">Panele giriş</h2><p class="text-xs text-slate-400 mt-1.5">Giriş yapınca siparişler tüm telefonlarınızda ortak olur.</p></div>
+            <div><label for="login-mail" class="text-xs font-semibold text-slate-300">E-posta</label><input id="login-mail" type="email" required autocomplete="username" autocapitalize="none" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-3 text-base text-white outline-none focus:border-amber-500"></div>
+            <div><label for="login-pass" class="text-xs font-semibold text-slate-300">Şifre</label><input id="login-pass" type="password" required autocomplete="current-password" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-3 text-base text-white outline-none focus:border-amber-500"></div>
+            <p id="login-error" role="alert" class="hidden"></p>
+            <button id="login-go" type="submit" class="w-full bg-amber-500 text-[#0d0f14] text-sm font-extrabold py-3.5 rounded-xl">Giriş Yap</button>
+            <div class="flex justify-between"><button id="login-forgot" type="button" class="text-xs font-semibold text-slate-400 py-2">Şifremi unuttum</button><button id="login-skip" type="button" class="text-xs font-semibold text-slate-400 py-2">Şimdi değil</button></div>
+        </form>
+    </div>
+
     <script>
         const STORAGE_KEY = 'atlas_reklam_v1';
         const OLD_STORAGE_KEY = 'doruk_reklam_v1'; // eski isimle kaydedilmiş veriler
@@ -968,8 +992,12 @@
             return def;
         }
 
-        function persistData() {
+        function saveData() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(appData));
+            if (window.Ortak) Ortak.changed();
+        }
+        function persistData() {
+            saveData();
             renderAll();
         }
 
@@ -1255,7 +1283,7 @@
                 input.value = ''; // aynı dosya yeniden seçilebilsin
             }
             askConfirm('Yedeği Geri Yükle',
-                `Yedekte ${data.orders.length} sipariş, ${data.leads.length} müşteri, ${data.transactions.length} kasa kaydı, ${data.savedCosts.length} maliyet hesabı ve ${data.savedDesigns.length} tasarım var. Şu anki tüm kayıtların yerine bunlar geçsin mi?`,
+                `Yedekte ${data.orders.length} sipariş, ${data.leads.length} müşteri, ${data.transactions.length} kasa kaydı, ${data.savedCosts.length} maliyet hesabı ve ${data.savedDesigns.length} tasarım var. Şu anki tüm kayıtların yerine bunlar geçsin mi?${Ortak.on() ? ' Ortak kayıt açık: diğer telefonlarda da değişir.' : ''}`,
                 'Evet, Yükle', () => {
                     appData = data;
                     persistData();
@@ -1265,7 +1293,7 @@
 
         function confirmResetData() {
             askConfirm('Tüm Verileri Sıfırla',
-                'Gerçek kayıtlarınız dahil TÜM sipariş, müşteri, kasa, maliyet ve tasarım kayıtları silinip örnek kayıtlar yüklenecek. Önce yedek almanız önerilir. Devam edilsin mi?',
+                'Gerçek kayıtlarınız dahil TÜM sipariş, müşteri, kasa, maliyet ve tasarım kayıtları silinip örnek kayıtlar yüklenecek. Önce yedek almanız önerilir. ' + (Ortak.on() ? 'ORTAK KAYIT AÇIK: diğer telefonlardan da silinir. ' : '') + 'Devam edilsin mi?',
                 'Evet, Sıfırla', () => {
                     appData = getDefaultData();
                     persistData();
@@ -1672,11 +1700,12 @@
             renderAll();
         };
     </script>
-    <script src="./tasarim.js?v=13"></script>
-    <script src="./hareket.js?v=13"></script>
-    <script src="./ortak.js?v=13"></script>
-    <script src="./pdf.js?v=13"></script>
-    <script src="./teklif.js?v=13"></script>
+    <script src="./tasarim.js?v=14"></script>
+    <script src="./hareket.js?v=14"></script>
+    <script src="./ortak.js?v=14"></script>
+    <script src="./pdf.js?v=14"></script>
+    <script src="./teklif.js?v=14"></script>
+    <script src="./kayit.js?v=14"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js');

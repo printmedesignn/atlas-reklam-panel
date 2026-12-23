@@ -2,6 +2,6 @@
   "name": "atlas-reklam-kaynak",
   "private": true,
   "description": "sahne3d.js ve kesim/kesim.js dosyalarını üretir: cd kaynak && npm install && npm run build",
-  "scripts": { "build": "esbuild sahne3d.js --bundle --minify --target=es2020 --outfile=../sahne3d.js && esbuild kesim.js --bundle --minify --format=esm --target=es2022 --platform=browser --external:module --external:url --external:fs --external:path --loader:.dxf=text --outfile=../kesim/kesim.js && cp node_modules/harfbuzzjs/dist/harfbuzz.wasm ../kesim/" },
-  "devDependencies": { "clipper2-ts": "3.0.1", "esbuild": "^0.25.0", "harfbuzzjs": "1.6.4", "three": "^0.188.0" }
+  "scripts": { "build": "esbuild sahne3d.js --bundle --minify --target=es2020 --outfile=../sahne3d.js && esbuild kesim.js --bundle --minify --format=esm --target=es2022 --platform=browser --external:module --external:url --external:fs --external:path --loader:.dxf=text --outfile=../kesim/kesim.js && esbuild veri.js --bundle --minify --format=esm --target=es2020 --outfile=../motor/veri.js && cp node_modules/harfbuzzjs/dist/harfbuzz.wasm ../kesim/" },
+  "devDependencies": { "clipper2-ts": "3.0.1", "esbuild": "^0.25.0", "firebase": "13.5.1", "harfbuzzjs": "1.6.4", "three": "^0.188.0" }
 }

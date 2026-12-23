@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "atlas-reklam-";
 // Yeni sürümde bu numarayı ve index.html / tasarim.js içindeki ?v= numaralarını birlikte artır.
-const CACHE_NAME = CACHE_PREFIX + "v13";
+const CACHE_NAME = CACHE_PREFIX + "v14";
 const ASSETS = [
   "./",
   "./index.html",
@@ -12,6 +12,7 @@ const ASSETS = [
   "./ortak.js",
   "./teklif.js",
   "./pdf.js",
+  "./kayit.js",
   "./sahne3d.js",
   "./fonts/inter-latin-wght-normal.woff2",
   "./fonts/inter-latin-ext-wght-normal.woff2",
@@ -48,8 +49,8 @@ const ASSET_URLS = ASSETS.map((path) => new URL(path, self.location).href);
 // Ayrı önbellekte durur ki her güncellemede yeniden inmesin; dosyalar değişirse numarayı artır.
 const PHOTO_CACHE = CACHE_PREFIX + "doku-1";
 const PHOTO_DIR = new URL("./doku/", self.location).href;
-// Lazer çizim motoru ve yazı tipleri: ilk kullanımda saklanır, her sürümde yenilenir.
-const CUT_DIRS = ["./kesim/", "./fonts/cizim/"].map((path) => new URL(path, self.location).href);
+// Lazer çizim motoru, ortak kayıt motoru ve yazı tipleri: ilk kullanımda saklanır, her sürümde yenilenir.
+const CUT_DIRS = ["./kesim/", "./motor/", "./fonts/cizim/"].map((path) => new URL(path, self.location).href);
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

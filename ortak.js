@@ -1,6 +1,14 @@
 // Müşteri sayfası ile panelin ortak parçası: teklif isteğini linke çevirir ve linkten okur.
 (() => {
     const FIRMA = '905444045936'; // tekliflerin geldiği WhatsApp numarası; değişirse yalnız burayı değiştirin
+    // Ortak kaydın adresi. Bunlar gizli değildir; kayıtları Firebase'deki güvenlik kuralı korur (kaynak/firestore.rules).
+    const FIREBASE = { apiKey: 'AIzaSyAr2wdBgFRvFFAXx9fd3MtXSdA5plASv1M', authDomain: 'atlas-reklam-dd423.firebaseapp.com', projectId: 'atlas-reklam-dd423', appId: '1:424534060281:web:28c0f40717080376690628' };
+    const DENEME = false; // yalnız testte: yerel sunucu
+    // Müşterinin isteğini ortak kutuya bırakır. Olmazsa sorun değil, aynı istek WhatsApp mesajında da var.
+    function drop(q) {
+        const root = `projects/${FIREBASE.projectId}/databases/(default)/documents`, name = `${root}/istekler/${q.id}-${Math.random().toString(36).slice(2, 10)}`;
+        return fetch(`${DENEME ? 'http://127.0.0.1:8080' : 'https://firestore.googleapis.com'}/v1/${root}:commit?key=${FIREBASE.apiKey}`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ writes: [{ update: { name, fields: { kod: { stringValue: pack(q) } } }, updateTransforms: [{ fieldPath: 'zaman', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] }) }).then(r => r.ok, () => false);
+    }
     const MODES = ['neon', 'kutu', 'folyo'];
     const str = (v, max) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, max);
     // 0532..., +90 532..., 532... yazımlarını WhatsApp biçimine çevirir; olmuyorsa boş döner.
@@ -36,5 +44,5 @@
     }
     const whatsapp = (to, text) => `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
     function go(url) { if (!window.open(url, '_blank')) location.href = url; }
-    window.Teklif = { FIRMA, phone, clean, pack, unpack, whatsapp, go };
+    window.Teklif = { FIRMA, FIREBASE, DENEME, drop, phone, clean, pack, unpack, whatsapp, go };
 })();

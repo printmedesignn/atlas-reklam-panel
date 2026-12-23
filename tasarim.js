@@ -527,7 +527,7 @@
         return Math.max(room, mode === 'kutu' ? Math.round((s.cutCap || s.height * 10) * 0.3) : mode === 'neon' && plateShape() !== 'Yazıyı Saran' ? 50 : 40);
     }
     let cutter = null, cutDrawing = null, cutRun = 0, cutLater = 0, cutSeen = false;
-    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=13').catch(e => { cutter = null; throw e; }));
+    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=14').catch(e => { cutter = null; throw e; }));
     function autoCap() { // tasarımdaki ölçünün mm karşılığı
         const s = state[mode];
         if (mode === 'neon') return { width: s.width * 10 };
@@ -556,7 +556,7 @@
     }
     // Lazer makineleri: her birinin tabla ölçüsü adıyla kaydedilir, dosyayı hazırlarken biri seçilir.
     let bedForm = false;
-    const saveBeds = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)), bedIs = b => Boolean(appData.cutBed) && appData.cutBed[0] === b.w && appData.cutBed[1] === b.h;
+    const saveBeds = () => saveData(), bedIs = b => Boolean(appData.cutBed) && appData.cutBed[0] === b.w && appData.cutBed[1] === b.h;
     function bedOptions() {
         const beds = appData.cutBeds || [], now = beds.find(bedIs), chip = (key, label, on) => `<button data-bed="${key}" aria-pressed="${on}" class="${CHIP}${on ? CHIP_ON : CHIP_OFF}">${label}</button>`;
         return `<div><p class="${LABEL}">Hangi lazerde kesilecek</p><div class="flex flex-wrap gap-2 mt-1.5">${chip('', 'Bölme', !now)}${beds.map((b, i) => chip(i, `${esc(b.name)} (${b.w}×${b.h})`, b === now)).join('')}<button data-bed-add class="${CHIP}${CHIP_OFF}">+ Makine Ekle</button></div>
@@ -784,7 +784,7 @@
         if (!CUSTOMER) {
         const setPrice = el => { appData.designPrices = { ...appData.designPrices, [el.dataset.price]: Math.max(0, Number(el.value) || 0) }; };
         $('ds-prices').oninput = e => { if (e.target.dataset.price) setPrice(e.target); if ('led' in e.target.dataset) state.neon.ledManual = Math.max(0, Number(e.target.value) || 0); renderSums(); };
-        $('ds-prices').onchange = e => { if (e.target.dataset.price) localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); };
+        $('ds-prices').onchange = e => { if (e.target.dataset.price) saveData(); };
         $('ds-waste').oninput = e => { state[mode].waste = Number(e.target.value); renderSums(); };
         $('ds-margin').oninput = e => { state[mode].margin = Number(e.target.value); renderSums(); };
         $('ds-vat').onchange = e => { state[mode].vat = e.target.checked; renderSums(); };
@@ -796,9 +796,9 @@
         canvas.onpointerdown = startDrag; canvas.onpointermove = moveDrag; canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
         renderControls();
         await Promise.allSettled([...Object.entries(FONTS), ['Inter', 700]].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Aşğıİ')));
-        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=13'; j.onload = j.onerror = r; document.head.append(j); });
+        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=14'; j.onload = j.onerror = r; document.head.append(j); });
         if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor.' + (CUSTOMER ? ' Yazı ve ölçüyü seçip yine de teklif alabilirsiniz.' : ' Fiyat hesabını kullanabilirsiniz.') : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
         ready = true; renderSums(); redraw();
-        if (!CUSTOMER) setTimeout(() => [...engine().files, './kesim/kesim.js?v=13', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
+        if (!CUSTOMER) setTimeout(() => [...engine().files, './kesim/kesim.js?v=14', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
     };
 })();

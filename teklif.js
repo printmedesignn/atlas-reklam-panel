@@ -50,6 +50,11 @@
         switchTab('dashboard'); showToast(old ? 'Bu istek zaten panelde' : `Yeni teklif isteği: ${q.name}`);
         $('quote-box').scrollIntoView({ block: 'start', behavior: 'smooth' });
     }
+    window.TeklifKutusu = { add(q) { // ortak kutudan gelen istek
+        if (find(q.id)) return;
+        list().unshift({ ...q, date: localDate(new Date(q.id > 1.6e12 && q.id < Date.now() ? q.id : Date.now())), status: 'Yeni', price: 0 }); persistData();
+        showToast(`Yeni teklif isteği: ${q.name}`); if (navigator.vibrate) navigator.vibrate([120, 80, 120]);
+    } };
     function codeOf(text) { const m = String(text).match(/#(?:t|teklif)=([\w-]+)/); return m && m[1]; }
     function fromHash() {
         const code = codeOf(location.hash); if (!code) return;

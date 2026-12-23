@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Panele girebilecek e-postalar (küçük harfle). Her biri için önce Authentication > Users içinde hesap açın.
+    function ekip() {
+      return request.auth != null && request.auth.token.email in ['EPOSTA_BURAYA'];
+    }
+    match /kayit/{id} {
+      allow read, write: if ekip();
+    }
+    // Müşteri yalnız istek bırakabilir; okuyamaz, değiştiremez, silemez.
+    match /istekler/{id} {
+      allow read, delete: if ekip();
+      allow create: if request.resource.data.keys().hasOnly(['kod', 'zaman'])
+        && request.resource.data.kod is string
+        && request.resource.data.kod.size() < 8000
+        && request.resource.data.zaman == request.time;
+    }
+  }
+}

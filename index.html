@@ -8,8 +8,8 @@
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#f59e0b">
     <!-- Tailwind ve Inter yerel dosyalardan yüklenir (çevrimdışı çalışması için) -->
-    <link rel="stylesheet" href="./tailwind.css?v=12">
-    <link rel="stylesheet" href="./fonts.css?v=12">
+    <link rel="stylesheet" href="./tailwind.css?v=13">
+    <link rel="stylesheet" href="./fonts.css?v=13">
     <style>
         @font-face {
             font-family: 'Inter';
@@ -1236,6 +1236,7 @@
                 savedDesigns: clean(Array.isArray(raw.savedDesigns) ? raw.savedDesigns : [], ['price'], ['title', 'mode', 'size', 'date']),
                 quotes: (Array.isArray(raw.quotes) ? raw.quotes : []).map(q => { const c = Teklif.clean(q); return c && { ...c, date: str(q.date), status: ['Teklif Verildi', 'Siparişe Döndü'].includes(q.status) ? q.status : 'Yeni', price: Math.max(0, num(q.price)) }; }).filter((q, i, a) => q && a.findIndex(x => x && x.id === q.id) === i),
                 whatsapp: Teklif.phone(raw.whatsapp),
+                cutBeds: (Array.isArray(raw.cutBeds) ? raw.cutBeds : []).slice(0, 20).map(b => ({ name: String(b?.name ?? '').slice(0, 30), w: num(b?.w), h: num(b?.h) })).filter(b => b.name && b.w >= 100 && b.w <= 10000 && b.h >= 100 && b.h <= 10000),
                 cutBed: Array.isArray(raw.cutBed) ? [0, 1].map(i => Math.min(10000, Math.max(0, num(raw.cutBed[i])))) : [0, 0],
                 designPrices: Object.fromEntries(Object.entries(raw.designPrices || {}).filter(([, v]) => Number.isFinite(v) && v >= 0))
             };
@@ -1671,11 +1672,11 @@
             renderAll();
         };
     </script>
-    <script src="./tasarim.js?v=12"></script>
-    <script src="./hareket.js?v=12"></script>
-    <script src="./ortak.js?v=12"></script>
-    <script src="./pdf.js?v=12"></script>
-    <script src="./teklif.js?v=12"></script>
+    <script src="./tasarim.js?v=13"></script>
+    <script src="./hareket.js?v=13"></script>
+    <script src="./ortak.js?v=13"></script>
+    <script src="./pdf.js?v=13"></script>
+    <script src="./teklif.js?v=13"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js');

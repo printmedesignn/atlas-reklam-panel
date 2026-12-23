@@ -111,7 +111,7 @@
     const images = { design: null };              // folyo görseli (yalnızca bellekte)
     const photos = { neon: null, kutu: null, folyo: null };
     const defaultsFor = m => {
-        const s = { ledManual: 0, cutGap: 0.4, cutCap: 0, cutWhat: 'Yazı + Kontur', cutSide: 'İç + Dış', cutPlate: '', cutMargin: 0, cutScrew: 0, cutCable: 0, cutInset: 12, waste: 10, margin: 40, vat: false, pos: [0.5, 0.42], quad: [[0.2, 0.2], [0.8, 0.2], [0.8, 0.75], [0.2, 0.75]] };
+        const s = { ledManual: 0, cutGap: 0.4, cutCap: 0, cutWhat: 'Yazı + Kontur', cutSide: 'İç + Dış', cutPlate: '', cutMargin: 0, cutScrew: 5, cutCable: 3, cutInset: 12, waste: 10, margin: 40, vat: false, pos: [0.5, 0.42], quad: [[0.2, 0.2], [0.8, 0.2], [0.8, 0.75], [0.2, 0.75]] };
         MODES[m].controls.forEach(c => { if (c.kind !== 'image') s[c.key] = c.def; });
         if (m === 'kutu') s.pos = [0.5, null];    // null: dükkanın tabela alanına otomatik yerleş
         return s;
@@ -523,11 +523,11 @@
     }
     function plateMargin() {
         const s = state[mode]; if (s.cutMargin) return s.cutMargin;
-        if (mode === 'kutu') return Math.round((s.cutCap || s.height * 10) * 0.3);
-        return mode === 'neon' && plateShape() !== 'Yazıyı Saran' ? 50 : 40;
+        const room = s.cutScrew || s.cutCable ? Math.ceil(s.cutInset + Math.max(s.cutScrew, s.cutCable) / 2 + 3) : 0; // delikler harfe değmeden sığsın
+        return Math.max(room, mode === 'kutu' ? Math.round((s.cutCap || s.height * 10) * 0.3) : mode === 'neon' && plateShape() !== 'Yazıyı Saran' ? 50 : 40);
     }
     let cutter = null, cutDrawing = null, cutRun = 0, cutLater = 0, cutSeen = false;
-    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=12').catch(e => { cutter = null; throw e; }));
+    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=13').catch(e => { cutter = null; throw e; }));
     function autoCap() { // tasarımdaki ölçünün mm karşılığı
         const s = state[mode];
         if (mode === 'neon') return { width: s.width * 10 };
@@ -554,10 +554,38 @@
         const file = input.files[0]; input.value = ''; if (!file) return;
         try { readLogo(await readImage(file, 1600)); renderCutOptions(); cutSoon(); } catch (e) { showToast('Bu resim açılamadı'); }
     }
+    // Lazer makineleri: her birinin tabla ölçüsü adıyla kaydedilir, dosyayı hazırlarken biri seçilir.
+    let bedForm = false;
+    const saveBeds = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)), bedIs = b => Boolean(appData.cutBed) && appData.cutBed[0] === b.w && appData.cutBed[1] === b.h;
+    function bedOptions() {
+        const beds = appData.cutBeds || [], now = beds.find(bedIs), chip = (key, label, on) => `<button data-bed="${key}" aria-pressed="${on}" class="${CHIP}${on ? CHIP_ON : CHIP_OFF}">${label}</button>`;
+        return `<div><p class="${LABEL}">Hangi lazerde kesilecek</p><div class="flex flex-wrap gap-2 mt-1.5">${chip('', 'Bölme', !now)}${beds.map((b, i) => chip(i, `${esc(b.name)} (${b.w}×${b.h})`, b === now)).join('')}<button data-bed-add class="${CHIP}${CHIP_OFF}">+ Makine Ekle</button></div>
+            <p class="text-[11px] text-slate-500 mt-1.5">Zemin seçtiğiniz makinenin tablasına sığmazsa parçalara bölünür.${now ? ' <button data-bed-del class="text-rose-400 font-semibold">Bu makineyi sil</button>' : ''}</p></div>`
+            + (bedForm ? `<div class="space-y-3 border border-[#262c3a] rounded-xl p-3"><div><label class="${LABEL}" for="ds-bed-name">Makine adı</label><input id="ds-bed-name" maxlength="30" placeholder="Örn: Büyük lazer" class="${FIELD}"></div><div class="grid grid-cols-2 gap-3 items-end">${cutField('ds-bed-w', 'Tabla eni (mm)', '', '1300')}${cutField('ds-bed-h', 'Tabla boyu (mm)', '', '900')}</div><button data-bed-save class="w-full text-xs font-bold py-2.5 rounded-xl bg-amber-500 text-[#0d0f14]">Makineyi Kaydet</button></div>` : '');
+    }
+    function bedClick(x) {
+        const beds = appData.cutBeds || (appData.cutBeds = []);
+        if ('bedAdd' in x.dataset) { bedForm = !bedForm; renderCutOptions(); if (bedForm) $('ds-bed-name').focus(); return true; }
+        if ('bedSave' in x.dataset) {
+            const name = $('ds-bed-name').value.trim(), w = Number($('ds-bed-w').value), h = Number($('ds-bed-h').value);
+            if (!name) showToast('Makineye bir ad yazın');
+            else if (!(w >= 100 && w <= 10000 && h >= 100 && h <= 10000)) showToast('Ölçüler 100 ile 10.000 mm arasında olmalı');
+            else if (beds.some(b => b.w === w && b.h === h)) showToast('Bu ölçüde bir makine zaten var');
+            else if (beds.length >= 20) showToast('En çok 20 makine kaydedilir');
+            else { beds.push({ name, w, h }); appData.cutBed = [w, h]; bedForm = false; saveBeds(); renderCutOptions(); cutSoon(); showToast('Makine kaydedildi'); }
+            return true;
+        }
+        if ('bedDel' in x.dataset) {
+            const b = beds.find(bedIs);
+            if (b) askConfirm('Makineyi sil', `${b.name} (${b.w}×${b.h} mm) listeden silinsin mi?`, 'Sil', () => { appData.cutBeds = beds.filter(o => o !== b); appData.cutBed = [0, 0]; saveBeds(); renderCutOptions(); cutSoon(); });
+            return true;
+        }
+        if ('bed' in x.dataset) { const b = x.dataset.bed === '' ? null : beds[x.dataset.bed]; appData.cutBed = b ? [b.w, b.h] : [0, 0]; saveBeds(); renderCutOptions(); cutSoon(); return true; }
+    }
     function renderCutOptions() {
         if (CUSTOMER) return;
         const s = state[mode], shape = plateShape(), pick = (key, label, options, on = s[key]) => `<div><p class="${LABEL}">${label}</p><div class="flex gap-2 overflow-x-auto no-scrollbar mt-1.5 pb-0.5">${options.map(o => `<button data-cut="${key}" data-value="${o}" aria-pressed="${on === o}" class="${CHIP}${on === o ? CHIP_ON : CHIP_OFF}">${o}</button>`).join('')}</div></div>`;
-        const isLogo = cutSource === 'Logo', bed = appData.cutBed || [];
+        const isLogo = cutSource === 'Logo';
         const source = `<div><p class="${LABEL}">Neyi çizelim</p><div class="flex gap-2 mt-1.5">${['Yazı', 'Logo'].map(o => `<button data-source="${o}" aria-pressed="${cutSource === o}" class="${CHIP}${cutSource === o ? CHIP_ON : CHIP_OFF}">${o}</button>`).join('')}</div></div>`
             + (isLogo ? `<button data-logo class="w-full text-xs font-bold py-2.5 rounded-xl border border-cyan-500/40 text-cyan-400 bg-[#0d0f14]">${logo ? 'Logoyu Değiştir' : 'Logo Resmi Yükle'}</button><p class="text-[11px] text-slate-500">En iyi sonuç: büyük, net, tek renk, düz zeminli logo.</p>`
             + (logo ? `<div class="flex gap-2">${[['1', 'Koyu yerleri kes'], ['', 'Açık yerleri kes']].map(([v, l]) => `<button data-dark="${v}" aria-pressed="${logoDark === Boolean(v)}" class="${CHIP}${logoDark === Boolean(v) ? CHIP_ON : CHIP_OFF}">${l}</button>`).join('')}</div><div><label class="${LABEL}" for="ds-logo-level">Ayar: çizgiler ince veya eksikse kaydırın</label><input id="ds-logo-level" type="range" min="5" max="250" value="${logoLevel}" class="w-full accent-amber-500"></div>` : '') : '');
@@ -567,7 +595,7 @@
             <div><label class="${LABEL}" for="ds-cut-gap">Kontur boşluğu (mm)</label><input id="ds-cut-gap" type="number" inputmode="decimal" min="0.05" max="50" step="0.05" value="${s.cutGap}" class="${FIELD}"></div>
             ${isLogo ? cutField('ds-logo-width', 'Logo eni (mm)', logoWidth, '') + '</div>' : `<div><label class="${LABEL}" for="ds-cut-cap">Harf yüksekliği (mm)</label><input id="ds-cut-cap" type="number" inputmode="decimal" min="3" max="3000" step="1" value="${s.cutCap || ''}" placeholder="Tasarımdaki" class="${FIELD}"></div></div>`}`
             + pick('cutWhat', 'Dosyada ne olsun', CUT_WHAT) + (s.cutWhat === 'Yalnız Yazı' ? '' : pick('cutSide', 'Kontur nereye', CUT_SIDE))
-            + (shape === 'Yok' ? '' : `<div class="grid grid-cols-3 gap-3 items-end">${cutField('ds-cut-screw', 'Vida deliği (mm)', s.cutScrew, 'Yok')}${cutField('ds-cut-cable', 'Kablo deliği (mm)', s.cutCable, 'Yok')}${cutField('ds-cut-inset', 'Kenardan (mm)', s.cutInset, '12')}</div><div class="grid grid-cols-2 gap-3 items-end">${cutField('ds-cut-bedw', 'Lazer tablası eni (mm)', bed[0], 'Bölme')}${cutField('ds-cut-bedh', 'Lazer tablası boyu (mm)', bed[1], 'Bölme')}</div><p class="text-[11px] text-slate-500">Tabla ölçüsünü yazarsanız sığmayan zemin parçalara bölünür.</p>`);
+            + (shape === 'Yok' ? '' : `<div class="grid grid-cols-3 gap-3 items-end">${cutField('ds-cut-screw', 'Vida deliği (mm)', s.cutScrew, 'Yok')}${cutField('ds-cut-cable', 'Kablo deliği (mm)', s.cutCable, 'Yok')}${cutField('ds-cut-inset', 'Kenardan (mm)', s.cutInset, '12')}</div>`) + (shape === 'Yok' ? '' : bedOptions());
     }
     const ringPath = list => list.map(r => 'M' + r.pts.map(p => `${p[0].toFixed(3)} ${(-p[1]).toFixed(3)}`).join('L') + 'Z').join('');
     function showCut(d, gap) {
@@ -614,6 +642,7 @@
         $('ds-logo-file').onchange = e => onLogo(e.target);
         box.onclick = e => {
             const x = e.target.closest('button'); if (!x) return;
+            if (bedClick(x)) return;
             if (x.dataset.source) { cutSource = x.dataset.source; renderCutOptions(); return cutSoon(); }
             if ('logo' in x.dataset) return $('ds-logo-file').click();
             if ('dark' in x.dataset) { logoDark = Boolean(x.dataset.dark); renderCutOptions(); return cutSoon(); }
@@ -627,7 +656,6 @@
             if (hole && (!e.target.value || (v >= HOLES[hole][0] && v <= HOLES[hole][1]))) s[hole] = v || (hole === 'cutInset' ? 12 : 0);
             if (e.target.id === 'ds-logo-width' && v >= 5 && v <= 10000) logoWidth = v;
             if (e.target.id === 'ds-logo-level') logoLevel = v;
-            if (/^ds-cut-bed/.test(e.target.id)) { const n = [Number($('ds-cut-bedw').value) || 0, Number($('ds-cut-bedh').value) || 0].map(x => Math.min(10000, Math.max(0, x))); appData.cutBed = n; localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
             cutSoon();
         };
         box.onchange = e => { const s = state[mode], own = { 'ds-cut-gap': s.cutGap, 'ds-cut-cap': s.cutCap || '', 'ds-cut-margin': s.cutMargin || '', 'ds-cut-screw': s.cutScrew || '', 'ds-cut-cable': s.cutCable || '', 'ds-cut-inset': s.cutInset, 'ds-logo-width': logoWidth }; if (e.target.id in own) e.target.value = own[e.target.id]; }; // geçersiz sayı son doğru değere döner
@@ -657,7 +685,7 @@
         if (CUT_SIDE.includes(raw.cutSide)) s.cutSide = raw.cutSide;
         if (Object.keys(CUT_PLATE).includes(raw.cutPlate)) s.cutPlate = raw.cutPlate;
         if (raw.cutMargin >= 1 && raw.cutMargin <= 1000) s.cutMargin = Number(raw.cutMargin);
-        for (const [k, [lo, hi]] of Object.entries(HOLES)) if (raw[k] >= lo && raw[k] <= hi) s[k] = Number(raw[k]);
+        for (const [k, [lo, hi]] of Object.entries(HOLES)) if ((raw[k] === 0 && k !== 'cutInset') || (raw[k] >= lo && raw[k] <= hi)) s[k] = Number(raw[k]);
         if (Array.isArray(raw.pos) && unit(raw.pos[0]) && (unit(raw.pos[1]) || (m === 'kutu' && raw.pos[1] === null))) s.pos = [raw.pos[0], raw.pos[1]];
         if (Array.isArray(raw.quad) && raw.quad.length === 4 && raw.quad.every(p => Array.isArray(p) && unit(p[0]) && unit(p[1]))) s.quad = raw.quad.map(p => [p[0], p[1]]);
         if (m === 'kutu' && isMetal(s) && s.lit === 'Önden Işıklı') s.lit = 'Arkadan Işıklı';
@@ -768,9 +796,9 @@
         canvas.onpointerdown = startDrag; canvas.onpointermove = moveDrag; canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
         renderControls();
         await Promise.allSettled([...Object.entries(FONTS), ['Inter', 700]].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Aşğıİ')));
-        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=12'; j.onload = j.onerror = r; document.head.append(j); });
+        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=13'; j.onload = j.onerror = r; document.head.append(j); });
         if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor.' + (CUSTOMER ? ' Yazı ve ölçüyü seçip yine de teklif alabilirsiniz.' : ' Fiyat hesabını kullanabilirsiniz.') : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
         ready = true; renderSums(); redraw();
-        if (!CUSTOMER) setTimeout(() => [...engine().files, './kesim/kesim.js?v=12', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
+        if (!CUSTOMER) setTimeout(() => [...engine().files, './kesim/kesim.js?v=13', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
     };
 })();

@@ -111,7 +111,7 @@
     const images = { design: null };              // folyo görseli (yalnızca bellekte)
     const photos = { neon: null, kutu: null, folyo: null };
     const defaultsFor = m => {
-        const s = { ledManual: 0, cutGap: 0.4, cutCap: 0, cutWhat: 'Yazı + Kontur', cutSide: 'İç + Dış', cutPlate: '', cutMargin: 0, waste: 10, margin: 40, vat: false, pos: [0.5, 0.42], quad: [[0.2, 0.2], [0.8, 0.2], [0.8, 0.75], [0.2, 0.75]] };
+        const s = { ledManual: 0, cutGap: 0.4, cutCap: 0, cutWhat: 'Yazı + Kontur', cutSide: 'İç + Dış', cutPlate: '', cutMargin: 0, cutScrew: 0, cutCable: 0, cutInset: 12, waste: 10, margin: 40, vat: false, pos: [0.5, 0.42], quad: [[0.2, 0.2], [0.8, 0.2], [0.8, 0.75], [0.2, 0.75]] };
         MODES[m].controls.forEach(c => { if (c.kind !== 'image') s[c.key] = c.def; });
         if (m === 'kutu') s.pos = [0.5, null];    // null: dükkanın tabela alanına otomatik yerleş
         return s;
@@ -241,7 +241,7 @@
     }
     let signCache = { key: '' };
     function currentSign() { // yalnızca tabelanın kendisi değişince yeniden kurulur
-        const { bg, view, angle, pos, waste, margin, vat, ledManual, quad, ambient, cutGap, cutCap, cutWhat, cutSide, cutPlate, cutMargin, ...own } = state[mode], key = JSON.stringify([mode, own, ambient !== 'Aydınlık']);
+        const { bg, view, angle, pos, waste, margin, vat, ledManual, quad, ambient, cutGap, cutCap, cutWhat, cutSide, cutPlate, cutMargin, cutScrew, cutCable, cutInset, ...own } = state[mode], key = JSON.stringify([mode, own, ambient !== 'Aydınlık']);
         if (signCache.key !== key) signCache = { key, ...(mode === 'neon' ? neonSign() : kutuSign()) };
         return signCache;
     }
@@ -514,6 +514,7 @@
 
     // ---------- Lazer kesim çizimi (kesim/kesim.js) ----------
     const CUT_WHAT = ['Yazı + Kontur', 'Yalnız Kontur', 'Yalnız Yazı'], CUT_SIDE = ['İç + Dış', 'Yalnız Dış'], CUT_PLATE = { 'Yazıyı Saran': 'wrap', 'Dikdörtgen': 'rect', 'Yuvarlak Köşe': 'round', 'Yok': '' };
+    const HOLES = { cutScrew: [1, 40], cutCable: [2, 80], cutInset: [4, 200] }, HOLE_ID = { 'ds-cut-screw': 'cutScrew', 'ds-cut-cable': 'cutCable', 'ds-cut-inset': 'cutInset' };
     // Seçilmediyse dış kesim tasarımdaki zemine uyar.
     function plateShape() {
         const s = state[mode]; if (s.cutPlate) return s.cutPlate;
@@ -526,7 +527,7 @@
         return mode === 'neon' && plateShape() !== 'Yazıyı Saran' ? 50 : 40;
     }
     let cutter = null, cutDrawing = null, cutRun = 0, cutLater = 0, cutSeen = false;
-    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=11').catch(e => { cutter = null; throw e; }));
+    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=12').catch(e => { cutter = null; throw e; }));
     function autoCap() { // tasarımdaki ölçünün mm karşılığı
         const s = state[mode];
         if (mode === 'neon') return { width: s.width * 10 };
@@ -534,20 +535,44 @@
         const b = makeBlock(s.text, s.font, 'center', false);
         return { cap: b.w ? b.cap * Math.min(s.width * 9.2 / b.w, s.height * COVERAGE[s.cover][1] * 9 / b.h) * s.textSize / 100 : 100 };
     }
+    const cutField = (id, label, value, hint) => `<div><label class="${LABEL}" for="${id}">${label}</label><input id="${id}" type="number" inputmode="decimal" min="0" step="1" value="${value || ''}" placeholder="${hint}" class="${FIELD}"></div>`;
+    // Logodan kesim: resim yalnız bellekte tutulur
+    let cutSource = 'Yazı', logo = null, logoWidth = 500, logoDark = true, logoLevel = 128;
+    function readLogo(cv) { // gri değerler ve kendiliğinden bulunan koyu/açık sınırı (Otsu)
+        const w = cv.width, h = cv.height, px = cv.getContext('2d').getImageData(0, 0, w, h).data, data = new Uint8Array(w * h), hist = new Array(256).fill(0); let clear = 0, lit = 0, solid = 0;
+        for (let i = 0; i < data.length; i++) { const a = px[i * 4 + 3]; if (a < 128) clear++; else { solid++; lit += px[i * 4] * 0.299 + px[i * 4 + 1] * 0.587 + px[i * 4 + 2] * 0.114; } }
+        // Zemini saydam logoda şeklin kendisi alınır; rengi önemli değildir.
+        const byAlpha = clear > data.length * 0.05;
+        for (let i = 0; i < data.length; i++) { data[i] = byAlpha ? 255 - px[i * 4 + 3] : Math.round(px[i * 4] * 0.299 + px[i * 4 + 1] * 0.587 + px[i * 4 + 2] * 0.114); hist[data[i]]++; }
+        let best = -1, sum = hist.reduce((t, n, i) => t + n * i, 0), n0 = 0, s0 = 0; logoLevel = 128;
+        for (let t = 0; t < 255; t++) { n0 += hist[t]; s0 += t * hist[t]; const n1 = data.length - n0; if (!n0 || !n1) continue; const v = n0 * n1 * (s0 / n0 - (sum - s0) / n1) ** 2; if (v > best * 1.0001) { best = v; logoLevel = t + 1; } }
+        const m0 = hist.slice(0, logoLevel), m1 = hist.slice(logoLevel), mean = (a, o) => a.reduce((t, n, i) => t + n * (i + o), 0) / (a.reduce((t, n) => t + n, 0) || 1); logoLevel = Math.round((mean(m0, 0) + mean(m1, logoLevel)) / 2);
+        let edge = 0, count = 0; for (let x = 0; x < w; x++) for (const y of [0, h - 1]) { edge += data[y * w + x]; count++; }
+        logoDark = byAlpha || edge / count >= logoLevel; logo = { data, w, h };
+    }
+    async function onLogo(input) {
+        const file = input.files[0]; input.value = ''; if (!file) return;
+        try { readLogo(await readImage(file, 1600)); renderCutOptions(); cutSoon(); } catch (e) { showToast('Bu resim açılamadı'); }
+    }
     function renderCutOptions() {
         if (CUSTOMER) return;
         const s = state[mode], shape = plateShape(), pick = (key, label, options, on = s[key]) => `<div><p class="${LABEL}">${label}</p><div class="flex gap-2 overflow-x-auto no-scrollbar mt-1.5 pb-0.5">${options.map(o => `<button data-cut="${key}" data-value="${o}" aria-pressed="${on === o}" class="${CHIP}${on === o ? CHIP_ON : CHIP_OFF}">${o}</button>`).join('')}</div></div>`;
-        $('ds-cut-opts').innerHTML = pick('cutPlate', 'Tabelanın dış kesimi (zemin)', Object.keys(CUT_PLATE), shape)
+        const isLogo = cutSource === 'Logo', bed = appData.cutBed || [];
+        const source = `<div><p class="${LABEL}">Neyi çizelim</p><div class="flex gap-2 mt-1.5">${['Yazı', 'Logo'].map(o => `<button data-source="${o}" aria-pressed="${cutSource === o}" class="${CHIP}${cutSource === o ? CHIP_ON : CHIP_OFF}">${o}</button>`).join('')}</div></div>`
+            + (isLogo ? `<button data-logo class="w-full text-xs font-bold py-2.5 rounded-xl border border-cyan-500/40 text-cyan-400 bg-[#0d0f14]">${logo ? 'Logoyu Değiştir' : 'Logo Resmi Yükle'}</button><p class="text-[11px] text-slate-500">En iyi sonuç: büyük, net, tek renk, düz zeminli logo.</p>`
+            + (logo ? `<div class="flex gap-2">${[['1', 'Koyu yerleri kes'], ['', 'Açık yerleri kes']].map(([v, l]) => `<button data-dark="${v}" aria-pressed="${logoDark === Boolean(v)}" class="${CHIP}${logoDark === Boolean(v) ? CHIP_ON : CHIP_OFF}">${l}</button>`).join('')}</div><div><label class="${LABEL}" for="ds-logo-level">Ayar: çizgiler ince veya eksikse kaydırın</label><input id="ds-logo-level" type="range" min="5" max="250" value="${logoLevel}" class="w-full accent-amber-500"></div>` : '') : '');
+        $('ds-cut-opts').innerHTML = source + pick('cutPlate', 'Tabelanın dış kesimi (zemin)', Object.keys(CUT_PLATE), shape)
             + (shape === 'Yok' ? '' : `<div><label class="${LABEL}" for="ds-cut-margin">Dış kesim payı: harften kaç mm uzakta</label><input id="ds-cut-margin" type="number" inputmode="decimal" min="1" max="1000" step="1" value="${s.cutMargin || ''}" placeholder="Otomatik: ${plateMargin()}" class="${FIELD}"></div>`)
             + `<div class="grid grid-cols-2 gap-3 items-end">
             <div><label class="${LABEL}" for="ds-cut-gap">Kontur boşluğu (mm)</label><input id="ds-cut-gap" type="number" inputmode="decimal" min="0.05" max="50" step="0.05" value="${s.cutGap}" class="${FIELD}"></div>
-            <div><label class="${LABEL}" for="ds-cut-cap">Harf yüksekliği (mm)</label><input id="ds-cut-cap" type="number" inputmode="decimal" min="3" max="3000" step="1" value="${s.cutCap || ''}" placeholder="Tasarımdaki" class="${FIELD}"></div></div>`
-            + pick('cutWhat', 'Dosyada ne olsun', CUT_WHAT) + (s.cutWhat === 'Yalnız Yazı' ? '' : pick('cutSide', 'Kontur nereye', CUT_SIDE));
+            ${isLogo ? cutField('ds-logo-width', 'Logo eni (mm)', logoWidth, '') + '</div>' : `<div><label class="${LABEL}" for="ds-cut-cap">Harf yüksekliği (mm)</label><input id="ds-cut-cap" type="number" inputmode="decimal" min="3" max="3000" step="1" value="${s.cutCap || ''}" placeholder="Tasarımdaki" class="${FIELD}"></div></div>`}`
+            + pick('cutWhat', 'Dosyada ne olsun', CUT_WHAT) + (s.cutWhat === 'Yalnız Yazı' ? '' : pick('cutSide', 'Kontur nereye', CUT_SIDE))
+            + (shape === 'Yok' ? '' : `<div class="grid grid-cols-3 gap-3 items-end">${cutField('ds-cut-screw', 'Vida deliği (mm)', s.cutScrew, 'Yok')}${cutField('ds-cut-cable', 'Kablo deliği (mm)', s.cutCable, 'Yok')}${cutField('ds-cut-inset', 'Kenardan (mm)', s.cutInset, '12')}</div><div class="grid grid-cols-2 gap-3 items-end">${cutField('ds-cut-bedw', 'Lazer tablası eni (mm)', bed[0], 'Bölme')}${cutField('ds-cut-bedh', 'Lazer tablası boyu (mm)', bed[1], 'Bölme')}</div><p class="text-[11px] text-slate-500">Tabla ölçüsünü yazarsanız sığmayan zemin parçalara bölünür.</p>`);
     }
     const ringPath = list => list.map(r => 'M' + r.pts.map(p => `${p[0].toFixed(3)} ${(-p[1]).toFixed(3)}`).join('L') + 'Z').join('');
     function showCut(d, gap) {
         const box = $('ds-cut-view'), pad = Math.max(d.w, d.h) * 0.03 + 1, both = d.letters.length && d.contour.length;
-        const svg = (view, wide, cls) => `<svg viewBox="${view}" class="${cls}" fill="none" stroke-width="${wide}" stroke-linejoin="round"><path vector-effect="non-scaling-stroke" stroke="#16a34a" d="${ringPath(d.plate)}"/><path vector-effect="non-scaling-stroke" stroke="#2563eb" d="${ringPath(d.contour)}"/><path vector-effect="non-scaling-stroke" stroke="#e11d48" d="${ringPath(d.letters)}"/></svg>`;
+        const svg = (view, wide, cls) => `<svg viewBox="${view}" class="${cls}" fill="none" stroke-width="${wide}" stroke-linejoin="round"><path vector-effect="non-scaling-stroke" stroke="#16a34a" d="${ringPath(d.plate)}"/><path vector-effect="non-scaling-stroke" stroke="#2563eb" d="${ringPath(d.contour)}"/><path vector-effect="non-scaling-stroke" stroke="#e11d48" d="${ringPath(d.letters)}"/>${d.holes.map(o => `<circle vector-effect="non-scaling-stroke" stroke="#c026d3" cx="${o.x}" cy="${-o.y}" r="${o.d / 2}"/>`).join('')}</svg>`;
         let zoom = '';
         if (both) { // boşluk gözle seçilsin diye ilk harfin üst köşesine yakından bakış
             const outer = d.contour.find(r => !r.hole), top = outer.pts.reduce((m, p) => (p[1] > m[1] ? p : m)), z = gap * 9;
@@ -560,15 +585,19 @@
     async function prepareCut() {
         if ($('ds-cut-margin')) $('ds-cut-margin').placeholder = `Otomatik: ${plateMargin()}`;
         const s = state[mode], run = ++cutRun, align = s.layout === 'Sola Yaslı' ? 'left' : s.layout === 'Sağa Yaslı' ? 'right' : 'center';
-        const spec = { text: s.text, font: s.font, align, vertical: s.layout === 'Dikey', gap: s.cutGap, letters: s.cutWhat !== 'Yalnız Kontur', outline: s.cutWhat !== 'Yalnız Yazı', outerOnly: s.cutSide === 'Yalnız Dış', plate: CUT_PLATE[plateShape()], margin: plateMargin(), ...(s.cutCap ? { cap: s.cutCap } : autoCap()) };
+        const spec = { text: s.text, font: s.font, align, vertical: s.layout === 'Dikey', gap: s.cutGap, letters: s.cutWhat !== 'Yalnız Kontur', outline: s.cutWhat !== 'Yalnız Yazı', outerOnly: s.cutSide === 'Yalnız Dış', plate: CUT_PLATE[plateShape()], margin: plateMargin(), screw: s.cutScrew, cable: s.cutCable, inset: Math.max(s.cutInset, s.cutScrew / 2 + 3), bed: appData.cutBed && appData.cutBed[0] >= 100 && appData.cutBed[1] >= 100 ? appData.cutBed : null, ...(s.cutCap ? { cap: s.cutCap } : autoCap()) };
         if (spec.plate && spec.outline && spec.margin <= spec.gap) return cutProblem('Dış kesim payı, kontur boşluğundan büyük olmalı.');
         try {
-            const engineCut = await loadCutter(), d = await engineCut.draw(spec);
+            const engineCut = await loadCutter();
+            if (cutSource === 'Logo') { if (!logo) return cutProblem('Aşağıdan logo resmini yükleyin.'); spec.logo = { rings: engineCut.trace(logo, logoLevel, logoDark), width: logoWidth }; }
+            const d = await engineCut.draw(spec);
             if (run !== cutRun) return;
             if (d.error) return cutProblem(d.error);
-            cutDrawing = d; d.name = s.text; showCut(d, s.cutGap);
+            cutDrawing = d; d.name = cutSource === 'Logo' ? 'logo' : s.text; showCut(d, s.cutGap);
             const line = (a, b) => `<div class="flex justify-between gap-3"><span class="text-slate-400">${a}</span><span class="text-slate-200 font-semibold shrink-0">${b}</span></div>`, mm = v => nf(Math.round(v * 10) / 10);
-            $('ds-cut-info').innerHTML = line(d.plate.length ? 'Dış kesim ölçüsü' : 'Toplam ölçü', `${mm(d.w)} × ${mm(d.h)} mm`) + line('Harf yüksekliği', `${mm(d.cap)} mm`) + line('En büyük harf parçası', `${mm(d.big.w)} × ${mm(d.big.h)} mm`) + line('Kesim boyu', `${nf(d.length / 1000)} m`);
+            $('ds-cut-info').innerHTML = line(d.plate.length ? 'Dış kesim ölçüsü' : 'Toplam ölçü', `${mm(d.size.w)} × ${mm(d.size.h)} mm`) + (d.pieces > 1 ? line('Zemin parçası', `${d.pieces} adet, en büyük ${mm(d.sheet.w)} × ${mm(d.sheet.h)} mm`) : '') + (d.cap ? line('Harf yüksekliği', `${mm(d.cap)} mm`) : '') + (d.holes.length ? line('Delik', `${d.holes.length} adet`) : '') + line('En büyük harf parçası', `${mm(d.big.w)} × ${mm(d.big.h)} mm`) + line('Kesim boyu', `${nf(d.length / 1000)} m`)
+                + (d.crossed ? '<p class="text-amber-400">Dikkat: ek yeri bazı harflerin içinden geçiyor, o harfler bölünür.</p>' : '')
+                + (spec.logo && logoWidth / logo.w > 0.6 ? '<p class="text-amber-400">Logo resmi bu ölçü için küçük, kenarlar dalgalı çıkabilir. Daha büyük resim yükleyin.</p>' : '');
             $('ds-cut-save').disabled = false; $('ds-cut-save').classList.remove('opacity-40');
         } catch (e) { console.error(e); if (run === cutRun) cutProblem('Çizim hazırlanamadı. İnternetinizi kontrol edip tekrar deneyin.'); }
     }
@@ -582,15 +611,26 @@
     }
     function bindCut() {
         const box = $('ds-cut-opts');
-        box.onclick = e => { const b = e.target.closest('[data-cut]'); if (!b) return; state[mode][b.dataset.cut] = b.dataset.value; renderCutOptions(); cutSoon(); };
+        $('ds-logo-file').onchange = e => onLogo(e.target);
+        box.onclick = e => {
+            const x = e.target.closest('button'); if (!x) return;
+            if (x.dataset.source) { cutSource = x.dataset.source; renderCutOptions(); return cutSoon(); }
+            if ('logo' in x.dataset) return $('ds-logo-file').click();
+            if ('dark' in x.dataset) { logoDark = Boolean(x.dataset.dark); renderCutOptions(); return cutSoon(); }
+            const b = e.target.closest('[data-cut]'); if (!b) return; state[mode][b.dataset.cut] = b.dataset.value; renderCutOptions(); cutSoon(); };
         box.oninput = e => {
             const v = Number(e.target.value), s = state[mode];
             if (e.target.id === 'ds-cut-gap' && v >= 0.05 && v <= 50) s.cutGap = v;
             if (e.target.id === 'ds-cut-cap' && (!e.target.value || (v >= 3 && v <= 3000))) s.cutCap = v || 0;
             if (e.target.id === 'ds-cut-margin' && (!e.target.value || (v >= 1 && v <= 1000))) s.cutMargin = v || 0;
+            const hole = HOLE_ID[e.target.id];
+            if (hole && (!e.target.value || (v >= HOLES[hole][0] && v <= HOLES[hole][1]))) s[hole] = v || (hole === 'cutInset' ? 12 : 0);
+            if (e.target.id === 'ds-logo-width' && v >= 5 && v <= 10000) logoWidth = v;
+            if (e.target.id === 'ds-logo-level') logoLevel = v;
+            if (/^ds-cut-bed/.test(e.target.id)) { const n = [Number($('ds-cut-bedw').value) || 0, Number($('ds-cut-bedh').value) || 0].map(x => Math.min(10000, Math.max(0, x))); appData.cutBed = n; localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); }
             cutSoon();
         };
-        box.onchange = e => { const s = state[mode]; e.target.value = { 'ds-cut-gap': s.cutGap, 'ds-cut-cap': s.cutCap || '', 'ds-cut-margin': s.cutMargin || '' }[e.target.id]; }; // geçersiz sayı son doğru değere döner
+        box.onchange = e => { const s = state[mode], own = { 'ds-cut-gap': s.cutGap, 'ds-cut-cap': s.cutCap || '', 'ds-cut-margin': s.cutMargin || '', 'ds-cut-screw': s.cutScrew || '', 'ds-cut-cable': s.cutCable || '', 'ds-cut-inset': s.cutInset, 'ds-logo-width': logoWidth }; if (e.target.id in own) e.target.value = own[e.target.id]; }; // geçersiz sayı son doğru değere döner
         $('ds-cut-save').onclick = saveCut;
         const start = () => { cutSeen = true; cutSoon(); };
         if (!window.IntersectionObserver) return start();
@@ -617,6 +657,7 @@
         if (CUT_SIDE.includes(raw.cutSide)) s.cutSide = raw.cutSide;
         if (Object.keys(CUT_PLATE).includes(raw.cutPlate)) s.cutPlate = raw.cutPlate;
         if (raw.cutMargin >= 1 && raw.cutMargin <= 1000) s.cutMargin = Number(raw.cutMargin);
+        for (const [k, [lo, hi]] of Object.entries(HOLES)) if (raw[k] >= lo && raw[k] <= hi) s[k] = Number(raw[k]);
         if (Array.isArray(raw.pos) && unit(raw.pos[0]) && (unit(raw.pos[1]) || (m === 'kutu' && raw.pos[1] === null))) s.pos = [raw.pos[0], raw.pos[1]];
         if (Array.isArray(raw.quad) && raw.quad.length === 4 && raw.quad.every(p => Array.isArray(p) && unit(p[0]) && unit(p[1]))) s.quad = raw.quad.map(p => [p[0], p[1]]);
         if (m === 'kutu' && isMetal(s) && s.lit === 'Önden Işıklı') s.lit = 'Arkadan Işıklı';
@@ -675,6 +716,11 @@
 
     // Teklif istekleri ve müşteri sayfası için dışarı açılan kısım
     window.Tasarim = {
+        snapshot() { // PDF için ölçülü, işaretsiz görüntü
+            if (!ready || engine().busy()) return null;
+            paint(true); const c = makeCanvas(canvas.width, canvas.height); c.getContext('2d').drawImage(canvas, 0, 0); redraw(); return c;
+        },
+        title: () => projectName.trim(),
         get() {
             cost = calculate();
             const s = state[mode], d = defaultsFor(mode), params = {};
@@ -722,9 +768,9 @@
         canvas.onpointerdown = startDrag; canvas.onpointermove = moveDrag; canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
         renderControls();
         await Promise.allSettled([...Object.entries(FONTS), ['Inter', 700]].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Aşğıİ')));
-        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=11'; j.onload = j.onerror = r; document.head.append(j); });
+        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=12'; j.onload = j.onerror = r; document.head.append(j); });
         if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor.' + (CUSTOMER ? ' Yazı ve ölçüyü seçip yine de teklif alabilirsiniz.' : ' Fiyat hesabını kullanabilirsiniz.') : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
         ready = true; renderSums(); redraw();
-        if (!CUSTOMER) setTimeout(() => [...engine().files, './kesim/kesim.js?v=11', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
+        if (!CUSTOMER) setTimeout(() => [...engine().files, './kesim/kesim.js?v=12', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
     };
 })();

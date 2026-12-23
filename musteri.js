@@ -22,6 +22,11 @@ const ORNEKLER = [
     { id: 'klinik', ad: 'Buzlu cam folyo', mode: 'folyo', params: { text: 'DİŞ KLİNİĞİ', film: 'Buzlu (Kumlama)', cover: 'Orta Şerit', ink: 'Lacivert', ambient: 'Loş', angle: 12 } }
 ];
 
+// Gerçek iş fotoğrafları: resmi isler/ klasörüne koyup buraya ekleyin. Liste boşken bölüm görünmez.
+const ISLER = [
+    // { resim: 'aura-kafe.jpg', ad: 'Aura Kafe, neon' },
+];
+
 function baslat() {
     const $ = id => document.getElementById(id), KEY = 'atlas_musteri';
     let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
@@ -37,6 +42,8 @@ function baslat() {
     const number = Teklif.phone(linkNumber) || Teklif.FIRMA; // panelde başka numara yazılıysa linkte gelir
 
     $('mu-gallery').innerHTML = ORNEKLER.map(o => `<button data-sample="${o.id}" class="snap-start shrink-0 w-44 text-left bg-[#161a23] border border-[#262c3a] rounded-2xl overflow-hidden"><img src="./galeri/${o.id}.jpg" alt="" width="480" height="360" loading="lazy" class="w-full aspect-[4/3] object-cover"><span class="block px-3 py-2.5 text-xs font-bold text-slate-100">${o.ad}</span></button>`).join('');
+    $('mu-works').classList.toggle('hidden', !ISLER.length);
+    $('mu-works-list').innerHTML = ISLER.map(i => `<figure class="snap-start shrink-0 w-64 bg-[#161a23] border border-[#262c3a] rounded-2xl overflow-hidden"><img src="./isler/${esc(i.resim)}" alt="${esc(i.ad)}" loading="lazy" class="w-full aspect-[4/3] object-cover"><figcaption class="px-3 py-2.5 text-xs font-bold text-slate-100">${esc(i.ad)}</figcaption></figure>`).join('');
     $('mu-gallery').onclick = e => {
         const b = e.target.closest('[data-sample]'); if (!b) return;
         const o = ORNEKLER.find(x => x.id === b.dataset.sample);

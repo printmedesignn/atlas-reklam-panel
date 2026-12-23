@@ -1,7 +1,7 @@
 // Lazer kesim çizimi: yazıyı gerçek harf eğrilerinden çıkarır, birleştirir, kontur ekler, DXF yazar. Ölçüler mm.
 // Derlenmiş hali: ../kesim/kesim.js
 import * as hb from 'harfbuzzjs';
-import { union, inflatePaths, FillRule, JoinType, EndType, area } from 'clipper2-ts';
+import { union, intersect, inflatePaths, FillRule, JoinType, EndType, area } from 'clipper2-ts';
 import TEMPLATE from './kesim-sablon.dxf';
 
 const U = 10000;      // tamsayı hassasiyeti: 1 mm = 10000 birim
@@ -95,8 +95,89 @@ function backing(solid, shape, margin) {
     }
 }
 
-// spec: { plate: '' | 'wrap' | 'rect' | 'round', margin (mm), text, font, align, vertical, cap veya width (mm), gap (mm), letters, outline, outerOnly }
+const boxOf = paths => bounds(paths.map(r => r.map(p => [p.x / U, p.y / U])));
+
+// Tablaya sığmayan zemin için ek yerleri: mümkünse harflerin arasından geçer.
+function seams(from, to, max, busy) {
+    const cuts = []; let at = from, crossed = false;
+    while (to - at > max + 1e-6 && cuts.length < 60) {
+        const free = x => !busy.some(([a, b]) => x > a && x < b), tries = [at + max, ...busy.map(b => b[0] - 0.5)].filter(x => x <= at + max && x >= at + max * 0.35 && free(x));
+        const cut = tries.length ? Math.max(...tries) : at + max;
+        if (!tries.length) crossed = true;
+        cuts.push(cut); at = cut;
+    }
+    return { cuts, crossed };
+}
+function cellsFor(plate, letters, bed) {
+    const b = boxOf(plate), L = letters.map(r => boxOf([r])), busy = (lo, hi) => L.map(o => [o[lo] - 1, o[hi] + 1]);
+    const plan = (w, h) => { const x = seams(b.x0, b.x1, w, busy('x0', 'x1')), y = seams(b.y0, b.y1, h, busy('y0', 'y1')); return { x, y, n: (x.cuts.length + 1) * (y.cuts.length + 1), crossed: x.crossed || y.crossed }; };
+    const best = [plan(bed[0], bed[1]), plan(bed[1], bed[0])].sort((p, q) => (p.crossed - q.crossed) || (p.n - q.n))[0], xs = [b.x0 - 1, ...best.x.cuts, b.x1 + 1], ys = [b.y0 - 1, ...best.y.cuts, b.y1 + 1], cells = [];
+    for (let j = 0; j + 1 < ys.length; j++) for (let i = 0; i + 1 < xs.length; i++) cells.push({ rect: toInt([[[xs[i], ys[j]], [xs[i + 1], ys[j]], [xs[i + 1], ys[j + 1]], [xs[i], ys[j + 1]]]]), dx: i * 20, dy: j * 20 });
+    return { cells, crossed: best.crossed };
+}
+
+// Delikler zeminin kenarından `inset` mm içeride, istenen noktaya en yakın ve harften uzak yere konur.
+function drill(plate, solid, targets, d, inset, taken) {
+    const lane = inflatePaths(plate, -inset * U, JoinType.Miter, EndType.Polygon, 4), spots = [], out = [];
+    for (const ring of lane) ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length], n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / U / 4)); for (let k = 0; k < n; k++) spots.push([(p.x + (q.x - p.x) * k / n) / U, (p.y + (q.y - p.y) * k / n) / U]); });
+    const edges = solid.map(r => r.map(p => [p.x / U, p.y / U])), clear = d / 2 + 2;
+    const segment = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1))); return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy); };
+    const inside = p => edges.reduce((c, r) => r.reduce((k, a, i) => { const b = r[(i + 1) % r.length]; return (a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0] ? !k : k; }, c), false);
+    const ok = p => [...taken, ...out].every(o => Math.hypot(o.x - p[0], o.y - p[1]) > (o.d + d) / 2 + 5) && !inside(p) && edges.every(r => r.every((a, i) => segment(p, a, r[(i + 1) % r.length]) > clear));
+    for (const t of targets) {
+        const spot = spots.map(p => [Math.hypot(p[0] - t[0], p[1] - t[1]), p]).sort((a, b) => a[0] - b[0]).find(([, p]) => ok(p));
+        if (!spot) return null;
+        out.push({ x: spot[1][0], y: spot[1][1], d });
+    }
+    return out;
+}
+
+// Logo resmini (gri değerler, 0-255) düzgün kenarlı kapalı çizgilere çevirir. Birim: piksel, y yukarı.
+export function trace({ data, w, h }, level, dark) {
+    const W = w + 2, H = h + 2, v = (x, y) => { const g = x < 1 || y < 1 || x > w || y > h ? (dark ? 255 : 0) : data[(y - 1) * w + x - 1]; return dark ? level - g : g - level; };
+    const next = new Map(), key = (x, y, side) => (y * W + x) * 2 + side, spot = new Map();
+    const cross = (x, y, side) => { const k = key(x, y, side); if (!spot.has(k)) { const a = v(x, y), b = side ? v(x, y + 1) : v(x + 1, y), t = Math.min(0.98, Math.max(0.02, a / (a - b))); spot.set(k, side ? [x, y + t] : [x + t, y]); } return k; };
+    for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) {
+        const a = v(x, y) > 0, b = v(x + 1, y) > 0, c = v(x + 1, y + 1) > 0, d = v(x, y + 1) > 0, code = a | b << 1 | c << 2 | d << 3; if (!code || code === 15) continue;
+        const T = () => cross(x, y, 0), R = () => cross(x + 1, y, 1), B = () => cross(x, y + 1, 0), L = () => cross(x, y, 1), go = (p, q) => next.set(p, q);
+        switch (code) { // dolu taraf hep solda
+            case 1: go(T(), L()); break; case 2: go(R(), T()); break; case 3: go(R(), L()); break; case 4: go(B(), R()); break;
+            case 5: go(T(), L()); go(B(), R()); break; case 6: go(B(), T()); break; case 7: go(B(), L()); break; case 8: go(L(), B()); break;
+            case 9: go(T(), B()); break; case 10: go(R(), T()); go(L(), B()); break; case 11: go(R(), B()); break; case 12: go(L(), R()); break;
+            case 13: go(T(), R()); break; case 14: go(L(), T()); break;
+        }
+    }
+    const rings = [];
+    for (const start of [...next.keys()]) {
+        if (!next.has(start)) continue;
+        const ring = []; let k = start;
+        while (next.has(k)) { ring.push(spot.get(k)); const n = next.get(k); next.delete(k); k = n; }
+        const size = Math.abs(ring.reduce((t, p, i) => { const q = ring[(i + 1) % ring.length]; return t + p[0] * q[1] - q[0] * p[1]; }, 0) / 2);
+        if (size > Math.max(12, w * h * 0.00002)) rings.push(ring); // toz ve lekeler atılır
+    }
+    return rings.map(r => smooth(r).map(([x, y]) => [x, -y]));
+}
+// Köşeler korunur, aradaki piksel dalgası yumuşatılır.
+function smooth(r) {
+    const n = r.length; if (n < 12) return r;
+    const corner = r.map((p, i) => { const a = r[(i + n - 4) % n], b = r[(i + 4) % n], ux = p[0] - a[0], uy = p[1] - a[1], vx = b[0] - p[0], vy = b[1] - p[1]; return (ux * vx + uy * vy) / (Math.hypot(ux, uy) * Math.hypot(vx, vy) || 1) < 0.75; });
+    let q = r;
+    for (let k = 0; k < 6; k++) q = q.map((p, i) => { if (corner[i]) return p; const a = q[(i + n - 1) % n], b = q[(i + 1) % n]; return [(a[0] + 2 * p[0] + b[0]) / 4, (a[1] + 2 * p[1] + b[1]) / 4]; });
+    return q;
+}
+
+// spec.logo: { rings, width } verilirse yazı yerine logo çizilir. spec: { plate: '' | 'wrap' | 'rect' | 'round', margin (mm), text, font, align, vertical, cap veya width (mm), gap (mm), letters, outline, outerOnly }
 export async function draw(spec) {
+    const made = spec.logo ? logoShape(spec.logo) : await textShape(spec);
+    if (made.error) return made;
+    return finish(spec, made.solid, made.cap);
+}
+function logoShape({ rings, width }) {
+    if (!rings.length) return { error: 'Logoda kesilecek şekil bulunamadı. Ayarı değiştirin.' };
+    const k = width / bounds(rings).w, solid = union(toInt(rings.map(r => r.map(([x, y]) => [x * k, y * k]))), FillRule.EvenOdd);
+    return solid.length ? { solid, cap: 0 } : { error: 'Logoda kesilecek şekil bulunamadı.' };
+}
+async function textShape(spec) {
     let rows = spec.text.split('\n').map(r => r.trim()).filter(Boolean);
     if (spec.vertical) rows = [...rows.join('')].filter(ch => ch !== ' ');
     if (!rows.length) return { error: 'Önce yazı yazın.' };
@@ -116,16 +197,43 @@ export async function draw(spec) {
     const scale = spec.cap ? spec.cap / capUnits : spec.width / bounds(place(1, 1)).w;
     if (!Number.isFinite(scale) || scale <= 0) return { error: 'Bu yazıdan çizim çıkmadı.' };
 
-    const solid = union(toInt(place(scale, TOL)), FillRule.NonZero);
-    const outline = spec.outline ? union(inflatePaths(solid, spec.gap * U, JoinType.Round, EndType.Polygon, 2, TOL * U), FillRule.NonZero) : [];
-    const letters = spec.letters ? cutOrder(toMm(solid)) : [];
-    let contour = cutOrder(toMm(outline));
-    if (spec.outerOnly) contour = contour.filter(r => !r.hole);
-    const plate = spec.plate ? cutOrder(toMm(backing(solid, spec.plate, spec.margin))) : [];
-    const parts = [...letters, ...contour], all = [...parts, ...plate], b = bounds(all.map(r => r.pts)); // sol alt köşe 0,0 olur
-    for (const r of all) r.pts = r.pts.map(([x, y]) => [x - b.x0, y - b.y0]);
-    const big = parts.filter(r => !r.hole).map(r => bounds([r.pts])).reduce((m, o) => (o.w * o.h > m.w * m.h ? o : m), { w: 0, h: 0 });
-    return { letters, contour, plate, w: b.w, h: b.h, cap: capUnits * scale, length: lengthOf(all), big, count: all.length };
+    return { solid: union(toInt(place(scale, TOL)), FillRule.NonZero), cap: capUnits * scale };
+}
+function finish(spec, solid, cap) {
+    let outline = spec.outline ? union(inflatePaths(solid, spec.gap * U, JoinType.Round, EndType.Polygon, 2, TOL * U), FillRule.NonZero) : [];
+    if (spec.outerOnly) outline = union(outline.filter(p => area(p) > 0), FillRule.NonZero);
+    const plate = spec.plate ? backing(solid, spec.plate, spec.margin) : [], whole = boxOf(plate.length ? plate : [...solid, ...outline]);
+    let cells = [null], crossed = false;
+    if (spec.bed && plate.length) ({ cells, crossed } = cellsFor(plate, (outline.length ? outline : solid).filter(p => area(p) > 0), spec.bed));
+    const letters = [], contour = [], plates = [], holes = []; let pieces = 0;
+    for (const cell of cells) {
+        const cut = region => (cell ? intersect(region, cell.rect, FillRule.NonZero) : region), base = cut(plate); if (cell && !base.length) continue;
+        pieces++;
+        const own = [];
+        if (base.length && spec.screw) {
+            const b = boxOf(base), got = drill(base, solid, [[b.x0, b.y1], [b.x1, b.y1], [b.x0, b.y0], [b.x1, b.y0]], spec.screw, spec.inset, own);
+            if (!got) return { error: 'Vida deliklerine yer yok. Dış kesim payını artırın veya deliği küçültün.' };
+            own.push(...got);
+        }
+        if (base.length && spec.cable && !contour.cable) {
+            const mid = (whole.x0 + whole.x1) / 2, b = boxOf(base);
+            if (b.y0 < whole.y0 + 1 && mid >= b.x0 - 1 && mid <= b.x1 + 1) {
+                const got = drill(base, solid, [[mid, whole.y0]], spec.cable, Math.max(spec.inset, spec.cable / 2 + 3), own);
+                if (!got) return { error: 'Kablo deliğine yer yok. Dış kesim payını artırın veya deliği küçültün.' };
+                own.push(...got); contour.cable = true;
+            }
+        }
+        const push = (list, region) => toMm(region).forEach(x => { if (cell) x.pts = x.pts.map(([px, py]) => [px + cell.dx, py + cell.dy]); list.push(x); });
+        if (spec.letters) push(letters, cut(solid));
+        push(contour, cut(outline)); push(plates, base);
+        own.forEach(o => holes.push({ x: o.x + (cell ? cell.dx : 0), y: o.y + (cell ? cell.dy : 0), d: o.d }));
+    }
+    [letters, contour, plates].forEach(cutOrder);
+    const parts = [...letters, ...contour], all = [...parts, ...plates], b = bounds(all.map(x => x.pts)); // sol alt köşe 0,0 olur
+    for (const x of all) x.pts = x.pts.map(([px, py]) => [px - b.x0, py - b.y0]);
+    holes.forEach(o => { o.x -= b.x0; o.y -= b.y0; });
+    const largest = list => list.filter(x => !x.hole).map(x => bounds([x.pts])).reduce((m, o) => (o.w * o.h > m.w * m.h ? o : m), { w: 0, h: 0 });
+    return { letters, contour, plate: plates, holes, pieces, crossed, sheet: largest(plates), size: { w: whole.w, h: whole.h }, w: b.w, h: b.h, cap, length: lengthOf(all) + holes.reduce((t, o) => t + Math.PI * o.d, 0), big: largest(parts), count: all.length };
 }
 
 const num = v => String(+v.toFixed(4));
@@ -133,9 +241,10 @@ function modelHandle(t) { // model alanının blok kaydı
     const rec = t.split(/\n\s*0\nBLOCK_RECORD\n/).find(s => /\n\s*2\n\*Model_Space\n/i.test(s));
     return rec.match(/(?:^|\n)\s*5\n([0-9A-F]+)\n/)[1];
 }
-export function dxf({ letters, contour, plate, w, h }) {
+export function dxf({ letters, contour, plate, holes, w, h }) {
     let t = TEMPLATE.replace(/\r/g, ''), next = parseInt(t.match(/\$HANDSEED\n\s*5\n([0-9A-F]+)/)[1], 16), body = '';
     const owner = modelHandle(t);
+    for (const o of holes) body += `  0\nCIRCLE\n  5\n${(next++).toString(16).toUpperCase()}\n330\n${owner}\n100\nAcDbEntity\n  8\nDELIK\n100\nAcDbCircle\n 10\n${num(o.x)}\n 20\n${num(o.y)}\n 30\n0\n 40\n${num(o.d / 2)}\n`;
     for (const [layer, list] of [['YAZI', letters], ['KONTUR', contour], ['DIS_KESIM', plate]]) for (const { pts } of list) {
         body += `  0\nLWPOLYLINE\n  5\n${(next++).toString(16).toUpperCase()}\n330\n${owner}\n100\nAcDbEntity\n  8\n${layer}\n100\nAcDbPolyline\n 90\n${pts.length}\n 70\n1\n`;
         for (const [x, y] of pts) body += ` 10\n${num(x)}\n 20\n${num(y)}\n`;

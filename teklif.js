@@ -68,20 +68,34 @@
         }
     };
     $('ds-quote-close').onclick = () => { active = 0; bar(); };
-    $('ds-quote-send').onclick = () => {
-        const q = find(active), now = Tasarim.get(); if (!q) return;
-        $('quote-info').textContent = `${q.name} • ${MODE[now.mode]} • ${now.size}`;
-        $('quote-price').value = now.price; $('quote-vat').value = now.vat ? 'KDV dahil' : 'KDV hariç'; $('quote-note').value = '';
+    function openQuote() { // gelen istek için veya doğrudan tasarımdan
+        const q = find(active), now = Tasarim.get();
+        $('quote-info').textContent = `${MODE[now.mode]} • ${now.text ? `"${now.text}" • ` : ''}${now.size}`;
+        $('quote-name').value = q ? q.name : Tasarim.title(); $('quote-price').value = now.price; $('quote-vat').value = now.vat ? 'KDV dahil' : 'KDV hariç'; $('quote-note').value = '';
         openModal('modal-quote');
-    };
+    }
+    $('ds-quote-send').onclick = $('ds-pdf').onclick = openQuote;
+    function given() { // formdaki teklif; gelen istek varsa ona da işlenir
+        const q = find(active), now = Tasarim.get(), price = Math.round(Number($('quote-price').value));
+        const out = { q, now, price, name: $('quote-name').value.trim(), note: $('quote-note').value.trim(), vat: $('quote-vat').value };
+        if (q) { Object.assign(q, { price, status: 'Teklif Verildi', mode: now.mode, params: now.params, size: now.size, text: now.text }); persistData(); }
+        return out;
+    }
     $('quote-form').onsubmit = e => {
         e.preventDefault();
-        const q = find(active), price = Math.round(Number($('quote-price').value)), now = Tasarim.get(), note = $('quote-note').value.trim();
-        if (!q || !(price > 0)) return;
-        const link = `${customerLink()}#t=${Teklif.pack({ id: q.id, mode: now.mode, params: now.params, name: q.name, size: now.size, text: now.text })}`;
-        const text = [`Merhaba ${q.name}, ATLAS REKLAM'dan yazıyoruz.`, '', `${MODE[now.mode]} tabela${now.text ? ` "${now.text}"` : ''}, ${now.size}`, `*Teklifimiz: ${formatTL(price)}* (${$('quote-vat').value})`, note, '', `Tasarımınız: ${link}`].filter((l, i, a) => l || a[i - 1]).join('\n');
-        Object.assign(q, { price, status: 'Teklif Verildi', mode: now.mode, params: now.params, size: now.size, text: now.text });
-        active = 0; closeAllModals(); persistData(); Teklif.go(Teklif.whatsapp(q.phone, text));
+        const { q, now, price, name, note, vat } = given();
+        const link = `${customerLink()}#t=${Teklif.pack({ id: q ? q.id : Date.now(), mode: now.mode, params: now.params, name, size: now.size, text: now.text })}`;
+        const text = [`Merhaba ${name}, ATLAS REKLAM'dan yazıyoruz.`, '', `${MODE[now.mode]} tabela${now.text ? ` "${now.text}"` : ''}, ${now.size}`, `*Teklifimiz: ${formatTL(price)}* (${vat})`, note, '', `Tasarımınız: ${link}`].filter((l, i, a) => l || a[i - 1]).join('\n');
+        active = 0; bar(); closeAllModals(); Teklif.go(Teklif.whatsapp(q ? q.phone : '', text));
+    };
+    $('quote-pdf').onclick = async () => {
+        if (!$('quote-form').reportValidity()) return;
+        const image = Tasarim.snapshot(); if (!image) { showToast('Önizleme hazırlanıyor, birazdan tekrar deneyin'); return; }
+        const { q, now, price, name, note, vat } = given(), day = n => new Date(Date.now() + n * 86400000).toLocaleDateString('tr-TR'), firm = '0' + (appData.whatsapp || Teklif.FIRMA).slice(2);
+        const blob = await teklifPdf({ no: `${localDate().replace(/-/g, '')}-${String(q ? q.id : Date.now()).slice(-4)}`, date: day(0), until: day(15), name, phone: q && q.phone ? '+' + q.phone : '', city: q ? q.city : '', image, label: MODE[now.mode], text: now.text, size: now.size, detail: now.detail, price, vat: vat === 'KDV dahil', note, firm: firm.replace(/(\d{4})(\d{3})(\d{2})(\d{2})/, '$1 $2 $3 $4') });
+        const file = new File([blob], `atlas-teklif-${localDate()}.pdf`, { type: 'application/pdf' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+        const a = document.createElement('a'), url = URL.createObjectURL(blob); a.href = url; a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 20000); showToast('PDF indirildi');
     };
     $('quote-setup-form').onsubmit = e => {
         e.preventDefault();

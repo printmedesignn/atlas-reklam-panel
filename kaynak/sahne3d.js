@@ -4,6 +4,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js';
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -16,13 +17,13 @@ const WALLS = {
     'Beyaz Duvar': ['painted_plaster_wall', 2, '#eef8f4', 1.5], 'Taş': ['white_sandstone_bricks_03', 1.7, '#ffffff'], 'Fayans': ['rectangular_facade_tiles', 2.4, '#c9cbd1'], 'Kaldırım': ['concrete_pavement', 1.8, '#ffffff']
 };
 const SHOPS = {
-    'Cam Cepheli Mağaza': { wall: 'Beyaz Duvar', inside: 'ic_magaza', frame: '#17181a', band: '#24272c' },
+    'Cam Cepheli Mağaza': { wall: 'Beyaz Duvar', inside: 'ic_butik', frame: '#17181a', band: '#24272c' },
     'Tenteli Kafe': { wall: 'Kırmızı Tuğla', inside: 'ic_kafe', frame: '#1d2a22', awning: true },
-    'Taş Cephe': { wall: 'Taş', inside: 'ic_butik', frame: '#2a1d14' },
-    'Modern Siyah Cephe': { wall: 'Fayans', inside: 'ic_magaza', frame: '#0d0e10', band: '#101114' }
+    'Taş Cephe': { wall: 'Taş', inside: 'ic_magaza', frame: '#2a1d14' },
+    'Modern Siyah Cephe': { wall: 'Fayans', inside: 'ic_kafe', frame: '#0d0e10', band: '#101114' }
 };
 
-let renderer, composer, bloom, output, scene, camera, pmrem, world, failed = false;
+let renderer, composer, bloom, output, grade, scene, camera, pmrem, world, failed = false;
 const textures = new Map(), envs = new Map();
 let waiting = 0, onReady = () => {};
 const lin = hex => new THREE.Color(hex);
@@ -33,9 +34,9 @@ function init(readyCallback) {
     try { renderer = new THREE.WebGLRenderer({ antialias: false, powerPreference: 'high-performance' }); }
     catch (e) { failed = true; return false; }
     renderer.toneMapping = THREE.NeutralToneMapping;
-    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; renderer.shadowMap.autoUpdate = false;
     renderer.domElement.addEventListener('webglcontextlost', e => e.preventDefault());
-    renderer.domElement.addEventListener('webglcontextrestored', () => onReady());
+    renderer.domElement.addEventListener('webglcontextrestored', () => { shadowKey = ''; onReady(); });
     scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(32, 4 / 3, 0.05, 80);
     pmrem = new THREE.PMREMGenerator(renderer);
     const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 });
@@ -43,6 +44,12 @@ function init(readyCallback) {
     composer.addPass(new RenderPass(scene, camera));
     bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.5, 0.6, 1); composer.addPass(bloom);
     output = new OutputPass(); composer.addPass(output);
+    // Fotoğraf makinesi izi: köşe kararması, hafif kontrast ve çok ince kumlanma
+    grade = new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+        fragmentShader: `varying vec2 u; uniform sampler2D tDiffuse;
+            void main(){ vec3 c = texture2D(tDiffuse, u).rgb; vec2 p = u - .5; float n = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453) - .5;
+            c = mix(c, c * c * (3. - 2. * c), .22); c *= 1. - .5 * dot(p, p); c += n * .022; gl_FragColor = vec4(c, 1.); }` });
+    composer.addPass(grade);
     world = new THREE.Group(); scene.add(world);
     return true;
 }
@@ -69,9 +76,10 @@ function environment(name) {
 
 // ---------- Tabelanın yüzeylere düşürdüğü ışık ----------
 const glow = { tex: { value: null }, origin: { value: new THREE.Vector2() }, size: { value: new THREE.Vector2(1, 1) }, power: { value: 0 } };
-function lit(material) {
+const contact = { tex: { value: null }, power: { value: 0 } }; // harflerin yüzeyde bıraktığı temas gölgesi
+function lit(material, floor = 0.05) { // floor: koyu ama parlak yüzeylerin geri yansıttığı pay
     material.onBeforeCompile = s => {
-        Object.assign(s.uniforms, { glowTex: glow.tex, glowOrigin: glow.origin, glowSize: glow.size, glowPower: glow.power });
+        Object.assign(s.uniforms, { glowTex: glow.tex, glowOrigin: glow.origin, glowSize: glow.size, glowPower: glow.power, contactTex: contact.tex, contactPower: contact.power });
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vGlow;')
             .replace('#include <project_vertex>', `#include <project_vertex>
                 vec4 gp = vec4(transformed, 1.0);
@@ -80,22 +88,24 @@ function lit(material) {
                 #endif
                 vGlow = (modelMatrix * gp).xyz;`);
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>
-            varying vec3 vGlow; uniform sampler2D glowTex; uniform vec2 glowOrigin, glowSize; uniform float glowPower;
+            varying vec3 vGlow; uniform sampler2D glowTex; uniform vec2 glowOrigin, glowSize; uniform float glowPower, contactPower; uniform sampler2D contactTex;
             vec3 glowAt(vec2 p) { vec2 u = (p - glowOrigin) / glowSize + .5; vec2 e = smoothstep(vec2(0.), vec2(.04), u) * smoothstep(vec2(0.), vec2(.04), 1. - u); return texture2D(glowTex, u).rgb * e.x * e.y; }`)
+            .replace('#include <color_fragment>', `#include <color_fragment>
+            if (contactPower > 0. && vGlow.z < .3) { vec2 cu = (vGlow.xy + vec2(-.008, .014) - glowOrigin) / glowSize + .5; if (all(greaterThan(cu, vec2(0.))) && all(lessThan(cu, vec2(1.)))) diffuseColor.rgb *= 1. - contactPower * texture2D(contactTex, cu).r; }`)
             .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
             if (glowPower > 0.) {
                 vec3 g = glowAt(vGlow.xy); float d = .025, m = max(max(g.r, g.g), g.b) + 1e-4;
                 vec3 a = glowAt(vGlow.xy + vec2(d, 0.)) - glowAt(vGlow.xy - vec2(d, 0.)), b = glowAt(vGlow.xy + vec2(0., d)) - glowAt(vGlow.xy - vec2(0., d));
                 vec2 slope = vec2(a.r + a.g + a.b, b.r + b.g + b.b) / m;
                 vec3 L = normalize(vec3(slope * 2.2, .75)), N = inverseTransformDirection(normal, viewMatrix);
-                totalEmissiveRadiance += (diffuseColor.rgb * .92 + .05) * g * glowPower * clamp(max(dot(N, L), 0.) / L.z, 0., 2.2);
+                totalEmissiveRadiance += (diffuseColor.rgb * .92 + ${floor.toFixed(3)}) * g * glowPower * clamp(max(dot(N, L), 0.) / L.z, 0., 2.2);
             }`);
     };
-    material.customProgramCacheKey = () => 'glow';
+    material.customProgramCacheKey = () => 'glow' + floor;
     return material;
 }
-// emission: canvas (beyaz = ışık veren), kernels: [yarıçap m, ağırlık]
-function setGlow(mask, wMeters, hMeters, color, kernels, power) {
+// Maskenin bulanık halleri toplanır: [yarıçap m, ağırlık]
+function blurSum(mask, wMeters, kernels) {
     const W = mask.width, H = mask.height, src = mask.getContext('2d').getImageData(0, 0, W, H).data, sum = new Float32Array(W * H), base = new Float32Array(W * H);
     for (let i = 0; i < W * H; i++) base[i] = src[i * 4 + 3] / 255;
     for (const [r, k] of kernels) {
@@ -111,14 +121,31 @@ function setGlow(mask, wMeters, hMeters, color, kernels, power) {
         }
         for (let i = 0; i < a.length; i++) sum[i] += a[i] * k;
     }
-    const c = lin(color), data = new Uint16Array(W * H * 4), h = THREE.DataUtils.toHalfFloat;
-    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-        const v = sum[(H - 1 - y) * W + x], i = (y * W + x) * 4;
-        data[i] = h(v * c.r); data[i + 1] = h(v * c.g); data[i + 2] = h(v * c.b); data[i + 3] = h(1);
-    }
-    if (glow.tex.value) glow.tex.value.dispose();
-    const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.HalfFloatType);
-    t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true;
+    return sum;
+}
+function floatTexture(W, H, pixel) { // pixel(kaynak sırası) -> [r, g, b]; satırlar aşağıdan yukarı
+    const data = new Uint16Array(W * H * 4), h = THREE.DataUtils.toHalfFloat;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const c = pixel((H - 1 - y) * W + x), i = (y * W + x) * 4; for (let n = 0; n < 3; n++) data[i + n] = h(c[n]); data[i + 3] = h(1); }
+    const t = new THREE.DataTexture(data, W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
+}
+function setContact(mask, wMeters, power) {
+    const s = blurSum(mask, wMeters, [[0.02, 0.5], [0.07, 0.5]]); if (contact.tex.value) contact.tex.value.dispose();
+    contact.tex.value = floatTexture(mask.width, mask.height, i => [s[i], 0, 0]); contact.power.value = power;
+}
+// Önden ışıklı harfin yüzü: ortası sıcak, kenarı daha sönük, LED sıraları belli belirsiz
+function faceLight(mask, metersPerPx, color, height) {
+    const k = Math.min(1, 1100 / mask.width, 700 / mask.height), c = document.createElement('canvas'); c.width = Math.ceil(mask.width * k); c.height = Math.ceil(mask.height * k); c.getContext('2d', { willReadFrequently: true }).drawImage(mask, 0, 0, c.width, c.height);
+    const W = mask.width * metersPerPx, s = blurSum(c, W, [[Math.min(0.05, height * 0.05), 1]]), base = lin(color).toArray(), hot = base.map(v => v + (1 - v) * 0.09), m = k / metersPerPx;
+    const t = floatTexture(c.width, c.height, i => {
+        const x = i % c.width / m, y = (i / c.width | 0) / m, e = THREE.MathUtils.smoothstep(s[i], 0.42, 1), led = 1 + 0.05 * Math.sin(x * 78) * Math.sin(y * 78), v = (0.5 + 0.62 * e) * led;
+        return [0, 1, 2].map(n => (base[n] + (hot[n] - base[n]) * e * e) * v);
+    });
+    t.repeat.set(1 / W, 1 / (mask.height * metersPerPx)); t.offset.set(0.5, 0.5); return t;
+}
+// emission: canvas (beyaz = ışık veren), kernels: [yarıçap m, ağırlık]
+function setGlow(mask, wMeters, hMeters, color, kernels, power) {
+    const sum = blurSum(mask, wMeters, kernels), c = lin(color); if (glow.tex.value) glow.tex.value.dispose();
+    const t = floatTexture(mask.width, mask.height, i => [sum[i] * c.r, sum[i] * c.g, sum[i] * c.b]);
     glow.tex.value = t; glow.size.value.set(wMeters, hMeters); glow.power.value = power;
 }
 
@@ -146,6 +173,35 @@ function waves() {
     }
     waveMap = new THREE.DataTexture(data, n, n); waveMap.wrapS = waveMap.wrapT = THREE.RepeatWrapping; waveMap.magFilter = waveMap.minFilter = THREE.LinearFilter; waveMap.repeat.set(1.6, 1.6); waveMap.needsUpdate = true;
     return waveMap;
+}
+// Kromun gördüğü sokak: gökyüzü, karşı binalar, yol. Ufuk çizgisi keskin olduğu için harf gerçekten metal gibi durur.
+const streets = new Map();
+function streetEnv(night) {
+    if (streets.has(night)) return streets.get(night);
+    const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d', { willReadFrequently: true });
+    let seed = 41; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647, grad = (y0, y1, stops) => { const l = g.createLinearGradient(0, y0, 0, y1); stops.forEach(([o, q]) => l.addColorStop(o, q)); g.fillStyle = l; g.fillRect(0, y0, W, y1 - y0); };
+    grad(0, H * 0.5, night ? [[0, '#23262d'], [0.6, '#3b3f49'], [0.9, '#6a6260'], [1, '#97826c']] : [[0, '#7d99b8'], [0.5, '#a9bccd'], [1, '#f2f5f8']]);
+    if (!night) for (let i = 0; i < 46; i++) { const x = r() * W, y = H * (0.12 + r() * 0.24), w = 30 + r() * 110, q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, 'rgba(255,255,255,.75)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.save(); g.translate(x, y); g.scale(w, 8 + r() * 16); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); }
+    grad(H * 0.5, H, night ? [[0, '#574736'], [0.12, '#1d1c1f'], [0.45, '#3a332d'], [1, '#15151a']] : [[0, '#3b3b3d'], [0.1, '#55565a'], [0.3, '#8d8c89'], [0.55, '#c3beb5'], [1, '#77736d']]);
+    for (let x = 0; x < W;) {
+        const w = 26 + r() * 46, h = H * (0.05 + r() * 0.11), top = H * 0.505 - h, v = 26 + r() * 46;
+        g.fillStyle = night ? `rgb(${v * 0.4},${v * 0.38},${v * 0.45})` : `rgb(${v * 1.5},${v * 1.3},${v * 1.15})`; g.fillRect(x, top, w - (r() < 0.25 ? 9 : 0), h);
+        for (let y = top + 5; y < H * 0.48; y += 9) for (let u = x + 4; u < x + w - 8; u += 9) if (r() < (night ? 0.42 : 0.75)) { g.fillStyle = night ? (r() < 0.75 ? '#ffd596' : '#cfe2ff') : '#c4dcef'; g.fillRect(u, y, 4, 5); }
+        if (night) { g.fillStyle = r() < 0.6 ? '#fff0cf' : ['#ff9d72', '#9fd0ff', '#ffffff'][r() * 3 | 0]; g.fillRect(x + 3, H * 0.484, w - 12, 7); }
+        x += w;
+    }
+    const d = g.getImageData(0, 0, W, H).data, gain = night ? 3.2 : 1.9, t = floatTexture(W, H, i => [0, 1, 2].map(n => { const v = Math.pow(d[i * 4 + n] / 255, 2.2); return v * (v > 0.6 ? gain * 1.6 : gain); }));
+    t.mapping = THREE.EquirectangularReflectionMapping; const e = pmrem.fromEquirectangular(t).texture; t.dispose(); streets.set(night, e); return e;
+}
+// Camda karşı sokağın yansıması: fotoğraf birkaç metre öndeymiş gibi, bakış açısıyla birlikte kayar.
+function streetReflection(w, h, night, strength) {
+    const tex = photoTexture(night ? 'sokak_gece' : 'sokak_gunduz', true);
+    return new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { tex: { value: tex }, power: { value: strength } },
+        vertexShader: 'varying vec3 p; void main(){ vec4 q = modelMatrix * vec4(position,1.); p = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
+        fragmentShader: `varying vec3 p; uniform sampler2D tex; uniform float power;
+            void main(){ vec3 V = normalize(p - cameraPosition), N = normalize(vec3(sin(p.x * 2.1 + p.y * .7) * .006, sin(p.y * 2.6 + p.x) * .006, 1.)), R = reflect(V, N);
+            vec3 q = p + R * (7. / max(R.z, .15)); vec2 u = vec2(.5 - q.x / 17., .3 + (q.y - .4) / 9.5); u.x = abs(fract(u.x * .5) * 2. - 1.); u.y = clamp(u.y, .02, .98);
+            float f = .55 + 3. * pow(1. - max(dot(-V, N), 0.), 3.); gl_FragColor = vec4(texture2D(tex, u, 1.2).rgb * power * f, 1.); }` }));
 }
 function neonMaterial(color, on) {
     if (!on) return new THREE.MeshPhysicalMaterial({ color: lin(color).lerp(new THREE.Color(1, 1, 1), 0.62), roughness: 0.38, clearcoat: 0.3 });
@@ -297,7 +353,7 @@ function softShade(w, h, x, y, z, a, rot = 0) {
     const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: softMap, transparent: true, opacity: a, depthWrite: false, toneMapped: false }));
     m.position.set(x, y, z); m.rotation.z = rot; return m;
 }
-function disposeTree(o) { o.traverse(c => { if (c.geometry) c.geometry.dispose(); }); o.removeFromParent(); }
+function disposeTree(o) { o.traverse(c => { if (c.geometry) c.geometry.dispose(); for (const m of [c.material].flat()) if (m) for (const k of ['emissiveMap', 'alphaMap']) if (m[k]) m[k].dispose(); }); o.removeFromParent(); }
 
 // ---------- Mekânlar ----------
 function wallPlane(name, w, h) {
@@ -318,8 +374,35 @@ function plantWall(w, h) {
     }
     mesh.castShadow = mesh.receiveShadow = true; G.add(mesh); return T;
 }
+// Budanmış şimşir saksısı
+function planter(x, z) {
+    const G = new THREE.Group(), n = 1100, s = new THREE.Shape(); s.moveTo(0, 0); s.quadraticCurveTo(0.014, 0.02, 0, 0.042); s.quadraticCurveTo(-0.014, 0.02, 0, 0);
+    G.add(box(0.36, 0.42, 0.36, paint('#33363a', 0.75), 0, 0.21, 0, 0.012));
+    const core = new THREE.Mesh(new THREE.SphereGeometry(0.235, 20, 14), paint('#0f1d0c', 1)); core.position.y = 0.62; core.castShadow = true; G.add(core);
+    const mesh = new THREE.InstancedMesh(new THREE.ShapeGeometry(s, 3), lit(new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.55, side: THREE.DoubleSide })), n), o = new THREE.Object3D(), c = new THREE.Color(), v = new THREE.Vector3();
+    let seed = 9 + Math.round(Math.abs(x) * 100); const r = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let i = 0; i < n; i++) { v.set(r() - 0.5, r() - 0.5, r() * 0.9 - 0.25).normalize(); o.position.copy(v).multiplyScalar(0.225 + r() * 0.035); o.position.y += 0.62; o.lookAt(v.x * 3 + (r() - 0.5) * 3, 0.62 + v.y * 3 + r() * 2, v.z * 3 + (r() - 0.5)); o.rotateZ(r() * 6.3); o.scale.setScalar(0.5 + r() * 0.4); o.updateMatrix(); mesh.setMatrixAt(i, o.matrix); c.setHSL(0.24 + r() * 0.05, 0.42, 0.04 + r() * 0.06); mesh.setColorAt(i, c); }
+    mesh.castShadow = mesh.receiveShadow = true; G.add(mesh);
+    G.position.set(x, 0, z); return G;
+}
+// Karedeki görünmeyen ağaç: yalnız güneşli havada cepheye düşen yaprak gölgesi
+function treeShade(view, viewH, spread = 0.55) {
+    const s = new THREE.Shape(); s.moveTo(0, -0.06); s.quadraticCurveTo(0.045, 0, 0, 0.07); s.quadraticCurveTo(-0.045, 0, 0, -0.06);
+    const n = 700, m = new THREE.InstancedMesh(new THREE.ShapeGeometry(s, 3), new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false, side: THREE.DoubleSide }), n), o = new THREE.Object3D();
+    let seed = 5; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647, k = view * 0.3, twigs = Array.from({ length: 26 }, () => [-(0.5 - r() * r() * spread) * view, viewH * (0.2 + r() * 0.85), 0.1 + r() * 0.22]);
+    for (let i = 0; i < n; i++) { const [x, y, q] = twigs[i % twigs.length], a = r() * 6.3, d = Math.sqrt(r()) * q; o.position.set(x + Math.cos(a) * d - 0.45 * k, y + Math.sin(a) * d * 0.6 + 0.75 * k, 0.8 * k + r() * 0.4); o.rotation.set(r() * 2, r() * 2, r() * 6.3); o.scale.setScalar(0.7 + r() * 0.8); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }
+    m.castShadow = true; m.frustumCulled = false; return m;
+}
+// Gece vitrinden kaldırıma taşan ışık
+function spill(w, x = 0) {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 64; const g = c.getContext('2d'), a = g.createLinearGradient(0, 0, 0, 64); a.addColorStop(0, '#fff'); a.addColorStop(0.4, '#777'); a.addColorStop(1, '#000'); g.fillStyle = a; g.fillRect(0, 0, 128, 64);
+    const b = g.createLinearGradient(0, 0, 128, 0); b.addColorStop(0, '#000'); b.addColorStop(0.14, '#fff'); b.addColorStop(0.86, '#fff'); b.addColorStop(1, '#000'); g.globalCompositeOperation = 'multiply'; g.fillStyle = b; g.fillRect(0, 0, 128, 64);
+    const geo = new THREE.PlaneGeometry(w, 2.6), p = geo.attributes.position, uv1 = geo.attributes.uv.clone(), uv = geo.attributes.uv; geo.setAttribute('uv1', uv1); for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) + x, p.getY(i));
+    const mask = new THREE.CanvasTexture(c); mask.channel = 1;
+    const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: surface('Kaldırım').map, alphaMap: mask, color: new THREE.Color('#ffdcb4').multiplyScalar(0.5), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.008, 1.3); return m;
+}
 function pictureBehind(name, w, h, x, y, z, bright) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: photoTexture(name, true), color: new THREE.Color(bright, bright, bright) })); m.position.set(x, y, z); return m;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: photoTexture(name, true), color: new THREE.Color(bright, bright, bright) })); m.userData.picture = true; m.position.set(x, y, z); return m;
 }
 function wallWithHoles(name, x0, x1, y0, y1, holes, depth) {
     const s = new THREE.Shape([[x0, y0], [x1, y0], [x1, y1], [x0, y1]].map(p => new THREE.Vector2(...p)));
@@ -332,7 +415,7 @@ function pavement(w, dark) {
     const s = softShade(w, 0.7, 0, 0.004, 0.35, dark ? 0.5 : 0.42); s.rotation.x = -Math.PI / 2; g.add(s); return g;
 }
 function shopFront(kind, view, viewH, night) {
-    const G = new THREE.Group(), look = SHOPS[kind], half = view * 0.43, n = Math.max(2, Math.round(half * 2 / 1.95)), cell = half * 2 / n, door = n >> 1, top = 2.55, holes = [], frame = paint(look.frame, 0.38, 0.55), t = 0.055;
+    const G = new THREE.Group(), look = SHOPS[kind], half = view * 0.43, n = Math.max(2, Math.round(half * 2 / 1.7)), cell = half * 2 / n, door = n >> 1, top = 2.55, holes = [], frame = paint(look.frame, 0.38, 0.55), t = 0.055;
     for (let i = 0; i < n; i++) {
         const isDoor = i === door, x = -half + i * cell + 0.09, w = cell - 0.18, y = isDoor ? 0.03 : 0.42; holes.push([x, y, w, top - y]);
         const add = (bw, bh, bx, by, d = 0.09) => G.add(box(bw, bh, d, frame, bx, by, -0.17)), h = top - y;
@@ -343,14 +426,15 @@ function shopFront(kind, view, viewH, night) {
             for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.75, 16), steel); b.position.set(x + w / 2 + s * 0.12, 1.12, -0.07); b.castShadow = true; G.add(b); }
         } else { const sill = box(w + 0.1, 0.05, 0.16, paint('#8d8a85', 0.7), x + w / 2, y - 0.02, 0.02); G.add(sill); }
         const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass(night ? 0.8 : 1.15)); pane.position.set(x + w / 2, y + h / 2, -0.17); pane.renderOrder = 3; G.add(pane);
+        const mirror = streetReflection(w, h, night, night ? 0.05 : 0.3); mirror.position.copy(pane.position); mirror.position.z += 0.002; mirror.renderOrder = 4; G.add(mirror); if (night) G.add(spill(w * 1.25, x + w / 2));
         G.add(softShade(w, 0.5, x + w / 2, top - 0.25, -0.2, 0.6));
     }
     G.add(wallWithHoles(look.wall, -view * 0.9, view * 0.9, 0, Math.max(viewH + 1, 5.5), holes, 0.24));
     const pw = half * 3.3, ph = pw * 0.5625;
-    G.add(pictureBehind(look.inside, pw, ph, 0, ph * 0.37, -1.7, night ? 0.85 : 0.62));
-    const bandH = Math.min(1.35, Math.max(0.65, viewH - 0.85 - top - 0.12));
+    G.add(pictureBehind(look.inside, pw, ph, 0, ph * 0.37, -1.7, night ? 0.8 : 0.34));
+    const bandH = Math.min(1.35, Math.max(1.02, viewH - 0.85 - top - 0.12));
     if (look.band) {
-        const b = new THREE.Group(), pm = paint(look.band, 0.42, 0.25), cnt = Math.max(1, Math.round(half * 2 / 2.4)), pwid = half * 2 / cnt;
+        const b = new THREE.Group(), pm = lit(new THREE.MeshPhysicalMaterial({ color: lin(look.band), roughness: 0.42, metalness: 0.15 }), 0.17), cnt = Math.max(1, Math.round(half * 2 / 2.4)), pwid = half * 2 / cnt;
         for (let i = 0; i < cnt; i++) b.add(box(pwid - 0.006, bandH, 0.05, pm, -half + pwid * (i + 0.5), top + 0.12 + bandH / 2, 0.03, 0.004));
         G.add(b, softShade(half * 2, 0.22, 0, top + 0.02, 0.012, 0.5), box(half * 2 + 0.06, 0.035, 0.14, frame, 0, top + 0.14 + bandH, 0.05));
     }
@@ -367,22 +451,42 @@ function shopFront(kind, view, viewH, night) {
         const a = new THREE.Mesh(geo, lit(new THREE.MeshStandardMaterial({ map: tx, roughness: 0.92, side: THREE.DoubleSide }))); a.castShadow = a.receiveShadow = true; G.add(a);
         G.add(softShade(half * 2, 1, 0, top - 0.5, 0.012, 0.35));
     }
-    G.add(pavement(view * 1.8, night));
+    G.add(pavement(view * 1.8, night)); if (!night) G.add(treeShade(view, viewH));
+    const dx = -half + door * cell; for (const x of n > 2 ? [dx - 0.02, dx + cell + 0.02] : [dx - 0.02]) G.add(planter(x, 0.3));
     G.userData = { half, bandY: top + (look.awning ? 0.16 : 0.12) + bandH / 2, bandZ: look.band ? 0.055 : 0 };
     return G;
 }
 function windowScene(w, h, inside, night, view, viewH) {
-    const G = new THREE.Group(), y0 = h > 1.9 ? 0.12 : 0.75, f = 0.06, frame = paint(inside ? '#e9e7e2' : '#1a1b1e', 0.4, inside ? 0 : 0.5), z = inside ? -0.12 : -0.1;
+    const G = new THREE.Group(), y0 = h > 1.9 ? 0.12 : inside ? 0.75 : 0.45, f = 0.06, frame = paint(inside ? '#e9e7e2' : '#1a1b1e', 0.4, inside ? 0 : 0.5), z = inside ? -0.12 : -0.1;
     G.add(wallWithHoles(inside ? 'Beyaz Duvar' : 'Taş', -view, view, 0, y0 + h + 3, [[-w / 2 - f, y0 - f, w + f * 2, h + f * 2]], inside ? 0.28 : 0.22));
     for (const [bw, bh, x, y] of [[w + f * 2, f, 0, y0 - f / 2], [w + f * 2, f, 0, y0 + h + f / 2], [f, h, -w / 2 - f / 2, y0 + h / 2], [f, h, w / 2 + f / 2, y0 + h / 2]]) G.add(box(bw, bh, 0.1, frame, x, y, z));
     if (inside) G.add(box(w + 0.3, 0.04, 0.3, paint('#d9d4ca', 0.5), 0, y0 - f - 0.02, 0.06));
     const pw = Math.max(w * 1.7, h * 2.4) + 1.2, ph = pw * 0.5625;
-    G.add(pictureBehind(inside ? (night ? 'sokak_gece' : 'sokak_gunduz') : 'ic_kafe', pw, ph, 0, y0 + h / 2 + (inside ? 0 : ph * 0.02), -2.2, inside ? 1 : night ? 0.85 : 0.7));
+    G.add(pictureBehind(inside ? (night ? 'sokak_gece' : 'sokak_gunduz') : 'ic_kafe', pw, ph, 0, y0 + h / 2 + (inside ? 0 : ph * 0.02), -2.2, inside ? 1 : night ? 0.85 : 0.42));
     const pane = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass(inside ? 0.25 : night ? 0.7 : 1.1)); pane.position.set(0, y0 + h / 2, z + 0.012); pane.renderOrder = 4; G.add(pane, softShade(w, 0.35, 0, y0 + h - 0.175, z - 0.01, 0.4));
-    if (inside) { const fl = wallPlane('Ahşap', view * 2, 6); fl.rotation.x = -Math.PI / 2; fl.position.z = 3; G.add(fl); } else G.add(pavement(view * 2, night));
-    const film = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshPhysicalMaterial({ transparent: true, roughness: 0.32, side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0 }));
+    if (inside) { const fl = wallPlane('Ahşap', view * 2, 6); fl.rotation.x = -Math.PI / 2; fl.position.z = 3; G.add(fl); } else {
+        G.add(pavement(view * 2, night), box(w + f * 2 + 0.12, 0.05, 0.2, paint('#a39f98', 0.8), 0, y0 - f - 0.02, 0.03)); if (night) G.add(spill(w * 1.3)); else G.add(treeShade(Math.max(view * 1.2, w * 1.75), y0 + h + 0.6, 0.16));
+        const mirror = streetReflection(w, h, night, night ? 0.035 : 0.2); mirror.position.set(0, y0 + h / 2, z + 0.014); mirror.renderOrder = 5; G.add(mirror);
+    }
+    // Yazının camın arka yüzüne düşen ince gölgesi, folyonun camda durduğunu belli eder
+    const ghost = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: inside ? 0.12 : 0.34, depthWrite: false })); ghost.position.set(0.012, y0 + h / 2 - 0.016, z - 0.012); ghost.renderOrder = 1; G.add(ghost);
+    const film = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshPhysicalMaterial({ transparent: true, roughness: 0.32, side: THREE.DoubleSide, emissive: '#ffffff', emissiveIntensity: 0, normalMap: waves(), normalScale: new THREE.Vector2(0.05, 0.05), clearcoat: inside ? 0 : 0.35, clearcoatRoughness: 0.12 }));
+    // Buzlu folyo: arkadaki mekân gerçekten bulanıklaşır
+    const back = G.children.find(c => c.userData.picture), frost = { value: 0 }; film.userData.frost = frost;
+    film.material.onBeforeCompile = s => {
+        Object.assign(s.uniforms, { backTex: { value: back.material.map }, backPos: { value: back.position }, backSize: { value: new THREE.Vector2(pw, ph) }, backGain: { value: back.material.color.r }, frost });
+        s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt;').replace('#include <project_vertex>', '#include <project_vertex>\nvAt = (modelMatrix * vec4(transformed, 1.)).xyz;');
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vAt; uniform sampler2D backTex; uniform vec3 backPos; uniform vec2 backSize; uniform float backGain, frost;')
+            .replace('#include <opaque_fragment>', `if (frost > 0. && diffuseColor.a > .02) {
+                vec3 ray = vAt - cameraPosition; vec3 at = vAt + ray * ((backPos.z - vAt.z) / ray.z); vec2 u = (at.xy - backPos.xy) / backSize + .5; vec3 sum = vec3(0.);
+                float turn = fract(sin(dot(gl_FragCoord.xy, vec2(41.3, 289.1))) * 4375.5) * 6.28;
+                for (int i = 0; i < 20; i++) { float k = float(i) + .5, a = k * 2.4 + turn, d = sqrt(k / 20.) * .055; sum += textureLod(backTex, u + vec2(cos(a), sin(a) * 1.78) * d, 4.).rgb; }
+                float soft = 1. - smoothstep(.84, .97, diffuseColor.a); outgoingLight = mix(outgoingLight, outgoingLight * .42 + sum / 20. * backGain * .72, soft); diffuseColor.a = mix(diffuseColor.a, min(1., diffuseColor.a * 1.24), soft);
+            }
+            #include <opaque_fragment>`);
+    };
     film.position.set(0, y0 + h / 2, z + 0.006); film.renderOrder = 2; film.receiveShadow = true; G.add(film);
-    G.userData = { film, y0 }; return G;
+    G.userData = { film, ghost, y0 }; return G;
 }
 function photoWall(canvas, w, h, dim) {
     const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace;
@@ -412,25 +516,28 @@ function neonSign(o) {
 }
 const METAL = { 'Krom': ['#eef1f4', 0.07], 'Altın Krom': ['#f3b64a', 0.1], 'Bakır': ['#e08a62', 0.13], 'Siyah Krom': ['#4a4d53', 0.08] };
 function boxLetters(o) {
-    const G = new THREE.Group(), gap = o.lit === 'back' ? 0.03 : 0.004;
-    const g = toCreasedNormals(new THREE.ExtrudeGeometry(shapes(o.mask, o.metersPerPx), { depth: o.depth, bevelEnabled: false }), 0.5);
-    if (METAL[o.material]) { // ön yüz hafif bombeli davranır: yukarıda gökyüzünü, aşağıda sokağı yansıtır
-        const pos = g.attributes.position, nor = g.attributes.normal, H = o.mask.height * o.metersPerPx / 2, W = o.mask.width * o.metersPerPx / 2, v = new THREE.Vector3();
-        for (let i = 0; i < pos.count; i++) if (nor.getZ(i) > 0.99) { v.set(pos.getX(i) / W * 0.1, pos.getY(i) / H * 0.3, 1).normalize(); nor.setXYZ(i, v.x, v.y, v.z); }
-    }
-    let face, side; const metal = METAL[o.material];
-    if (metal) { face = side = new THREE.MeshPhysicalMaterial({ color: metal[0], metalness: 1, roughness: metal[1], envMapIntensity: o.night ? 6 : 1.6, normalMap: waves(), normalScale: new THREE.Vector2(0.03, 0.03) }); }
+    const G = new THREE.Group(), gap = o.lit === 'back' ? 0.03 : 0.004, H = o.mask.height * o.metersPerPx / 2, W = o.mask.width * o.metersPerPx / 2, metal = METAL[o.material];
+    const rim = Math.min(o.lit === 'front' ? 0.008 : 0.005, H * 0.02), options = { depth: Math.max(0.005, o.depth - rim), bevelEnabled: true, bevelThickness: rim, bevelSize: rim, bevelOffset: -rim, bevelSegments: 3 }; // kenardaki ince pah ışığı yakalar
+    let face, side;
+    if (metal) face = side = new THREE.MeshPhysicalMaterial({ color: metal[0], metalness: 1, roughness: metal[1], envMap: streetEnv(o.night), envMapIntensity: o.night ? 0.85 : 1, normalMap: waves(), normalScale: new THREE.Vector2(0.035, 0.035) });
     else {
         const plain = (c, ro, x) => new THREE.MeshPhysicalMaterial({ color: c, roughness: ro, ...x });
-        side = plain(lin(o.color).multiplyScalar(0.85), 0.4, { clearcoat: 0.3 });
-        face = o.lit === 'front' ? new THREE.MeshPhysicalMaterial({ color: o.color, roughness: 0.3, emissive: o.color, emissiveIntensity: o.night ? 1.15 : 0.4 }) : plain(o.color, 0.3, { clearcoat: 0.8, clearcoatRoughness: 0.12 });
+        side = plain(lin(o.color).multiplyScalar(o.lit === 'front' ? 0.55 : 0.85), 0.34, { clearcoat: 0.6, clearcoatRoughness: 0.2 });
+        face = o.lit === 'front' ? plain(o.color, 0.22, { clearcoat: 0.5, clearcoatRoughness: 0.08, emissive: '#ffffff', emissiveMap: faceLight(o.mask, o.metersPerPx, o.color, H * 2), emissiveIntensity: o.night ? 1.12 : 0.3 }) : plain(o.color, 0.3, { clearcoat: 0.9, clearcoatRoughness: 0.07, normalMap: waves(), normalScale: new THREE.Vector2(0.012, 0.012) });
     }
-    const mesh = new THREE.Mesh(g, [face, side]); mesh.position.z = gap; mesh.castShadow = mesh.receiveShadow = true; G.add(mesh);
+    let seed = 13; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647 - 0.5;
+    for (const s of shapes(o.mask, o.metersPerPx)) {
+        const raw = new THREE.ExtrudeGeometry(s, options), g = toCreasedNormals(raw, 0.62), pos = g.attributes.position, nor = g.attributes.normal, v = new THREE.Vector3(), tx = r() * 0.05, ty = r() * 0.07, cap = g.groups[0]; if (raw !== g) raw.dispose();
+        for (let i = cap.start; i < cap.start + cap.count; i++) { // ön yüz çok hafif bombeli; her harf elle takıldığı için yansıması biraz farklı
+            const front = pos.getZ(i) > o.depth / 2; if (metal && front) v.set(pos.getX(i) / W * 0.1 + tx, pos.getY(i) / H * 0.26 + ty, 1).normalize(); else v.set(0, 0, front ? 1 : -1); nor.setXYZ(i, v.x, v.y, v.z);
+        }
+        const mesh = new THREE.Mesh(g, [face, side]); mesh.position.z = gap; mesh.castShadow = mesh.receiveShadow = true; G.add(mesh);
+    }
     return { group: G };
 }
 
 // ---------- Ana çizim ----------
-let lastLevel = 0, placeKey = '', place = null, signKey = '', sign = null, sun = null;
+let shadowKey = '', lastLevel = 0, placeKey = '', place = null, signKey = '', sign = null, sun = null;
 function setCamera(view, aspect, angle, level) {
     const viewH = view / aspect; camera.aspect = aspect; camera.fov = 30; const D = viewH / 2 / Math.tan(THREE.MathUtils.degToRad(15));
     camera.clearViewOffset(); camera.near = D / 60; camera.far = D * 8 + 20;
@@ -452,6 +559,7 @@ function render(p, width, height) {
     const night = p.ambient !== 'Aydınlık', dark = p.ambient === 'Karanlık', aspect = width / height, view = p.view, viewH = view / aspect, room = p.mode === 'neon' || (p.mode === 'folyo' && p.inside);
     const day = dark ? 0.02 : night ? 0.13 : 1;
     const env = environment(room ? 'isik_mekan' : dark ? 'isik_gece' : 'isik_gunduz');
+    grade.enabled = p.mode !== 'neon' && !p.photo;
     scene.environment = env; scene.environmentIntensity = room ? (dark ? 0.07 : night ? 0.28 : 1.1) : dark ? 0.2 : night ? 0.26 : 1.15;
     scene.environmentRotation.y = room ? 0 : dark ? 2.1 : 0.6;
     light(day, room);
@@ -467,28 +575,30 @@ function render(p, width, height) {
         world.add(place);
     }
     let level = null, y = 0;
-    if (p.mode === 'kutu' && !p.photo) { level = viewH / 2 - Math.min(0.45, viewH * 0.1); }
-    if (p.mode === 'folyo') level = place.userData.y0 + p.h / 2 - viewH * 0.02;
+    if (p.mode === 'kutu' && !p.photo) { level = viewH / 2 - Math.min(0.45, viewH * 0.1); if (!p.vertical) level = Math.max(level, place.userData.bandY + p.signH / 2 + 0.38 - viewH / 2); } // yakın bakışta tabela kadrajda kalır
+    if (p.mode === 'folyo') level = place.userData.y0 + p.h / 2 - viewH * (p.inside ? 0.02 : 0.05);
     lastLevel = level || 0; setCamera(view, aspect, p.photo ? 0 : p.angle, level); aimSun(view, level || 0, room);
 
     if (p.mode === 'folyo') {
         if (sign) { disposeTree(sign); sign = null; signKey = ''; }
         const f = place.userData.film, m = f.material; if (m.map) m.map.dispose();
-        const t = new THREE.CanvasTexture(p.film); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.emissiveMap = t; m.roughness = p.matte ? 0.8 : 0.3;
-        m.emissiveIntensity = p.inside ? (night ? 0.05 : p.backlight) : night ? (p.matte ? 0.55 : 0.1) : 0; m.needsUpdate = true; glow.power.value = 0;
+        const t = new THREE.CanvasTexture(p.film); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.emissiveMap = t; const gh = place.userData.ghost; gh.material.map = t; gh.visible = !p.matte; gh.material.needsUpdate = true; place.userData.film.userData.frost.value = p.matte && !p.inside ? 1 : 0; contact.power.value = 0; m.clearcoat = p.matte || p.inside ? 0 : 0.35; m.roughness = p.matte ? 0.8 : 0.3;
+        m.emissiveIntensity = p.inside ? (night ? 0.05 : p.backlight) : night ? (p.matte ? 0.55 : p.clear ? 0.4 : 0.1) : 0; m.needsUpdate = true; glow.power.value = 0;
     } else {
         if (p.signKey !== signKey) {
             if (sign) disposeTree(sign);
-            signKey = p.signKey; sign = null;
+            signKey = p.signKey; sign = null; contact.power.value = 0;
             if (p.sign) {
                 if (p.mode === 'neon') { sign = neonSign(p.sign); if (p.sign.on) setGlow(p.sign.glowMask, p.sign.glowW, p.sign.glowH, p.sign.color, [[0.022, 2], [0.07, 3.4], [0.2, 5], [0.5, 6]], 1); else glow.power.value = 0; }
                 else {
                     const o = p.sign, r = boxLetters(o); sign = r.group;
-                    if (o.panel) { const b = box(o.panel.w, o.panel.h, 0.04, paint(o.panel.color, 0.4, 0.15), 0, 0, -0.02, 0.003); sign.add(b); sign.userData.lift = 0.05; }
+                    if (o.panel) { const b = box(o.panel.w, o.panel.h, 0.04, lit(new THREE.MeshPhysicalMaterial({ color: lin(o.panel.color), roughness: 0.38, metalness: 0.1, clearcoat: 0.35, clearcoatRoughness: 0.25 }), 0.17), 0, 0, -0.02, 0.003); sign.add(b);
+                        const cnt = Math.ceil(o.panel.w / 1.5), gapMat = new THREE.MeshStandardMaterial({ color: '#050506', roughness: 1 }); for (let i = 1; i < cnt; i++) { const j = new THREE.Mesh(new THREE.PlaneGeometry(0.005, o.panel.h - 0.004), gapMat); j.position.set(-o.panel.w / 2 + o.panel.w * i / cnt, 0, 0.0008); sign.add(j); } /* levha derzleri */ sign.userData.lift = 0.05; }
                     if (o.rails) o.rails.forEach(([x, ry, w, h]) => sign.add(box(w, h, 0.07, paint('#75797f', 0.45, 0.6), x, ry, -0.037))), sign.userData.lift = 0.075;
-                    if (o.lit === 'back') setGlow(o.glowMask, o.glowW, o.glowH, o.light, [[0.035, 4], [0.09, 3], [0.25, 1.6]], 1);
-                    else if (o.lit === 'front') setGlow(o.glowMask, o.glowW, o.glowH, o.color, [[0.06, 0.35], [0.25, 0.5]], 1);
+                    if (o.lit === 'back') setGlow(o.glowMask, o.glowW, o.glowH, o.light, [[0.02, 6], [0.06, 5], [0.16, 3.4], [0.42, 1.8]], 1);
+                    else if (o.lit === 'front') setGlow(o.glowMask, o.glowW, o.glowH, o.color, [[0.05, 0.7], [0.16, 0.8], [0.45, 0.7]], 1);
                     else glow.power.value = 0;
+                    setContact(o.glowMask, o.glowW, o.lit && o.night ? 0.25 : 0.6);
                 }
                 world.add(sign);
             } else glow.power.value = 0;
@@ -499,11 +609,13 @@ function render(p, width, height) {
             y = p.auto && u.half ? (p.vertical ? Math.max(0.3 + p.signH / 2, lastLevel + viewH * 0.42 - p.signH / 2 - 0.25) : u.bandY) : p.y + (level || 0);
             sign.position.set(x, y, (u.bandZ || 0) + lift); sign.rotation.y = p.photo ? THREE.MathUtils.degToRad(p.angle) : 0; glow.origin.value.set(x, y);
         }
-        if (glow.power.value > 0) glow.power.value = (p.mode === 'neon' ? 0.85 : 1.0) * (dark ? 1 : night ? 0.9 : 0.4);
+        if (glow.power.value > 0) glow.power.value = (p.mode === 'neon' ? 0.85 : 1.0) * (dark ? 1 : night ? 0.9 : 0.4) * (p.photo && p.mode === 'kutu' ? 0.5 : 1);
     }
     const hasLight = p.sign && (p.sign.on || p.sign.lit === 'back' || p.sign.lit === 'front');
     bloom.enabled = Boolean(hasLight); bloom.strength = p.mode === 'neon' ? (night ? 0.38 : 0.16) : night ? 0.2 : 0.06; bloom.radius = 0.75; bloom.threshold = p.mode === 'neon' ? 1 : 1.05;
     if (renderer.domElement.width !== width || renderer.domElement.height !== height) { renderer.setPixelRatio(1); renderer.setSize(width, height, false); composer.setPixelRatio(1); composer.setSize(width, height); }
+    // Gölge yalnız sahne değişince yeniden çizilir; bakış açısı değişirken telefon yorulmaz
+    const sk = [placeKey, signKey, day, sign && [...sign.position, sign.rotation.y]].join(); if (sk !== shadowKey) { shadowKey = sk; renderer.shadowMap.needsUpdate = true; }
     composer.render();
     return renderer.domElement;
 }

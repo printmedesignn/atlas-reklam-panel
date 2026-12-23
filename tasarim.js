@@ -71,7 +71,7 @@
                 chips('bg', 'Dükkan önü', ['Cam Cepheli Mağaza', 'Tenteli Kafe', 'Taş Cephe', 'Modern Siyah Cephe', PHOTO], 'Cam Cepheli Mağaza'),
                 chips('ambient', 'Zaman', ['Aydınlık', 'Loş', 'Karanlık'], 'Loş'),
                 range('angle', 'Bakış açısı', '°', -45, 45, -16),
-                range('view', 'Görünen cephe genişliği', 'cm', 300, 2000, 650, 10)
+                range('view', 'Görünen cephe genişliği', 'cm', 300, 2000, 560, 10)
             ]
         },
         folyo: {
@@ -246,8 +246,10 @@
         if (signCache.key !== key) signCache = { key, ...(mode === 'neon' ? neonSign() : kutuSign()) };
         return signCache;
     }
+    // Uzun yazıda cephe kendiliğinden genişler. Kendi fotoğrafında ölçek kullanıcınındır, değişmez.
+    const viewOf = c => Math.max(state[mode].view / 100, mode === 'kutu' && !usesPhoto() && c.w ? Math.max(c.w * 1.25 + 0.2, (c.h + 1.9) * canvas.width / canvas.height) : 0);
     function drawSign(clean) {
-        const s = state[mode], W = canvas.width, H = canvas.height, photo = usesPhoto(), v = s.view / 100, vh = v * H / W, c = currentSign(), auto = s.pos[1] === null;
+        const s = state[mode], W = canvas.width, H = canvas.height, photo = usesPhoto(), c = currentSign(), v = viewOf(c), vh = v * H / W, auto = s.pos[1] === null;
         const place = s.bg === PHOTO ? MODES[mode].controls.find(x => x.key === 'bg').def : s.bg;
         ctx.drawImage(engine().render({ mode, place, photo, photoId: photo ? photo.id : 0, view: v, ambient: s.ambient, angle: s.angle, sign: c.sign, signKey: c.key, signW: c.w, signH: c.h, vertical: s.layout === 'Dikey', align: { 'Sola Yaslı': 'left', 'Dikey': 'left', 'Sağa Yaslı': 'right' }[s.layout], auto, x: (s.pos[0] - 0.5) * v, y: (0.5 - (auto ? 0.35 : s.pos[1])) * vh }, W, H), 0, 0);
         hit = null; if (!c.sign) return;
@@ -265,7 +267,8 @@
         const W = Math.round(target), H = Math.max(20, Math.min(1600, Math.round(target * s.height / s.width)));
         const cv = makeCanvas(W, H), c = cv.getContext('2d', { willReadFrequently: true });
         const [f0, f1] = COVERAGE[s.cover], y0 = H * f0, h = H * f1, inside = s.side === 'İçeriden';
-        c.save(); c.beginPath(); c.rect(0, y0, W, h); c.clip();
+        const rim = Math.max(1, 0.8 / s.width * W); // folyo cam kenarına kadar gitmez, ince boşluk kalır
+        c.save(); c.beginPath(); c.rect(rim, y0 + (f0 ? 0 : rim), W - rim * 2, h - (f0 ? 0 : rim) - (f0 + f1 < 0.99 ? 0 : rim)); c.clip();
         if (inside) { c.translate(W, 0); c.scale(-1, 1); }
         const frosted = s.film === 'Buzlu (Kumlama)', cut = s.film === 'Kesim Yazı';
         if (frosted) { c.fillStyle = 'rgba(236,242,246,.8)'; c.fillRect(0, y0, W, h); }
@@ -285,6 +288,8 @@
         c.save(); c.beginPath(); c.rect(0, y0, W, h); c.clip();
         const shade = (style, a) => { c.save(); c.globalCompositeOperation = 'source-atop'; c.globalAlpha = a; c.fillStyle = style; c.fillRect(0, y0, W, h); c.restore(); };
         const fade = a => { c.save(); c.globalCompositeOperation = 'destination-in'; c.fillStyle = `rgba(0,0,0,${a})`; c.fillRect(0, 0, W, H); c.restore(); };
+        // Geniş camda folyo birkaç rulodan yapıştırılır, ek yeri belli olur
+        if (!cut) for (let i = 1, n = Math.ceil(s.width / 137); i < n; i++) { const x = W * i / n; c.save(); c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(0,0,0,.2)'; c.fillRect(x, y0, 1.5, h); c.fillStyle = 'rgba(255,255,255,.22)'; c.fillRect(x + 1.5, y0, 1.5, h); c.restore(); }
         if (s.film === 'Delikli Folyo') {
             if (inside) { shade('#0c0d10', 1); fade(0.45); }
             else fade(0.93);
@@ -327,8 +332,8 @@
         const w = s.width / 100, h = s.height / 100, label = `${s.width} × ${s.height} cm`;
         hit = null;
         if (!photo) {
-            const view = Math.max(w / 0.78, h / 0.68 * W / H);
-            ctx.drawImage(engine().render({ mode, view, w, h, inside, ambient: s.ambient, angle: s.angle, film: filmLayer(1400), matte: s.film === 'Buzlu (Kumlama)', backlight: s.film === 'Delikli Folyo' ? 0.05 : 0.45 }, W, H), 0, 0);
+            const view = Math.max(w / 0.72, h / 0.66 * W / H);
+            ctx.drawImage(engine().render({ mode, view, w, h, inside, ambient: s.ambient, angle: s.angle, film: filmLayer(1400), matte: s.film === 'Buzlu (Kumlama)', clear: s.film === 'Şeffaf Baskı', backlight: s.film === 'Delikli Folyo' ? 0.05 : 0.45 }, W, H), 0, 0);
             const [cy, z] = engine().windowRect(), a = engine().project(-w / 2, cy - h / 2, z, W, H), b = engine().project(w / 2, cy - h / 2, z, W, H);
             dimension(a[0], b[0], Math.max(a[1], b[1]) + 44, label);
             return;
@@ -504,7 +509,7 @@
         if (!drag) return;
         const p = pointer(e), s = state[mode], lim = v => Math.min(1, Math.max(0, v)), W = canvas.width, H = canvas.height;
         if (!drag.quad) {
-            const q = engine().unproject(...p, W, H), v = s.view / 100;
+            const q = engine().unproject(...p, W, H), v = viewOf(currentSign());
             s.pos = [lim((drag.at[0] + q[0] - drag.from[0]) / v + 0.5), lim(0.5 - (drag.at[1] + q[1] - drag.from[1] - engine().level()) / (v * H / W))];
             redraw(); return;
         }
@@ -528,7 +533,7 @@
         return Math.max(room, mode === 'kutu' ? Math.round((s.cutCap || s.height * 10) * 0.3) : mode === 'neon' && plateShape() !== 'Yazıyı Saran' ? 50 : 40);
     }
     let cutter = null, cutDrawing = null, cutRun = 0, cutLater = 0, cutSeen = false;
-    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=16').catch(e => { cutter = null; throw e; }));
+    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=17').catch(e => { cutter = null; throw e; }));
     function autoCap() { // tasarımdaki ölçünün mm karşılığı
         const s = state[mode];
         if (mode === 'neon') return { width: s.width * 10 };
@@ -825,9 +830,9 @@
         canvas.onpointerdown = startDrag; canvas.onpointermove = moveDrag; canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
         renderControls();
         await Promise.allSettled([...Object.entries(FONTS), ['Inter', 700]].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Aşğıİ')));
-        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=16'; j.onload = j.onerror = r; document.head.append(j); });
+        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=17'; j.onload = j.onerror = r; document.head.append(j); });
         if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor.' + (CUSTOMER ? ' Yazı ve ölçüyü seçip yine de teklif alabilirsiniz.' : ' Fiyat hesabını kullanabilirsiniz.') : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
         ready = true; renderSums(); redraw();
-        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=16', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
+        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=17', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
     };
 })();

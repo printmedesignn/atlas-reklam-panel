@@ -1,6 +1,7 @@
 // Teklif sayfasını (A4) çizer ve PDF yapar. Sayfa resim olarak gömülür, Türkçe harfler her telefonda doğru görünür.
 (() => {
     const W = 1240, H = 1754, M = 90; // 150 nokta/inç A4, iki kat çözünürlükte çizilir
+    const LOGO = { orange: 'M503.5 815L379 1052 322.5 1082H402L503.5 888.5zM503.5 740L680 1082 625.5 1052 503.5 815zM503 989.5H592L570 1022H455zM526.5 740H666A116 116 0 0 1 719 959.5L801 1082 741 1052 661.5 937H666A80.5 80.5 0 0 0 666 776H578zM610 901.5L661.5 937 647 973z', white: 'M503.5 740L322.5 1082 379 1052 503.5 815zM503.5 815L625.5 1052 680 1082H600L570 1022 592 989.5H503L455 1022 488.5 957H539L503.5 888.5zM526.5 740L578 776H666A80.5 80.5 0 0 1 666 937H661.5L610 901.5H666A45 45 0 0 0 666 811.5H563zM661.5 937L741 1052 801 1082H720L647 973z' }; // AR işareti, 322,739 - 802,1083 arasında
     const money = v => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(v) + ' ₺';
     function wrap(c, text, width) {
         const out = [];
@@ -23,7 +24,8 @@
         const fit = (t, max, size, weight) => { c.font = `${weight} ${size}px Inter, sans-serif`; if (c.measureText(t).width <= max) return t; while (t.length > 1 && c.measureText(t + '…').width > max) t = t.slice(0, -1); return t + '…'; };
         c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
         c.fillStyle = '#0d0f14'; c.fillRect(0, 0, W, 190); c.fillStyle = '#f59e0b'; c.fillRect(0, 190, W, 8);
-        write('ATLAS REKLAM', M, 98, 46, 800, '#fff'); write(`Düzce • Sakarya   |   ${d.firm}`, M, 140, 22, 500, '#cbd5e1');
+        c.save(); c.translate(M, 50); c.scale(.27, .27); c.translate(-322, -739); c.fillStyle = c.strokeStyle = '#f59e0b'; c.lineWidth = 1.5; const mark = new Path2D(LOGO.orange); c.fill(mark); c.stroke(mark); c.fillStyle = '#fff'; c.fill(new Path2D(LOGO.white)); c.restore();
+        write('ATLAS REKLAM', M + 156, 98, 46, 800, '#fff'); write(`Düzce • Sakarya   |   ${d.firm}`, M + 156, 140, 22, 500, '#cbd5e1');
         write('FİYAT TEKLİFİ', W - M, 98, 32, 800, '#f59e0b', 'right'); write(`No: ${d.no}`, W - M, 140, 22, 500, '#cbd5e1', 'right');
         write('Sayın', M, 262, 20, 500, '#6b7280'); let big = 32; while (big > 19 && (c.font = `700 ${big}px Inter, sans-serif`, c.measureText(d.name).width > 720)) big--; write(fit(d.name, 720, big, 700), M, 302, big, 700);
         write([d.phone, d.city].filter(Boolean).join(' • '), M, 336, 20, 500, '#6b7280');

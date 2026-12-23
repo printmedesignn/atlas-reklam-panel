@@ -27,14 +27,16 @@ function baslat() {
     const $ = id => document.getElementById(id), KEY = 'atlas_musteri';
     let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
     const keep = extra => { kept = { ...kept, ...extra }; try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch (e) {} };
-    const hash = new URLSearchParams(location.hash.slice(1)), code = hash.get('t');
+    const hash = new URLSearchParams(location.hash.slice(1)), code = hash.get('t'), linkNumber = new URLSearchParams(location.search).get('w') || hash.get('w');
+    addEventListener('hashchange', () => location.reload()); // sayfa açıkken yeni linke dokunulursa
+    let owner = ''; try { owner = JSON.parse(localStorage.getItem('atlas_reklam_v1')).whatsapp || ''; } catch (e) {} // panelin sahibi kendi telefonunda deniyorsa
 
     // İşletme sahibi kendi telefonunda bir istek linkine dokunursa panel açılır.
     if (code) {
-        try { if (JSON.parse(localStorage.getItem('atlas_reklam_v1')).whatsapp) { location.replace('./index.html#teklif=' + code); return; } } catch (e) {}
+        if (owner) { location.replace('./index.html#teklif=' + code); return; }
     }
-    if (Teklif.phone(hash.get('w'))) keep({ w: Teklif.phone(hash.get('w')) });
-    const number = Teklif.phone(WHATSAPP) || Teklif.phone(kept.w);
+    if (Teklif.phone(linkNumber)) keep({ w: Teklif.phone(linkNumber) });
+    const number = Teklif.phone(WHATSAPP) || Teklif.phone(kept.w) || Teklif.phone(owner);
 
     $('mu-gallery').innerHTML = ORNEKLER.map(o => `<button data-sample="${o.id}" class="snap-start shrink-0 w-44 text-left bg-[#161a23] border border-[#262c3a] rounded-2xl overflow-hidden"><img src="./galeri/${o.id}.jpg" alt="" width="480" height="360" loading="lazy" class="w-full aspect-[4/3] object-cover"><span class="block px-3 py-2.5 text-xs font-bold text-slate-100">${o.ad}</span></button>`).join('');
     $('mu-gallery').onclick = e => {
@@ -52,6 +54,7 @@ function baslat() {
 
     const dialog = $('mu-dialog'), fail = msg => { $('mu-error').textContent = msg; $('mu-error').classList.toggle('hidden', !msg); };
     $('mu-ask').onclick = () => {
+        if (!number) { showToast('Bu link eksik, firmadan yeni link isteyin'); return; }
         const d = Tasarim.get();
         if (d.mode !== 'folyo' && !d.text) { showToast('Önce tabelanın yazısını yazın'); return; }
         $('mu-summary').textContent = [d.label, d.text && `"${d.text}"`, d.size].filter(Boolean).join(' • ');
@@ -65,11 +68,10 @@ function baslat() {
         e.preventDefault();
         const d = Tasarim.get(), name = $('mu-name').value.trim(), raw = $('mu-phone').value.trim(), city = $('mu-city').value.trim(), note = $('mu-note').value.trim();
         if (!name) return fail('Adınızı yazın.');
-        if (!Teklif.phone(raw)) return fail('Telefonu 05xx xxx xx xx gibi yazın.');
-        if (!number) return fail('Bu linkte firma numarası yok. Size gönderilen linki kullanın.');
+        if (raw.replace(/\D/g, '').length < 7) return fail('Telefon numaranız eksik görünüyor, kontrol edin.'); // farklı yazımlar engellenmez, mesajda aynen gider
         fail(''); keep({ name, phone: raw, city });
         const q = { id: Date.now(), mode: d.mode, params: d.params, name, phone: Teklif.phone(raw), city, note, size: d.size, text: d.text, photo: d.photo };
-        const link = `${location.origin}${location.pathname}#t=${Teklif.pack(q)}&w=${number}`;
+        const link = `${location.origin}${location.pathname}?w=${number}#t=${Teklif.pack(q)}`;
         const text = ['Merhaba, fiyat teklifi almak istiyorum.', '', `*Ad:* ${name}`, `*Telefon:* ${raw}`, city ? `*Yer:* ${city}` : null, `*Tabela:* ${d.label}${d.text ? ` "${d.text}"` : ''}`, `*Ölçü:* ${d.size}`, `*Detay:* ${d.detail}`, note ? `*Not:* ${note}` : null, d.photo && 'Kendi resmimi de gönderiyorum.', '', `Tasarım: ${link}`].filter(l => typeof l === 'string').join('\n');
         dialog.close(); showToast('WhatsApp açılıyor, mesajı gönderin'); Teklif.go(Teklif.whatsapp(number, text));
     };

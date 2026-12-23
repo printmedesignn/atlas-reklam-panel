@@ -5,7 +5,7 @@
     const list = () => (Array.isArray(appData.quotes) ? appData.quotes : (appData.quotes = []));
     const find = id => list().find(q => q.id === Number(id));
     const page = () => new URL('./musteri.html', location.href.split('#')[0]).href;
-    const customerLink = () => `${page()}#w=${appData.whatsapp}`;
+    const customerLink = () => `${page()}?w=${appData.whatsapp}`;
     let active = 0; // Tasarım sekmesinde fiyatlanan istek
 
     function render() {
@@ -77,7 +77,7 @@
         e.preventDefault();
         const q = find(active), price = Math.round(Number($('quote-price').value)), now = Tasarim.get(), note = $('quote-note').value.trim();
         if (!q || !(price > 0)) return;
-        const link = `${page()}#t=${Teklif.pack({ id: q.id, mode: now.mode, params: now.params, name: q.name, size: now.size, text: now.text })}${appData.whatsapp ? `&w=${appData.whatsapp}` : ''}`;
+        const link = `${page()}${appData.whatsapp ? `?w=${appData.whatsapp}` : ''}#t=${Teklif.pack({ id: q.id, mode: now.mode, params: now.params, name: q.name, size: now.size, text: now.text })}`;
         const text = [`Merhaba ${q.name}, ATLAS REKLAM'dan yazıyoruz.`, '', `${MODE[now.mode]} tabela${now.text ? ` "${now.text}"` : ''}, ${now.size}`, `*Teklifimiz: ${formatTL(price)}* (${$('quote-vat').value})`, note, '', `Tasarımınız: ${link}`].filter((l, i, a) => l || a[i - 1]).join('\n');
         Object.assign(q, { price, status: 'Teklif Verildi', mode: now.mode, params: now.params, size: now.size, text: now.text });
         active = 0; closeAllModals(); persistData(); Teklif.go(Teklif.whatsapp(q.phone, text));

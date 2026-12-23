@@ -4,7 +4,9 @@
     const str = (v, max) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, max);
     // 0532..., +90 532..., 532... yazımlarını WhatsApp biçimine çevirir; olmuyorsa boş döner.
     function phone(raw) {
-        let d = String(raw ?? '').replace(/\D/g, '').replace(/^00/, '');
+        const s = String(raw ?? '').trim(), abroad = /^(\+|00)/.test(s);
+        let d = s.replace(/\D/g, '').replace(/^00/, '').replace(/^900/, '90');
+        if (abroad && !d.startsWith('90')) return /^[1-9]\d{7,14}$/.test(d) ? d : ''; // yurt dışı numarası
         if (d.length === 11 && d[0] === '0') d = '9' + d;
         if (d.length === 10) d = '90' + d;
         return /^90[2-9]\d{9}$/.test(d) ? d : '';
@@ -15,7 +17,7 @@
         return {
             id: Number.isSafeInteger(id) && id > 0 ? id : Date.now(), mode: q.mode,
             params: q.params && typeof q.params === 'object' && !Array.isArray(q.params) ? q.params : {},
-            name: str(q.name, 60) || 'İsimsiz müşteri', phone: phone(q.phone), city: str(q.city, 40), note: str(q.note, 300),
+            name: str(q.name, 60) || 'İsimsiz müşteri', phone: phone(q.phone) || phone('+' + q.phone), city: str(q.city, 40), note: str(q.note, 300),
             size: str(q.size, 40), text: str(q.text, 60), photo: q.photo === true
         };
     }

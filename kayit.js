@@ -1,7 +1,7 @@
 // Ortak kayıt: giriş yapan telefonlar aynı siparişleri görür. Kayıtlar telefonda da durur, internet yokken panel çalışır.
 // Her sipariş/müşteri/kasa kaydı ayrı belgedir (kayit/<liste>-<id>), böylece iki telefon birbirinin işini ezmez.
 (() => {
-    const ZORUNLU = false; // true: giriş yapmayan kimse paneli açamaz
+    const ZORUNLU = true; // true: giriş yapmayan kimse paneli açamaz
     const LISTS = ['orders', 'leads', 'transactions', 'savedCosts', 'savedDesigns', 'quotes'], SETTINGS = ['whatsapp', 'cutBeds', 'designPrices'];
     const KEY = 'atlas_ortak', $ = id => document.getElementById(id);
     // base: sunucudaki son hâlin özeti; telefondaki kayıt bundan farklıysa gönderilecek demektir.
@@ -31,14 +31,14 @@
     let F = null, auth = null, db = null, stops = [], live = false, sending = false, problem = '', timer = 0;
     async function engine() {
         if (F) return F;
-        const m = await import('./motor/veri.js?v=14'), app = m.initializeApp(Teklif.FIREBASE);
+        const m = await import('./motor/veri.js?v=15'), app = m.initializeApp(Teklif.FIREBASE);
         auth = m.initializeAuth(app, { persistence: [m.indexedDBLocalPersistence, m.browserLocalPersistence] }); db = m.getFirestore(app);
         if (Teklif.DENEME) { m.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); m.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
         F = m;
         m.onAuthStateChanged(auth, user => (user ? listen(user) : stop()));
         return m;
     }
-    function stop() { stops.forEach(f => f()); stops = []; live = false; if (state.uid) problem = 'Oturum kapanmış, yeniden giriş yapın.'; render(); }
+    function stop() { stops.forEach(f => f()); stops = []; live = false; if (state.uid) problem = 'Oturum kapanmış, yeniden giriş yapın.'; render(); if (ZORUNLU) open(true); }
     function listen(user) {
         stops.forEach(f => f()); stops = []; problem = '';
         if (state.uid !== user.uid) state = { email: user.email, uid: user.uid, joined: false, last: 0, base: {} };
@@ -112,8 +112,8 @@
         $('sync-dot').className = `w-2.5 h-2.5 rounded-full shrink-0 ${dot}`; $('sync-text').textContent = text; $('sync-mail').textContent = state.email;
         $('sync-login').classList.toggle('hidden', Boolean(state.uid) && !problem); $('sync-out').classList.toggle('hidden', !state.uid);
     }
-    const open = on => { $('login').classList.toggle('hidden', !on); if (on) { $('login-mail').value = state.email; $('login-error').classList.add('hidden'); } };
-    function gate() { if (state.uid && auth && auth.currentUser) open(false); else if (ZORUNLU && !state.uid) open(true); $('login-skip').classList.toggle('hidden', ZORUNLU); }
+    const open = on => { $('login').classList.toggle('hidden', !on); if (on) { $('login-skip').classList.toggle('hidden', ZORUNLU && !(auth && auth.currentUser)); $('login-mail').value = state.email; $('login-error').classList.add('hidden'); } };
+    function gate() { if (state.uid && auth && auth.currentUser) open(false); else if (ZORUNLU && !state.uid) open(true); }
     const say = (t, good) => { const e = $('login-error'); e.textContent = t; e.className = `text-xs font-semibold ${good ? 'text-emerald-400' : 'text-rose-400'}`; };
     const WHY = { 'auth/invalid-credential': 'E-posta veya şifre yanlış.', 'auth/wrong-password': 'E-posta veya şifre yanlış.', 'auth/user-not-found': 'E-posta veya şifre yanlış.', 'auth/invalid-email': 'E-posta adresi yanlış yazılmış.', 'auth/too-many-requests': 'Çok fazla deneme yapıldı, biraz sonra tekrar deneyin.', 'auth/network-request-failed': 'İnternet bağlantısı yok.', 'auth/user-disabled': 'Bu hesap kapatılmış.' };
     $('login-form').onsubmit = async e => {

@@ -4,11 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ATLAS REKLAM | Düzce • Sakarya</title>
+    <meta name="robots" content="noindex">
     <link rel="manifest" href="./manifest.json">
     <meta name="theme-color" content="#f59e0b">
     <!-- Tailwind ve Inter yerel dosyalardan yüklenir (çevrimdışı çalışması için) -->
-    <link rel="stylesheet" href="./tailwind.css?v=8">
-    <link rel="stylesheet" href="./fonts.css?v=8">
+    <link rel="stylesheet" href="./tailwind.css?v=9">
+    <link rel="stylesheet" href="./fonts.css?v=9">
     <style>
         @font-face {
             font-family: 'Inter';
@@ -165,6 +166,42 @@
                             <span class="text-[11px] font-semibold text-slate-200 text-center">Gelir / Gider</span>
                         </button>
                     </div>
+                </div>
+
+                <!-- Müşteriden gelen teklif istekleri -->
+                <div id="quote-box" class="space-y-2.5 scroll-mt-20">
+                    <div class="flex items-center justify-between">
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-slate-400">Teklif İstekleri</h2>
+                        <span id="quote-count" class="text-[11px] font-bold text-amber-400"></span>
+                    </div>
+                    <div id="quote-list" class="space-y-2.5"></div>
+                    <details id="quote-setup" class="bg-[#161a23] border border-[#262c3a] rounded-2xl p-3.5">
+                        <summary class="text-xs font-bold text-slate-200 cursor-pointer">Müşteri sayfası</summary>
+                        <div class="space-y-3 mt-3">
+                            <form id="quote-setup-form">
+                                <label for="quote-phone" class="text-[11px] font-semibold text-slate-400">Tekliflerin geleceği WhatsApp numarası</label>
+                                <div class="flex gap-2 mt-1">
+                                    <input id="quote-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="05xx xxx xx xx" class="flex-1 min-w-0 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500">
+                                    <button type="submit" class="bg-amber-500 text-[#0d0f14] text-xs font-bold px-4 rounded-xl">Kaydet</button>
+                                </div>
+                            </form>
+                            <div id="quote-link-box" class="space-y-3 hidden">
+                                <p class="text-[11px] text-slate-400">Bu linki müşterilere gönderin. Fiyatlarınız orada görünmez, numaranız linkin içindedir.</p>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button id="quote-share" class="bg-emerald-500 text-[#0d0f14] text-xs font-bold py-2.5 rounded-xl">Paylaş</button>
+                                    <button id="quote-copy" class="bg-[#0d0f14] border border-[#262c3a] text-slate-200 text-xs font-bold py-2.5 rounded-xl">Kopyala</button>
+                                    <button id="quote-view" class="bg-[#0d0f14] border border-[#262c3a] text-slate-200 text-xs font-bold py-2.5 rounded-xl">Gör</button>
+                                </div>
+                                <form id="quote-paste-form">
+                                    <label for="quote-paste" class="text-[11px] font-semibold text-slate-400">Mesajdaki link panelde açılmazsa buraya yapıştırın</label>
+                                    <div class="flex gap-2 mt-1">
+                                        <input id="quote-paste" placeholder="WhatsApp mesajı veya link" class="flex-1 min-w-0 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500">
+                                        <button type="submit" class="bg-[#0d0f14] border border-cyan-500/40 text-cyan-400 text-xs font-bold px-4 rounded-xl">Ekle</button>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </details>
                 </div>
 
                 <!-- Sakarya Üretim Hattı (Acil İşler) -->
@@ -461,6 +498,11 @@
 
             <!-- 6. TASARIM SEKMESİ (içerik: tasarim.js) -->
             <section id="tab-design" class="tab-panel hidden space-y-4">
+                <div id="ds-quote" class="hidden bg-amber-500/10 border border-amber-500/50 rounded-2xl p-3.5 flex items-center justify-between gap-3">
+                    <p id="ds-quote-name" class="text-xs font-bold text-amber-400 min-w-0 truncate"></p>
+                    <div class="flex items-center gap-2 shrink-0"><button id="ds-quote-send" class="bg-amber-500 text-[#0d0f14] text-xs font-bold px-3 py-2 rounded-xl">Teklifi Gönder</button><button id="ds-quote-close" aria-label="Tekliften çık" class="text-slate-400 px-1">✕</button></div>
+                </div>
+
                 <div id="ds-modes" class="grid grid-cols-3 gap-1 bg-[#161a23] border border-[#262c3a] rounded-2xl p-1"></div>
 
                 <div class="space-y-4"><!-- önizleme yalnız bu bölüm boyunca yukarıda sabit kalır -->
@@ -760,6 +802,26 @@
             </div>
 
             <!-- Ortak Onay Modalı (silme, sıfırlama, geri yükleme) -->
+            <!-- Müşteriye teklif gönder -->
+            <div id="modal-quote" class="modal-box hidden w-full max-w-md bg-[#161a23] border-t sm:border border-[#262c3a] rounded-t-3xl sm:rounded-3xl p-5" onclick="event.stopPropagation()">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-base font-bold text-white">Müşteriye Teklif Gönder</h3>
+                    <button onclick="closeAllModals()" class="text-slate-400 p-1">✕</button>
+                </div>
+                <p id="quote-info" class="text-xs text-slate-400 mb-3"></p>
+                <form id="quote-form" class="space-y-3">
+                    <div class="grid grid-cols-2 gap-3">
+                        <div><label for="quote-price" class="text-[11px] font-semibold text-slate-400">Teklif fiyatı (₺)</label>
+                        <input id="quote-price" type="number" inputmode="numeric" min="1" step="1" required class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"></div>
+                        <div><label for="quote-vat" class="text-[11px] font-semibold text-slate-400">KDV</label>
+                        <select id="quote-vat" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"><option>KDV hariç</option><option>KDV dahil</option></select></div>
+                    </div>
+                    <div><label for="quote-note" class="text-[11px] font-semibold text-slate-400">Müşteriye not (isteğe bağlı)</label>
+                    <input id="quote-note" maxlength="200" placeholder="Örn: Montaj dahil, 5 iş günü" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"></div>
+                    <button type="submit" class="w-full bg-emerald-500 hover:bg-emerald-400 text-[#0d0f14] font-bold py-3 rounded-xl transition">WhatsApp'ta Aç</button>
+                </form>
+            </div>
+
             <div id="modal-confirm" class="modal-box hidden w-full max-w-sm bg-[#161a23] border border-[#262c3a] rounded-3xl p-5 text-center" onclick="event.stopPropagation()">
                 <h3 id="confirm-title" class="text-base font-bold text-white"></h3>
                 <p id="confirm-text" class="text-xs text-slate-400 mt-2 break-words"></p>
@@ -1169,6 +1231,8 @@
                 savedCosts: clean(Array.isArray(raw.savedCosts) ? raw.savedCosts : [],
                     ['width', 'height', 'totalCost', 'profit', 'finalPrice'], ['title', 'type', 'date']),
                 savedDesigns: clean(Array.isArray(raw.savedDesigns) ? raw.savedDesigns : [], ['price'], ['title', 'mode', 'size', 'date']),
+                quotes: (Array.isArray(raw.quotes) ? raw.quotes : []).map(q => { const c = Teklif.clean(q); return c && { ...c, date: str(q.date), status: ['Teklif Verildi', 'Siparişe Döndü'].includes(q.status) ? q.status : 'Yeni', price: Math.max(0, num(q.price)) }; }).filter((q, i, a) => q && a.findIndex(x => x && x.id === q.id) === i),
+                whatsapp: Teklif.phone(raw.whatsapp),
                 designPrices: Object.fromEntries(Object.entries(raw.designPrices || {}).filter(([, v]) => Number.isFinite(v) && v >= 0))
             };
         }
@@ -1603,8 +1667,10 @@
             renderAll();
         };
     </script>
-    <script src="./tasarim.js?v=8"></script>
-    <script src="./hareket.js?v=8"></script>
+    <script src="./tasarim.js?v=9"></script>
+    <script src="./hareket.js?v=9"></script>
+    <script src="./ortak.js?v=9"></script>
+    <script src="./teklif.js?v=9"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js');

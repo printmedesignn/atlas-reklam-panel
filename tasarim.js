@@ -3,6 +3,7 @@
 // index.html içindeki appData, persistData, esc, formatTL, askConfirm, showToast, switchTab, localDate kullanılır.
 (() => {
     const CW = 1200;
+    const CUSTOMER = document.body.dataset.page === 'musteri'; // müşteri sayfasında fiyat ve lazer çizimi yoktur
     const $ = id => document.getElementById(id);
 
     // ---------- Seçenekler ----------
@@ -116,6 +117,7 @@
         return s;
     };
     const state = { neon: defaultsFor('neon'), kutu: defaultsFor('kutu'), folyo: defaultsFor('folyo') };
+    if (CUSTOMER) { state.neon.text = 'Dükkanım'; state.kutu.text = 'DÜKKAN'; state.folyo.text = 'DÜKKANIM'; }
     let mode = 'neon', projectName = '', opened = false, ready = false, frame = 0;
     let canvas, ctx, hit = null, cost = null;
 
@@ -399,6 +401,7 @@
         renderPrices(); renderCutOptions();
     }
     function renderPrices() {
+        if (CUSTOMER) return renderSums();
         const s = state[mode];
         cost = calculate();
         const led = mode === 'neon' ? `<div><label class="${LABEL}" for="ds-led">Neon metresi (boş = otomatik)</label><input id="ds-led" type="number" inputmode="decimal" min="0" step="0.1" data-led value="${s.ledManual || ''}" placeholder="Otomatik" class="${FIELD}"></div>` : '';
@@ -409,6 +412,7 @@
     function renderSums() {
         const s = state[mode];
         cost = calculate();
+        if (CUSTOMER) { $('ds-size').textContent = cost.size; return; }
         $('ds-waste-val').textContent = s.waste; $('ds-margin-val').textContent = s.margin;
         const line = (a, b, cls = 'text-slate-200') => `<div class="flex justify-between gap-3"><span class="text-slate-400">${a}</span><span class="${cls} font-semibold shrink-0">${b}</span></div>`;
         $('ds-rows').innerHTML = cost.rows.map(r => line(r.label + (r.unit ? ` <span class="text-slate-500">(${nf(r.qty)} ${r.unit})</span>` : ''), formatTL(Math.round(r.sum)))).join('')
@@ -522,7 +526,7 @@
         return mode === 'neon' && plateShape() !== 'Yazıyı Saran' ? 50 : 40;
     }
     let cutter = null, cutDrawing = null, cutRun = 0, cutLater = 0, cutSeen = false;
-    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=8').catch(e => { cutter = null; throw e; }));
+    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=9').catch(e => { cutter = null; throw e; }));
     function autoCap() { // tasarımdaki ölçünün mm karşılığı
         const s = state[mode];
         if (mode === 'neon') return { width: s.width * 10 };
@@ -531,6 +535,7 @@
         return { cap: b.w ? b.cap * Math.min(s.width * 9.2 / b.w, s.height * COVERAGE[s.cover][1] * 9 / b.h) * s.textSize / 100 : 100 };
     }
     function renderCutOptions() {
+        if (CUSTOMER) return;
         const s = state[mode], shape = plateShape(), pick = (key, label, options, on = s[key]) => `<div><p class="${LABEL}">${label}</p><div class="flex gap-2 overflow-x-auto no-scrollbar mt-1.5 pb-0.5">${options.map(o => `<button data-cut="${key}" data-value="${o}" aria-pressed="${on === o}" class="${CHIP}${on === o ? CHIP_ON : CHIP_OFF}">${o}</button>`).join('')}</div></div>`;
         $('ds-cut-opts').innerHTML = pick('cutPlate', 'Tabelanın dış kesimi (zemin)', Object.keys(CUT_PLATE), shape)
             + (shape === 'Yok' ? '' : `<div><label class="${LABEL}" for="ds-cut-margin">Dış kesim payı: harften kaç mm uzakta</label><input id="ds-cut-margin" type="number" inputmode="decimal" min="1" max="1000" step="1" value="${s.cutMargin || ''}" placeholder="Otomatik: ${plateMargin()}" class="${FIELD}"></div>`)
@@ -668,6 +673,22 @@
         showToast(state[mode].bg === PHOTO && !photos[mode] ? 'Tasarım açıldı, fotoğrafı yeniden seçin' : 'Tasarım açıldı');
     }
 
+    // Teklif istekleri ve müşteri sayfası için dışarı açılan kısım
+    window.Tasarim = {
+        get() {
+            cost = calculate();
+            const s = state[mode], d = defaultsFor(mode), params = {};
+            for (const k of [...MODES[mode].controls.map(c => c.key), 'pos', 'quad']) if (s[k] !== undefined && JSON.stringify(s[k]) !== JSON.stringify(d[k])) params[k] = s[k];
+            return { mode, label: MODES[mode].label, params, size: cost.size, detail: cost.detail, text: s.text.replace(/\s+/g, ' ').trim(), photo: Boolean(usesPhoto() || (mode === 'folyo' && images.design)), price: cost.final, vat: s.vat };
+        },
+        set(m, raw, name = '') {
+            if (!MODES[m]) return;
+            mode = m; state[m] = cleanParams(m, raw); images.design = null; projectName = name;
+            if ($('ds-name')) $('ds-name').value = name;
+            if (opened) { renderControls(); redraw(); }
+        }
+    };
+
     window.openStudio = async () => {
         if (opened) { redraw(); return; }
         opened = true; canvas = $('ds-canvas'); ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -686,6 +707,7 @@
             if (d.number) setNumber(d.number, e.target.value, false);
         };
         box.onchange = e => { if (e.target.dataset.number) setNumber(e.target.dataset.number, e.target.value, true); };
+        if (!CUSTOMER) {
         const setPrice = el => { appData.designPrices = { ...appData.designPrices, [el.dataset.price]: Math.max(0, Number(el.value) || 0) }; };
         $('ds-prices').oninput = e => { if (e.target.dataset.price) setPrice(e.target); if ('led' in e.target.dataset) state.neon.ledManual = Math.max(0, Number(e.target.value) || 0); renderSums(); };
         $('ds-prices').onchange = e => { if (e.target.dataset.price) localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); };
@@ -693,14 +715,16 @@
         $('ds-margin').oninput = e => { state[mode].margin = Number(e.target.value); renderSums(); };
         $('ds-vat').onchange = e => { state[mode].vat = e.target.checked; renderSums(); };
         $('ds-name').oninput = e => { projectName = e.target.value; };
+        $('ds-save').onclick = saveDesign; $('ds-order').onclick = toOrder; $('ds-saved').onclick = savedClick; bindCut();
+        }
         $('ds-photo-file').onchange = e => onFile(e.target, 'photo'); $('ds-design-file').onchange = e => onFile(e.target, 'design');
-        $('ds-save').onclick = saveDesign; $('ds-order').onclick = toOrder; $('ds-share').onclick = shareImage; $('ds-saved').onclick = savedClick;
+        $('ds-share').onclick = shareImage;
         canvas.onpointerdown = startDrag; canvas.onpointermove = moveDrag; canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
-        bindCut(); renderControls();
+        renderControls();
         await Promise.allSettled([...Object.entries(FONTS), ['Inter', 700]].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Aşğıİ')));
-        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=8'; j.onload = j.onerror = r; document.head.append(j); });
-        if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor. Fiyat hesabını kullanabilirsiniz.' : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
+        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=9'; j.onload = j.onerror = r; document.head.append(j); });
+        if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor.' + (CUSTOMER ? ' Yazı ve ölçüyü seçip yine de teklif alabilirsiniz.' : ' Fiyat hesabını kullanabilirsiniz.') : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
         ready = true; renderSums(); redraw();
-        setTimeout(() => [...engine().files, './kesim/kesim.js?v=8', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
+        if (!CUSTOMER) setTimeout(() => [...engine().files, './kesim/kesim.js?v=9', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
     };
 })();

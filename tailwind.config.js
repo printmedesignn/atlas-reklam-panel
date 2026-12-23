@@ -1,5 +1,5 @@
 // tailwind.css bu dosyadan üretilir. index.html veya tasarim.js içine yeni sınıf eklenince:
-// npx tailwindcss@3 -i tailwind.input.css -o tailwind.css --minify
+// npx tailwindcss@3 -i tailwind.input.css -o tailwind.css --minify && node kaynak/tema.mjs
 module.exports = {
   content: ['./index.html', './tasarim.js', './hareket.js', './teklif.js', './kayit.js', './takip.js', './usta.html', './usta.js', './musteri.html', './musteri.js'],
   safelist: ['grid-cols-5'], // önbellekte kalmış eski sayfanın alt menüsü bozulmasın

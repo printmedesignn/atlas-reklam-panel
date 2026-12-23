@@ -1,11 +1,12 @@
 const CACHE_PREFIX = "atlas-reklam-";
 // Yeni sürümde bu numarayı ve index.html / tasarim.js içindeki ?v= numaralarını birlikte artır.
-const CACHE_NAME = CACHE_PREFIX + "v18";
+const CACHE_NAME = CACHE_PREFIX + "v19";
 const ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
   "./tailwind.css",
+  "./tema.js",
   "./fonts.css",
   "./tasarim.js",
   "./hareket.js",
@@ -57,10 +58,19 @@ self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(ASSETS.map((path) => new Request(path, { cache: "reload" }))))
+      .then((cache) => Promise.all(ASSETS.map(async (path) => {
+        const response = await fetch(new Request(path, { cache: "reload" }));
+        if (!response.ok) throw new Error(path);
+        await cache.put(path, plain(response));
+      })))
       .then(() => self.skipWaiting())
   );
 });
+
+// Bazı sunucular index.html adresini "/" adresine yönlendirir. Tarayıcı yönlendirilmiş cevabı sayfa olarak kabul etmez, düz kopyası verilir.
+function plain(response) {
+  return response.redirected ? new Response(response.body, { status: response.status, headers: response.headers }) : response;
+}
 
 // Eski sürümlerin önbelleklerini sil.
 self.addEventListener("activate", (event) => {
@@ -93,8 +103,9 @@ self.addEventListener("fetch", (event) => {
 async function networkFirst(event, url) {
   try {
     // no-cache: eski sayfa ile yeni stil karışmasın diye her seferinde sunucuya sorulur.
-    const response = await fetch(event.request.url, { cache: "no-cache" });
-    if (response.ok && !response.redirected) {
+    const got = await fetch(event.request.url, { cache: "no-cache" }), here = new URL(got.url || url).origin === self.location.origin; // başka siteye yönlenen cevap (otel interneti giriş sayfası gibi) saklanmaz
+    const response = here ? plain(got) : got;
+    if (response.ok && here) {
       const copy = response.clone();
       event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => cache.put(url, copy))

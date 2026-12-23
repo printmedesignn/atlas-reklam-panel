@@ -37,7 +37,7 @@ function baslat() {
 
     // İşletme sahibi kendi telefonunda bir istek linkine dokunursa panel açılır.
     if (code) {
-        if (owner) { location.replace('./index.html#teklif=' + code); return; }
+        if (owner) { location.replace('./panel#teklif=' + code); return; }
     }
     const number = Teklif.phone(linkNumber) || Teklif.FIRMA; // panelde başka numara yazılıysa linkte gelir
 

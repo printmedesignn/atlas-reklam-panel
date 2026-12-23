@@ -1,7 +1,9 @@
 {
   "name": "Atlas Reklam Panel",
   "short_name": "Atlas Reklam",
-  "start_url": "./index.html",
+  "id": "index.html",
+  "start_url": "./panel",
+  "scope": "./panel",
   "display": "standalone",
   "background_color": "#12182b",
   "theme_color": "#f59e0b",

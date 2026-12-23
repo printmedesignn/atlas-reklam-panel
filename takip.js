@@ -4,7 +4,7 @@
     const CARD = 'bg-[#161a23] border border-[#262c3a] rounded-2xl p-3.5', BTN = 'text-[11px] font-semibold px-3 py-1.5 rounded-lg border';
     const GREEN = `${BTN} text-emerald-400 bg-emerald-500/10 border-emerald-500/30`, CYAN = `${BTN} text-cyan-400 bg-cyan-500/10 border-cyan-500/30`, GREY = `${BTN} text-slate-300 bg-[#0d0f14] border-[#262c3a]`;
     const at = iso => new Date(`${iso}T00:00:00`).getTime(), days = iso => Math.round((at(localDate()) - at(iso)) / DAY) || 0;
-    const orders = () => appData.orders || [], byId = id => orders().find(o => String(o.id) === String(id)), page = () => new URL('./musteri.html', location.href.split('#')[0]).href;
+    const orders = () => appData.orders || [], byId = id => orders().find(o => String(o.id) === String(id)), page = () => new URL('./', location.href.split('#')[0]).href;
     const map = a => `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(a)}`;
     const nice = iso => { const d = -days(iso); return d === 0 ? 'Bugün' : d === 1 ? 'Yarın' : new Date(at(iso)).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' }); };
     const left = o => Math.max(0, o.total - o.deposit);

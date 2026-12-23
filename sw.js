@@ -1,9 +1,8 @@
 const CACHE_PREFIX = "atlas-reklam-";
-// Yeni sürümde bu numarayı ve index.html / tasarim.js içindeki ?v= numaralarını birlikte artır.
-const CACHE_NAME = CACHE_PREFIX + "v20";
+// Yeni sürümde bu numarayı ve panel.html / tasarim.js içindeki ?v= numaralarını birlikte artır.
+const CACHE_NAME = CACHE_PREFIX + "v21";
 const ASSETS = [
-  "./",
-  "./index.html",
+  "./panel.html",
   "./manifest.json",
   "./tailwind.css",
   "./tema.js",
@@ -48,6 +47,9 @@ const ASSETS = [
 ];
 const ASSET_URLS = ASSETS.map((path) => new URL(path, self.location).href);
 
+// Panelin iki adresi vardır (/panel ve /panel.html), ikisi de aynı dosyadır.
+const PANEL = new URL("./panel", self.location).href;
+
 // Doku fotoğrafları büyüktür ve değişmez: ilk kullanımda saklanır, sonra önbellekten gelir.
 // Ayrı önbellekte durur ki her güncellemede yeniden inmesin; dosyalar değişirse numarayı artır.
 const PHOTO_CACHE = CACHE_PREFIX + "doku-1";
@@ -68,7 +70,7 @@ self.addEventListener("install", (event) => {
   );
 });
 
-// Bazı sunucular index.html adresini "/" adresine yönlendirir. Tarayıcı yönlendirilmiş cevabı sayfa olarak kabul etmez, düz kopyası verilir.
+// Bazı sunucular panel.html adresini "/panel" adresine yönlendirir. Tarayıcı yönlendirilmiş cevabı sayfa olarak kabul etmez, düz kopyası verilir.
 function plain(response) {
   return response.redirected ? new Response(response.body, { status: response.status, headers: response.headers }) : response;
 }
@@ -93,7 +95,7 @@ self.addEventListener("activate", (event) => {
 // Diğer istekler (API, dış siteler, POST) tarayıcıya bırakılır.
 self.addEventListener("fetch", (event) => {
   const { request } = event;
-  const url = request.url.split(/[?#]/)[0];
+  const path = request.url.split(/[?#]/)[0], url = path === PANEL ? PANEL + ".html" : path;
   if (request.method !== "GET") return;
   if (url.startsWith(PHOTO_DIR)) return event.respondWith(cacheFirst(event, url, PHOTO_CACHE));
   if (CUT_DIRS.some((dir) => url.startsWith(dir))) return event.respondWith(cacheFirst(event, url, CACHE_NAME));

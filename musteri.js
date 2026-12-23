@@ -52,6 +52,8 @@ function baslat() {
         showToast('Şimdi kendi yazınızı yazın');
     };
 
+    if (hash.has('s')) return status(hash.get('s'), number);
+
     const shared = Teklif.unpack(code);
     if (shared) { Tasarim.set(shared.mode, shared.params); $('mu-intro').innerHTML = `<h1 class="text-2xl font-extrabold text-white leading-tight">Tabela tasarımınız</h1><p class="text-sm text-slate-400 mt-1.5">İsterseniz değiştirip yeniden teklif alabilirsiniz.</p>`; }
     openStudio();
@@ -68,16 +70,71 @@ function baslat() {
     };
     $('mu-close').onclick = () => dialog.close();
     dialog.onclick = e => { if (e.target === dialog) dialog.close(); };
-    $('mu-form').onsubmit = e => {
+    $('mu-form').onsubmit = async e => {
         e.preventDefault();
         const d = Tasarim.get(), name = $('mu-name').value.trim(), raw = $('mu-phone').value.trim(), city = $('mu-city').value.trim(), note = $('mu-note').value.trim();
         if (!name) return fail('Adınızı yazın.');
         if (raw.replace(/\D/g, '').length < 7) return fail('Telefon numaranız eksik görünüyor, kontrol edin.'); // farklı yazımlar engellenmez, mesajda aynen gider
         fail(''); keep({ name, phone: raw, city });
         const q = { id: Date.now(), mode: d.mode, params: d.params, name, phone: Teklif.phone(raw), city, note, size: d.size, text: d.text, photo: d.photo };
+        // Resim büyüktür: gitmesi beklenir. Gitmezse müşteriden sohbete eklemesi istenir.
+        const button = $('mu-send'), images = d.photo ? Tasarim.images() : {}; let sent = '';
+        button.disabled = true; button.textContent = d.photo ? 'Resminiz gönderiliyor…' : 'Gönderiliyor…';
+        const drop = Teklif.drop(q, images); if (d.photo) sent = await Promise.race([drop, new Promise(r => setTimeout(r, 20000, ''))]);
+        button.disabled = false; button.textContent = 'WhatsApp ile Gönder';
+        const PHOTO_LINE = d.photo && (sent === 'foto' ? 'Kendi resmimi de tasarıma ekledim.' : 'Kendi resmimi bu sohbete ekleyeceğim.');
         const link = `${location.origin}${location.pathname}${number === Teklif.FIRMA ? '' : `?w=${number}`}#t=${Teklif.pack(q)}`;
-        const text = ['Merhaba, fiyat teklifi almak istiyorum.', '', `*Ad:* ${name}`, `*Telefon:* ${raw}`, city ? `*Yer:* ${city}` : null, `*Tabela:* ${d.label}${d.text ? ` "${d.text}"` : ''}`, `*Ölçü:* ${d.size}`, `*Detay:* ${d.detail}`, note ? `*Not:* ${note}` : null, d.photo && 'Kendi resmimi de gönderiyorum.', '', `Tasarım: ${link}`].filter(l => typeof l === 'string').join('\n');
-        Teklif.drop(q);
-        dialog.close(); showToast('WhatsApp açılıyor, mesajı gönderin'); Teklif.go(Teklif.whatsapp(number, text));
+        const text = ['Merhaba, fiyat teklifi almak istiyorum.', '', `*Ad:* ${name}`, `*Telefon:* ${raw}`, city ? `*Yer:* ${city}` : null, `*Tabela:* ${d.label}${d.text ? ` "${d.text}"` : ''}`, `*Ölçü:* ${d.size}`, `*Detay:* ${d.detail}`, note ? `*Not:* ${note}` : null, PHOTO_LINE, '', `Tasarım: ${link}`].filter(l => typeof l === 'string').join('\n');
+        dialog.close(); showToast(d.photo && sent !== 'foto' ? 'Resminizi de WhatsApp sohbetine ekleyin' : 'WhatsApp açılıyor, mesajı gönderin'); Teklif.go(Teklif.whatsapp(number, text));
     };
+}
+
+// Gizli linkle açılan sayfa: müşteri teklifini görüp onaylar, sonra aynı linkten siparişini izler.
+async function status(token, number) {
+    const $ = id => document.getElementById(id), box = $('mu-status'), CARD = 'bg-[#161a23] border border-[#262c3a] rounded-2xl p-4';
+    const URUN = { neon: 'Neon tabela', kutu: 'Kutu harf', folyo: 'Cam folyo' }, ADIM = [['Tasarım', 'Tasarım hazırlanıyor'], ['Sakarya Üretim', 'Üretimde'], ['Hazır/Montaj', 'Montaja hazır'], ['Teslim Edildi', 'Teslim edildi']];
+    const day = v => new Date(typeof v === 'number' ? v : `${v}T00:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
+    const talk = text => `<a href="${esc(Teklif.whatsapp(number, text))}" target="_blank" rel="noopener" class="block w-full text-center bg-[#0d0f14] border border-emerald-500/40 text-emerald-400 text-sm font-bold py-3 rounded-xl">WhatsApp'tan Yazın</a>`;
+    ['mu-intro', 'mu-samples', 'mu-bar', 'ds-modes', 'ds-controls', 'ds-help'].forEach(id => $(id).classList.add('hidden'));
+    box.classList.remove('hidden');
+    let shown = '', design = '';
+    async function load() {
+        const x = await Teklif.follow(token || '');
+        if (x === undefined) { if (!shown) { box.innerHTML = `<div class="${CARD} space-y-3 text-center"><p class="text-sm text-slate-300">Bağlantı kurulamadı, interneti kontrol edin.</p><button id="st-again" class="w-full bg-amber-500 text-[#0d0f14] text-sm font-bold py-3 rounded-xl">Tekrar Dene</button></div>`; $('st-again').onclick = load; $('mu-studio').classList.add('hidden'); } return; }
+        const now = JSON.stringify(x); if (now === shown) return; shown = now;
+        const q = x && Teklif.unpack(x.kod); $('mu-studio').classList.toggle('hidden', !q);
+        if (!x) box.innerHTML = `<div class="${CARD} space-y-3"><h1 class="text-xl font-extrabold text-white">Bu link artık geçerli değil</h1><p class="text-sm text-slate-400">Güncel bilgi için bize yazabilirsiniz.</p>${talk('Merhaba, linkim açılmıyor. Yardımcı olur musunuz?')}</div>`;
+        else if (x.tur === 'teklif') offer(x); else order(x);
+        if (q && x.kod !== design) { design = x.kod; if (q.params.bg === 'Kendi fotoğrafım') delete q.params.bg; /* fotoğraf linkte yok, örnek duvar gösterilir */ Tasarim.set(q.mode, q.params); openStudio(); }
+    }
+    function offer(x) {
+        const late = Date.now() > x.son, money = formatTL(x.fiyat);
+        box.innerHTML = `<div><p class="text-sm text-slate-400">Merhaba ${esc(x.ad)},</p><h1 class="text-2xl font-extrabold text-white leading-tight">Teklifiniz hazır</h1></div>
+            <div class="${CARD} space-y-3"><p class="text-sm text-slate-300">${esc(URUN[x.tur2] || 'Tabela')}${x.yazi ? ` "${esc(x.yazi)}"` : ''}, ${esc(x.olcu)}</p><p><span class="text-3xl font-extrabold text-amber-400">${money}</span> <span class="text-xs text-slate-400">${esc(x.kdv)}</span></p>
+            ${x.not ? `<p class="text-sm text-slate-300">${esc(x.not)}</p>` : ''}<p class="text-xs text-slate-400">${late ? 'Bu teklifin süresi doldu, yenisi için bize yazın.' : `${day(x.son - 1)} gününe kadar geçerli`}</p>
+            ${late ? '' : '<button id="st-ok" class="w-full bg-emerald-500 text-[#0d0f14] text-base font-extrabold py-3.5 rounded-xl">Teklifi Onayla</button>'}<p id="st-msg" role="alert" class="hidden text-xs font-semibold text-rose-400"></p>${talk(`Merhaba, ${x.yazi ? `"${x.yazi}" ` : ''}teklifim hakkında bir sorum var.`)}</div>`;
+        const b = $('st-ok'); if (!b) return; let sure = false;
+        b.onclick = async () => {
+            if (!sure) { sure = true; b.textContent = `${money} (${x.kdv}), onaylıyorum`; return; }
+            b.disabled = true; b.textContent = 'Gönderiliyor…';
+            if (await Teklif.approve(token, x.fiyat)) return done(x);
+            const y = await Teklif.follow(token); // teklif bu arada değişmiş olabilir
+            if (y && JSON.stringify(y) !== shown) { shown = ''; load(); showToast('Teklif güncellendi, yeniden bakın'); return; }
+            if (y) { try { if (localStorage.getItem('atlas_onay') === token) return done(x); } catch (e) {} }
+            b.disabled = false; sure = false; b.textContent = 'Teklifi Onayla'; $('st-msg').textContent = 'Onay gönderilemedi. Tekrar deneyin ya da WhatsApp\'tan yazın.'; $('st-msg').classList.remove('hidden');
+        };
+        try { if (localStorage.getItem('atlas_onay') === token && !late) done(x); } catch (e) {}
+    }
+    function done(x) {
+        try { localStorage.setItem('atlas_onay', token); } catch (e) {}
+        box.innerHTML = `<div class="${CARD} space-y-3"><h1 class="text-2xl font-extrabold text-emerald-400">Onayınız alındı</h1><p class="text-sm text-slate-300">${esc(x.ad)}, teşekkür ederiz. Siparişiniz işleme alınınca durumunu bu linkten izleyebilirsiniz.</p>${talk(`Merhaba, ${x.yazi ? `"${x.yazi}" için ` : ''}${formatTL(x.fiyat)} teklifinizi onayladım.`)}</div>`;
+    }
+    function order(x) {
+        const at = ADIM.findIndex(a => a[0] === x.durum);
+        box.innerHTML = `<div><p class="text-sm text-slate-400">Merhaba ${esc(x.ad)},</p><h1 class="text-2xl font-extrabold text-white leading-tight">${at === 3 ? 'Tabelanız teslim edildi' : 'Siparişiniz sürüyor'}</h1><p class="text-sm text-slate-400 mt-1">${esc(x.urun)} • ${esc(x.olcu)}</p></div>
+            <ol class="${CARD} space-y-3.5">${ADIM.map((a, i) => `<li class="flex items-center gap-3" ${i === at ? 'aria-current="step"' : ''}><span class="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-extrabold ${i <= at ? 'bg-amber-500 text-[#0d0f14]' : 'bg-[#0d0f14] border border-[#262c3a] text-slate-500'}">${i < at || at === 3 ? '✓' : i + 1}</span><span class="text-sm ${i === at ? 'font-bold text-white' : 'text-slate-400'}">${a[1]}</span></li>`).join('')}</ol>
+            <div class="${CARD} space-y-3">${at < 3 ? `<p class="text-sm text-slate-300">${x.montaj ? `Montaj günü: <strong class="text-white">${day(x.montaj)}</strong>` : `Tahmini teslim: <strong class="text-white">${day(x.teslim)}</strong>`}</p>` : ''}${talk(`Merhaba, ${x.urun} siparişim hakkında yazıyorum.`)}</div>`;
+    }
+    await load();
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('st-ok')) load(); });
 }

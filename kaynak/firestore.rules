@@ -1,20 +1,53 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Panele girebilecek e-postalar (küçük harfle). Her biri için önce Authentication > Users içinde hesap açın.
-    function ekip() {
-      return request.auth != null && request.auth.token.email in ['EPOSTA_BURAYA'];
+    // Panele girenler ve ustalar (küçük harfle). Önce Authentication > Users içinde hesap açın.
+    function patron() {
+      return request.auth != null && request.auth.token.email in ['PATRON_EPOSTA'];
+    }
+    function usta() {
+      return request.auth != null && request.auth.token.email in ['USTA_EPOSTA'];
     }
     match /kayit/{id} {
-      allow read, write: if ekip();
+      allow read, write: if patron();
+    }
+    match /fotolar/{id} {
+      allow read, write: if patron();
+      allow get: if usta();
+    }
+    // Ustanın gördüğü işler: fiyat yoktur, usta yalnız durumu değiştirir.
+    match /isler/{id} {
+      allow read, write: if patron();
+      allow read: if usta();
+      allow update: if usta()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['durum', 'usta'])
+        && request.resource.data.usta == true
+        && request.resource.data.durum in ['Tasarım', 'Sakarya Üretim', 'Hazır/Montaj', 'Teslim Edildi'];
+    }
+    // Müşterinin teklif ve takip sayfası: yalnız gizli linki bilen açar, liste alınamaz.
+    match /takip/{id} {
+      allow get: if true;
+      allow list, write: if patron();
+    }
+    match /onaylar/{id} {
+      allow read, delete: if patron();
+      allow create: if request.resource.data.keys().hasOnly(['fiyat', 'zaman'])
+        && request.resource.data.zaman == request.time
+        && get(/databases/$(database)/documents/takip/$(id)).data.tur == 'teklif'
+        && get(/databases/$(database)/documents/takip/$(id)).data.fiyat == request.resource.data.fiyat
+        && get(/databases/$(database)/documents/takip/$(id)).data.son >= request.time.toMillis();
     }
     // Müşteri yalnız istek bırakabilir; okuyamaz, değiştiremez, silemez.
     match /istekler/{id} {
-      allow read, delete: if ekip();
-      allow create: if request.resource.data.keys().hasOnly(['kod', 'zaman'])
+      allow read, delete: if patron();
+      allow create: if request.resource.data.keys().hasOnly(['kod', 'zaman', 'foto', 'gorsel'])
         && request.resource.data.kod is string
         && request.resource.data.kod.size() < 8000
-        && request.resource.data.zaman == request.time;
+        && request.resource.data.zaman == request.time
+        && request.resource.data.get('foto', '') is string
+        && request.resource.data.get('foto', '').size() < 460000
+        && request.resource.data.get('gorsel', '') is string
+        && request.resource.data.get('gorsel', '').size() < 460000;
     }
   }
 }

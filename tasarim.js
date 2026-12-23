@@ -3,7 +3,8 @@
 // index.html içindeki appData, persistData, esc, formatTL, askConfirm, showToast, switchTab, localDate kullanılır.
 (() => {
     const CW = 1200;
-    const CUSTOMER = document.body.dataset.page === 'musteri'; // müşteri sayfasında fiyat ve lazer çizimi yoktur
+    const PAGE = document.body.dataset.page, CUSTOMER = PAGE === 'musteri', PLAIN = CUSTOMER || PAGE === 'usta'; // PLAIN: fiyat ve kayıt bölümü olmayan sayfa
+    // // müşteri sayfasında fiyat ve lazer çizimi yoktur
     const $ = id => document.getElementById(id);
 
     // ---------- Seçenekler ----------
@@ -401,7 +402,7 @@
         renderPrices(); renderCutOptions();
     }
     function renderPrices() {
-        if (CUSTOMER) return renderSums();
+        if (PLAIN) return renderSums();
         const s = state[mode];
         cost = calculate();
         const led = mode === 'neon' ? `<div><label class="${LABEL}" for="ds-led">Neon metresi (boş = otomatik)</label><input id="ds-led" type="number" inputmode="decimal" min="0" step="0.1" data-led value="${s.ledManual || ''}" placeholder="Otomatik" class="${FIELD}"></div>` : '';
@@ -412,7 +413,7 @@
     function renderSums() {
         const s = state[mode];
         cost = calculate();
-        if (CUSTOMER) { $('ds-size').textContent = cost.size; return; }
+        if (PLAIN) { $('ds-size').textContent = cost.size; return; }
         $('ds-waste-val').textContent = s.waste; $('ds-margin-val').textContent = s.margin;
         const line = (a, b, cls = 'text-slate-200') => `<div class="flex justify-between gap-3"><span class="text-slate-400">${a}</span><span class="${cls} font-semibold shrink-0">${b}</span></div>`;
         $('ds-rows').innerHTML = cost.rows.map(r => line(r.label + (r.unit ? ` <span class="text-slate-500">(${nf(r.qty)} ${r.unit})</span>` : ''), formatTL(Math.round(r.sum)))).join('')
@@ -527,7 +528,7 @@
         return Math.max(room, mode === 'kutu' ? Math.round((s.cutCap || s.height * 10) * 0.3) : mode === 'neon' && plateShape() !== 'Yazıyı Saran' ? 50 : 40);
     }
     let cutter = null, cutDrawing = null, cutRun = 0, cutLater = 0, cutSeen = false;
-    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=15').catch(e => { cutter = null; throw e; }));
+    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=16').catch(e => { cutter = null; throw e; }));
     function autoCap() { // tasarımdaki ölçünün mm karşılığı
         const s = state[mode];
         if (mode === 'neon') return { width: s.width * 10 };
@@ -696,9 +697,30 @@
         appData.savedDesigns.unshift({ id: Date.now(), date: localDate(), title: title(), mode, size: cost.size, price: cost.final, params: JSON.parse(JSON.stringify(state[mode])) });
         persistData(); showToast('Tasarım kaydedildi');
     }
+    const cutParams = () => Object.fromEntries(Object.entries(state[mode]).filter(([k]) => k.startsWith('cut')));
+    // Tedarik listesi: işçilik ve yol dışındaki kalemler, fire dahil
+    function materials() {
+        const s = state[mode], waste = 1 + s.waste / 100, { rows } = calculate(), out = [];
+        for (const r of rows) {
+            if (/iscilik|montaj|uygulama/.test(r.key) || !r.qty) continue;
+            if (r.key === 'kutu_krom' || r.key === 'kutu_normal') out.push({ label: `Kutu harf, ${s.material}, ${s.height} cm`, qty: kutuGeometry().b.letters, unit: 'adet' });
+            else if (r.key === 'kutu_isik') out.push({ label: `Harf ışığı, ${s.lit}, ${s.height} cm`, qty: kutuGeometry().b.letters, unit: 'adet' });
+            else out.push({ label: r.key === 'neon_led' ? `Neon LED, ${s.light}` : r.key === 'neon_pleksi' ? `Pleksi, ${s.plate}` : r.label, qty: Math.round(r.qty * (r.unit === 'adet' ? 1 : waste) * 1000) / 1000, unit: r.unit });
+        }
+        return out;
+    }
+    // Kayda sığacak boyda resim (yaklaşık 330 KB)
+    function small(im, alpha) {
+        for (let max = 1280, quality = 0.82; max > 300; max *= 0.8, quality -= 0.05) {
+            const k = Math.min(1, max / Math.max(im.width, im.height)), c = makeCanvas(im.width * k, im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+            const u = c.toDataURL(alpha ? 'image/webp' : 'image/jpeg', quality); if (u.length < 450000) return u;
+        }
+        return '';
+    }
+    const picture = async u => { if (!/^data:image\/(jpeg|webp|png);base64,/.test(u || '')) return null; const im = new Image(); im.src = u; await im.decode(); const c = makeCanvas(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); return c; };
     function toOrder() {
         const m = MODES[mode];
-        appData.orders.unshift({ id: Date.now(), customer: title(), type: m.orderType, location: 'Düzce', size: `${cost.size} • ${cost.detail}`, due: localDate(new Date(Date.now() + 3 * 86400000)), total: cost.final, deposit: 0, status: 'Tasarım' });
+        appData.orders.unshift({ id: Date.now(), customer: title(), type: m.orderType, location: 'Düzce', size: `${cost.size} • ${cost.detail}`, due: localDate(new Date(Date.now() + 3 * 86400000)), total: cost.final, deposit: 0, status: 'Tasarım', design: { mode, params: { ...Tasarim.get().params, ...cutParams() } }, materials: materials() });
         persistData(); switchTab('orders'); showToast('Siparişlere aktarıldı');
     }
     async function shareImage() {
@@ -753,12 +775,18 @@
             cost = calculate();
             const s = state[mode], d = defaultsFor(mode), params = {};
             for (const k of [...MODES[mode].controls.map(c => c.key), 'pos', 'quad']) if (s[k] !== undefined && JSON.stringify(s[k]) !== JSON.stringify(d[k])) params[k] = s[k];
-            return { mode, label: MODES[mode].label, params, size: cost.size, detail: cost.detail, text: s.text.replace(/\s+/g, ' ').trim(), photo: Boolean(usesPhoto() || (mode === 'folyo' && images.design)), price: cost.final, vat: s.vat };
+            return { mode, label: MODES[mode].label, params, size: cost.size, detail: cost.detail, text: s.text.replace(/\s+/g, ' ').trim(), photo: Boolean(usesPhoto() || (mode === 'folyo' && images.design)), price: cost.final, vat: s.vat, cut: cutParams(), materials: materials() };
         },
-        set(m, raw, name = '') {
+        images: () => ({ foto: usesPhoto() ? small(photos[mode]) : '', gorsel: mode === 'folyo' && images.design ? small(images.design, true) : '' }),
+        async set(m, raw, name = '', pics) { // pics verilirse eski fotoğraf bırakılır
             if (!MODES[m]) return;
             mode = m; state[m] = cleanParams(m, raw); images.design = null; projectName = name;
             if ($('ds-name')) $('ds-name').value = name;
+            if (pics) photos[m] = null;
+            if (opened) { renderControls(); redraw(); }
+            if (!pics || !(pics.foto || pics.gorsel)) return;
+            const [a, b] = await Promise.all([picture(pics.foto).catch(() => null), picture(pics.gorsel).catch(() => null)]);
+            if (a) { a.id = Date.now(); photos[m] = a; } if (b && mode === m) images.design = b;
             if (opened) { renderControls(); redraw(); }
         }
     };
@@ -781,7 +809,8 @@
             if (d.number) setNumber(d.number, e.target.value, false);
         };
         box.onchange = e => { if (e.target.dataset.number) setNumber(e.target.dataset.number, e.target.value, true); };
-        if (!CUSTOMER) {
+        if (!CUSTOMER) bindCut();
+        if (!PLAIN) {
         const setPrice = el => { appData.designPrices = { ...appData.designPrices, [el.dataset.price]: Math.max(0, Number(el.value) || 0) }; };
         $('ds-prices').oninput = e => { if (e.target.dataset.price) setPrice(e.target); if ('led' in e.target.dataset) state.neon.ledManual = Math.max(0, Number(e.target.value) || 0); renderSums(); };
         $('ds-prices').onchange = e => { if (e.target.dataset.price) saveData(); };
@@ -789,16 +818,16 @@
         $('ds-margin').oninput = e => { state[mode].margin = Number(e.target.value); renderSums(); };
         $('ds-vat').onchange = e => { state[mode].vat = e.target.checked; renderSums(); };
         $('ds-name').oninput = e => { projectName = e.target.value; };
-        $('ds-save').onclick = saveDesign; $('ds-order').onclick = toOrder; $('ds-saved').onclick = savedClick; bindCut();
+        $('ds-save').onclick = saveDesign; $('ds-order').onclick = toOrder; $('ds-saved').onclick = savedClick;
         }
         $('ds-photo-file').onchange = e => onFile(e.target, 'photo'); $('ds-design-file').onchange = e => onFile(e.target, 'design');
         $('ds-share').onclick = shareImage;
         canvas.onpointerdown = startDrag; canvas.onpointermove = moveDrag; canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
         renderControls();
         await Promise.allSettled([...Object.entries(FONTS), ['Inter', 700]].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Aşğıİ')));
-        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=15'; j.onload = j.onerror = r; document.head.append(j); });
+        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=16'; j.onload = j.onerror = r; document.head.append(j); });
         if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor.' + (CUSTOMER ? ' Yazı ve ölçüyü seçip yine de teklif alabilirsiniz.' : ' Fiyat hesabını kullanabilirsiniz.') : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
         ready = true; renderSums(); redraw();
-        if (!CUSTOMER) setTimeout(() => [...engine().files, './kesim/kesim.js?v=15', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
+        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=16', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
     };
 })();

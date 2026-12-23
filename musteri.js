@@ -1,5 +1,4 @@
 // Müşteri sayfası: örnekler, tasarım ve WhatsApp ile teklif isteği. Fiyat hesabı burada görünmez.
-const WHATSAPP = ''; // Numara buraya yazılırsa (905xxxxxxxxx) her müşteri bu numaraya yönlenir; boşsa linkteki numara kullanılır.
 
 // tasarim.js'in beklediği ortak işlevler (panelin kayıtlarına dokunmaz)
 const appData = {};
@@ -35,8 +34,7 @@ function baslat() {
     if (code) {
         if (owner) { location.replace('./index.html#teklif=' + code); return; }
     }
-    if (Teklif.phone(linkNumber)) keep({ w: Teklif.phone(linkNumber) });
-    const number = Teklif.phone(WHATSAPP) || Teklif.phone(kept.w) || Teklif.phone(owner);
+    const number = Teklif.phone(linkNumber) || Teklif.FIRMA; // panelde başka numara yazılıysa linkte gelir
 
     $('mu-gallery').innerHTML = ORNEKLER.map(o => `<button data-sample="${o.id}" class="snap-start shrink-0 w-44 text-left bg-[#161a23] border border-[#262c3a] rounded-2xl overflow-hidden"><img src="./galeri/${o.id}.jpg" alt="" width="480" height="360" loading="lazy" class="w-full aspect-[4/3] object-cover"><span class="block px-3 py-2.5 text-xs font-bold text-slate-100">${o.ad}</span></button>`).join('');
     $('mu-gallery').onclick = e => {
@@ -54,7 +52,6 @@ function baslat() {
 
     const dialog = $('mu-dialog'), fail = msg => { $('mu-error').textContent = msg; $('mu-error').classList.toggle('hidden', !msg); };
     $('mu-ask').onclick = () => {
-        if (!number) { showToast('Bu link eksik, firmadan yeni link isteyin'); return; }
         const d = Tasarim.get();
         if (d.mode !== 'folyo' && !d.text) { showToast('Önce tabelanın yazısını yazın'); return; }
         $('mu-summary').textContent = [d.label, d.text && `"${d.text}"`, d.size].filter(Boolean).join(' • ');
@@ -71,7 +68,7 @@ function baslat() {
         if (raw.replace(/\D/g, '').length < 7) return fail('Telefon numaranız eksik görünüyor, kontrol edin.'); // farklı yazımlar engellenmez, mesajda aynen gider
         fail(''); keep({ name, phone: raw, city });
         const q = { id: Date.now(), mode: d.mode, params: d.params, name, phone: Teklif.phone(raw), city, note, size: d.size, text: d.text, photo: d.photo };
-        const link = `${location.origin}${location.pathname}?w=${number}#t=${Teklif.pack(q)}`;
+        const link = `${location.origin}${location.pathname}${number === Teklif.FIRMA ? '' : `?w=${number}`}#t=${Teklif.pack(q)}`;
         const text = ['Merhaba, fiyat teklifi almak istiyorum.', '', `*Ad:* ${name}`, `*Telefon:* ${raw}`, city ? `*Yer:* ${city}` : null, `*Tabela:* ${d.label}${d.text ? ` "${d.text}"` : ''}`, `*Ölçü:* ${d.size}`, `*Detay:* ${d.detail}`, note ? `*Not:* ${note}` : null, d.photo && 'Kendi resmimi de gönderiyorum.', '', `Tasarım: ${link}`].filter(l => typeof l === 'string').join('\n');
         dialog.close(); showToast('WhatsApp açılıyor, mesajı gönderin'); Teklif.go(Teklif.whatsapp(number, text));
     };

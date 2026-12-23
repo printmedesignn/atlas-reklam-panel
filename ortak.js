@@ -1,5 +1,6 @@
 // Müşteri sayfası ile panelin ortak parçası: teklif isteğini linke çevirir ve linkten okur.
 (() => {
+    const FIRMA = '905444045936'; // tekliflerin geldiği WhatsApp numarası; değişirse yalnız burayı değiştirin
     const MODES = ['neon', 'kutu', 'folyo'];
     const str = (v, max) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, max);
     // 0532..., +90 532..., 532... yazımlarını WhatsApp biçimine çevirir; olmuyorsa boş döner.
@@ -35,5 +36,5 @@
     }
     const whatsapp = (to, text) => `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
     function go(url) { if (!window.open(url, '_blank')) location.href = url; }
-    window.Teklif = { phone, clean, pack, unpack, whatsapp, go };
+    window.Teklif = { FIRMA, phone, clean, pack, unpack, whatsapp, go };
 })();

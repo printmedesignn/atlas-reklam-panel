@@ -5,7 +5,8 @@
     const list = () => (Array.isArray(appData.quotes) ? appData.quotes : (appData.quotes = []));
     const find = id => list().find(q => q.id === Number(id));
     const page = () => new URL('./musteri.html', location.href.split('#')[0]).href;
-    const customerLink = () => `${page()}?w=${appData.whatsapp}`;
+    const suffix = () => (appData.whatsapp && appData.whatsapp !== Teklif.FIRMA ? `?w=${appData.whatsapp}` : ''); // sabit numaradan farklıysa linke eklenir
+    const customerLink = () => page() + suffix();
     let active = 0; // Tasarım sekmesinde fiyatlanan istek
 
     function render() {
@@ -31,7 +32,7 @@
                 </div>
             </div>`).join('') : '<div class="bg-[#161a23] border border-[#262c3a] rounded-2xl p-4 text-center text-xs text-slate-400">Henüz teklif isteği yok. Müşteri sayfanızın linkini paylaşın.</div>';
         const ready = Boolean(appData.whatsapp);
-        if (document.activeElement !== $('quote-phone')) $('quote-phone').value = ready ? '0' + appData.whatsapp.slice(2) : '';
+        if (document.activeElement !== $('quote-phone')) $('quote-phone').value = '0' + (appData.whatsapp || Teklif.FIRMA).slice(2);
         $('quote-link-box').classList.toggle('hidden', !ready);
         if (!ready) $('quote-setup').open = true;
         bar();
@@ -77,7 +78,7 @@
         e.preventDefault();
         const q = find(active), price = Math.round(Number($('quote-price').value)), now = Tasarim.get(), note = $('quote-note').value.trim();
         if (!q || !(price > 0)) return;
-        const link = `${page()}${appData.whatsapp ? `?w=${appData.whatsapp}` : ''}#t=${Teklif.pack({ id: q.id, mode: now.mode, params: now.params, name: q.name, size: now.size, text: now.text })}`;
+        const link = `${customerLink()}#t=${Teklif.pack({ id: q.id, mode: now.mode, params: now.params, name: q.name, size: now.size, text: now.text })}`;
         const text = [`Merhaba ${q.name}, ATLAS REKLAM'dan yazıyoruz.`, '', `${MODE[now.mode]} tabela${now.text ? ` "${now.text}"` : ''}, ${now.size}`, `*Teklifimiz: ${formatTL(price)}* (${$('quote-vat').value})`, note, '', `Tasarımınız: ${link}`].filter((l, i, a) => l || a[i - 1]).join('\n');
         Object.assign(q, { price, status: 'Teklif Verildi', mode: now.mode, params: now.params, size: now.size, text: now.text });
         active = 0; closeAllModals(); persistData(); Teklif.go(Teklif.whatsapp(q.phone, text));

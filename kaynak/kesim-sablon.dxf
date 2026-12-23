@@ -505,7 +505,7 @@ $SPLINESEGS
   9
 $HANDSEED
   5
-36
+37
   9
 $SURFTAB1
  70
@@ -1444,6 +1444,28 @@ DELIK
 0
  62
 6
+  6
+Continuous
+370
+-3
+390
+13
+  0
+LAYER
+  5
+36
+330
+1
+100
+AcDbSymbolTableRecord
+100
+AcDbLayerTableRecord
+  2
+KABLO
+ 70
+0
+ 62
+30
   6
 Continuous
 370

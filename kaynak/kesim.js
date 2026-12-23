@@ -132,6 +132,48 @@ function drill(plate, solid, targets, d, inset, taken) {
     return out;
 }
 
+// Harf içi kablo delikleri: harfler toplam kablo en kısa olacak şekilde birbirine bağlanır, her atlamada delikler karşılıklı en yakın yere konur.
+// Beslemesi olan harfe ana kablo için de delik düşer. Delik harf kenarından en az `edge` mm içeridedir; ince harfte pay azaltılır.
+function wiring(solid, { d, edge, feed, cells }) {
+    const mm = p => [p.x / U, p.y / U], far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), outer = solid.filter(p => area(p) > 0), inner = solid.filter(p => area(p) < 0);
+    const step = Math.max(0.4, Math.max(boxOf(solid).w, boxOf(solid).h) / 2500), islands = [], thin = [];
+    for (const o of outer) {
+        const body = intersect([o, ...inner], [o], FillRule.NonZero), box = boxOf([o]); let room = [];
+        for (const e of [...new Set([edge, Math.min(edge, 1), Math.min(edge, 0.5)])]) {
+            room = inflatePaths(body, -(d / 2 + e) * U, JoinType.Round, EndType.Polygon, 2, 0.01 * U);
+            if (cells) room = cells.flatMap(c => intersect(room, inflatePaths(c.rect, -(d / 2 + 1) * U, JoinType.Miter, EndType.Polygon, 2), FillRule.NonZero)); // ek yerine delik gelmez
+            if (room.length) break;
+        }
+        const pts = []; for (const r of room) r.forEach((p, i) => { const a = mm(p), b = mm(r[(i + 1) % r.length]), n = Math.max(1, Math.ceil(far(a, b) / step)); for (let k = 0; k < n; k++) { const q = mix(a, b, k / n); if (!pts.length || far(q, pts[pts.length - 1]) >= step * 0.9) pts.push(q); } });
+        if (pts.length) islands.push({ box, pts, few: pts.filter((_, i) => i % Math.ceil(pts.length / 140) === 0), holes: [] }); else thin.push(box);
+    }
+    // Eşit uzaklıkta alttaki seçilir: kablolar aynı hizada durur
+    const nearest = (A, B) => { let best = Infinity, pair = null; for (const p of A) for (const q of B) { const c = far(p, q) + (p[1] + q[1]) * 0.001; if (c < best) { best = c; pair = [p, q]; } } return pair; };
+    // Bütün noktalar yerine önce yakın olabilecekler ayıklanır, sonuç aynıdır
+    const closest = (a, b) => {
+        const gap = o => o.few.reduce((m, p, i) => Math.max(m, i ? Math.min(far(p, o.few[i - 1]), step * 200) : 0), 0) + step * 2, [p, q] = nearest(a.few, b.few), D = far(p, q) + 1;
+        const keep = (A, o) => { const lim = D + gap(o); return A.filter(x => o.few.some(y => far(x, y) <= lim)); }, A = keep(a.pts, b); return nearest(A, keep(b.pts, a));
+    };
+    const links = [];
+    islands.forEach((a, i) => islands.slice(0, i).forEach((b, j) => { const [p, q] = nearest(a.few, b.few); links.push([far(p, q), i, j]); }));
+    const group = islands.map((_, i) => i), root = i => (group[i] === i ? i : root(group[i])), routes = [], spacing = d + 2;
+    const settle = (own, p, to, limit) => { // yakında delik varsa o kullanılır, harf boşuna delinmez
+        const near = own.holes.filter(h => far(h, to) <= limit || far(h, p) < spacing).sort((x, y) => far(x, to) - far(y, to))[0]; if (near) return near;
+        own.holes.push(p); return p;
+    };
+    for (const [, i, j] of links.sort((x, y) => x[0] - y[0])) {
+        if (root(i) === root(j)) continue; group[root(i)] = root(j);
+        const a = islands[i], b = islands[j], [p, q] = closest(a, b), limit = far(p, q) + d, from = settle(a, p, q, limit); routes.push([from, settle(b, q, from, far(from, q) + d)]);
+    }
+    if (islands.length) {
+        const at = p => far(p, feed), own = islands.map(o => [o, o.few.reduce((m, p) => Math.min(m, at(p)), Infinity)]).sort((x, y) => x[1] - y[1])[0][0], p = own.pts.reduce((m, q) => (at(q) < at(m) ? q : m));
+        routes.feed = settle(own, p, feed, at(p) * 1.3 + d);
+    }
+    const edges = solid.map(r => r.map(mm)), inside = p => edges.reduce((c, r) => r.reduce((k, a, i) => { const b = r[(i + 1) % r.length]; return (a[1] > p[1]) !== (b[1] > p[1]) && p[0] < (b[0] - a[0]) * (p[1] - a[1]) / (b[1] - a[1]) + a[0] ? !k : k; }, c), false);
+    const seen = routes.map(([p, q]) => { const n = Math.max(20, Math.min(120, Math.ceil(far(p, q)))); let out = 0; for (let k = 0; k < n; k++) if (!inside(mix(p, q, (k + 0.5) / n))) out++; return far(p, q) * out / n; });
+    return { holes: islands.flatMap(o => o.holes), routes, feed: routes.feed, seen, thin: thin.length };
+}
+
 // Logo resmini (gri değerler, 0-255) düzgün kenarlı kapalı çizgilere çevirir. Birim: piksel, y yukarı.
 export function trace({ data, w, h }, level, dark) {
     const W = w + 2, H = h + 2, v = (x, y) => { const g = x < 1 || y < 1 || x > w || y > h ? (dark ? 255 : 0) : data[(y - 1) * w + x - 1]; return dark ? level - g : g - level; };
@@ -205,7 +247,8 @@ function finish(spec, solid, cap) {
     const plate = spec.plate ? backing(solid, spec.plate, spec.margin) : [], whole = boxOf(plate.length ? plate : [...solid, ...outline]);
     let cells = [null], crossed = false;
     if (spec.bed && plate.length) ({ cells, crossed } = cellsFor(plate, (outline.length ? outline : solid).filter(p => area(p) > 0), spec.bed));
-    const letters = [], contour = [], plates = [], holes = []; let pieces = 0;
+    const wires = spec.led ? wiring(solid, { d: spec.led, edge: spec.ledEdge || 2, feed: [(whole.x0 + whole.x1) / 2, whole.y0], cells: cells[0] && cells }) : { holes: [], routes: [], seen: [], thin: 0 }, moved = new Map();
+    const letters = [], contour = [], plates = [], holes = []; let pieces = 0, main = null;
     for (const cell of cells) {
         const cut = region => (cell ? intersect(region, cell.rect, FillRule.NonZero) : region), base = cut(plate); if (cell && !base.length) continue;
         pieces++;
@@ -220,20 +263,23 @@ function finish(spec, solid, cap) {
             if (b.y0 < whole.y0 + 1 && mid >= b.x0 - 1 && mid <= b.x1 + 1) {
                 const got = drill(base, solid, [[mid, whole.y0]], spec.cable, Math.max(spec.inset, spec.cable / 2 + 3), own);
                 if (!got) return { error: 'Kablo deliğine yer yok. Dış kesim payını artırın veya deliği küçültün.' };
-                own.push(...got); contour.cable = true;
+                own.push(...got); contour.cable = true; main = [got[0].x + (cell ? cell.dx : 0), got[0].y + (cell ? cell.dy : 0)];
             }
         }
         const push = (list, region) => toMm(region).forEach(x => { if (cell) x.pts = x.pts.map(([px, py]) => [px + cell.dx, py + cell.dy]); list.push(x); });
         if (spec.letters) push(letters, cut(solid));
         push(contour, cut(outline)); push(plates, base);
+        const c = cell && boxOf(cell.rect); for (const p of wires.holes) if (!c || (p[0] > c.x0 && p[0] < c.x1 && p[1] > c.y0 && p[1] < c.y1)) moved.set(p, [p[0] + (cell ? cell.dx : 0), p[1] + (cell ? cell.dy : 0)]);
         own.forEach(o => holes.push({ x: o.x + (cell ? cell.dx : 0), y: o.y + (cell ? cell.dy : 0), d: o.d }));
     }
     [letters, contour, plates].forEach(cutOrder);
     const parts = [...letters, ...contour], all = [...parts, ...plates], b = bounds(all.map(x => x.pts)); // sol alt köşe 0,0 olur
     for (const x of all) x.pts = x.pts.map(([px, py]) => [px - b.x0, py - b.y0]);
     holes.forEach(o => { o.x -= b.x0; o.y -= b.y0; });
+    const at = p => { const q = moved.get(p) || p; return [q[0] - b.x0, q[1] - b.y0]; }, leds = wires.holes.map(p => { const [x, y] = at(p); return { x, y, d: spec.led }; }).sort((p, q) => p.x - q.x), routes = wires.routes.map(r => r.map(at));
+    if (main && wires.feed) routes.push([[main[0] - b.x0, main[1] - b.y0], at(wires.feed)]);
     const largest = list => list.filter(x => !x.hole).map(x => bounds([x.pts])).reduce((m, o) => (o.w * o.h > m.w * m.h ? o : m), { w: 0, h: 0 });
-    return { letters, contour, plate: plates, holes, pieces, crossed, sheet: largest(plates), size: { w: whole.w, h: whole.h }, w: b.w, h: b.h, cap, length: lengthOf(all) + holes.reduce((t, o) => t + Math.PI * o.d, 0), big: largest(parts), count: all.length };
+    return { letters, contour, plate: plates, holes, leds, routes, seen: { total: wires.seen.reduce((t, v) => t + v, 0), longest: Math.max(0, ...wires.seen) }, thin: wires.thin, pieces, crossed, sheet: largest(plates), size: { w: whole.w, h: whole.h }, w: b.w, h: b.h, cap, length: lengthOf(all) + [...holes, ...leds].reduce((t, o) => t + Math.PI * o.d, 0), big: largest(parts), count: all.length };
 }
 
 const num = v => String(+v.toFixed(4));
@@ -241,10 +287,10 @@ function modelHandle(t) { // model alanının blok kaydı
     const rec = t.split(/\n\s*0\nBLOCK_RECORD\n/).find(s => /\n\s*2\n\*Model_Space\n/i.test(s));
     return rec.match(/(?:^|\n)\s*5\n([0-9A-F]+)\n/)[1];
 }
-export function dxf({ letters, contour, plate, holes, w, h }) {
+export function dxf({ letters, contour, plate, holes, leds = [], w, h }) {
     let t = TEMPLATE.replace(/\r/g, ''), next = parseInt(t.match(/\$HANDSEED\n\s*5\n([0-9A-F]+)/)[1], 16), body = '';
     const owner = modelHandle(t);
-    for (const o of holes) body += `  0\nCIRCLE\n  5\n${(next++).toString(16).toUpperCase()}\n330\n${owner}\n100\nAcDbEntity\n  8\nDELIK\n100\nAcDbCircle\n 10\n${num(o.x)}\n 20\n${num(o.y)}\n 30\n0\n 40\n${num(o.d / 2)}\n`;
+    for (const [layer, list] of [['KABLO', leds], ['DELIK', holes]]) for (const o of list) body += `  0\nCIRCLE\n  5\n${(next++).toString(16).toUpperCase()}\n330\n${owner}\n100\nAcDbEntity\n  8\n${layer}\n100\nAcDbCircle\n 10\n${num(o.x)}\n 20\n${num(o.y)}\n 30\n0\n 40\n${num(o.d / 2)}\n`;
     for (const [layer, list] of [['YAZI', letters], ['KONTUR', contour], ['DIS_KESIM', plate]]) for (const { pts } of list) {
         body += `  0\nLWPOLYLINE\n  5\n${(next++).toString(16).toUpperCase()}\n330\n${owner}\n100\nAcDbEntity\n  8\n${layer}\n100\nAcDbPolyline\n 90\n${pts.length}\n 70\n1\n`;
         for (const [x, y] of pts) body += ` 10\n${num(x)}\n 20\n${num(y)}\n`;

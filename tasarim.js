@@ -14,6 +14,7 @@
         'Anton': 400, 'Oswald': 700, 'Playfair Display': 700, 'Archivo Black': 400, 'Poppins': 800,
         'Cinzel': 800, 'Abril Fatface': 400, 'Bungee': 400, 'Audiowide': 400, 'Kaushan Script': 400
     };
+    const JOINED = ['Pacifico', 'Sacramento', 'Dancing Script', 'Lobster', 'Great Vibes', 'Kaushan Script'];
     const LIGHTS = {
         'Sıcak Beyaz': '#ffe0b0', 'Beyaz': '#f4f8ff', 'Kırmızı': '#ff2a2a', 'Pembe': '#ff3fa4', 'Mor': '#a24bff',
         'Mavi': '#2f6bff', 'Buz Mavisi': '#6fdcff', 'Turkuaz': '#12e6d0', 'Yeşil': '#2dff5b', 'Sarı': '#ffe32e',
@@ -224,6 +225,7 @@
         drawBlock(g, b, cv.width / 2, cv.height / 2, k, how || ((t, x, y) => g.fillText(t, x, y)));
         return cv;
     };
+    const glyphs = new Map(), glyph = (b, q) => { const key = JSON.stringify([b.css, q, b.lines, document.fonts.check(b.css)]); if (!glyphs.has(key)) { if (glyphs.size > 120) glyphs.clear(); glyphs.set(key, blockCanvas(b, q, 6)); } return glyphs.get(key); };
     // Neon hattı harfin orta çizgisinden çıkarılır; uzunluk da buradan ölçülür.
     const pathCache = new Map();
     function neonGeometry() {
@@ -263,9 +265,18 @@
         drawBlock(g, b, gm.width / 2, gm.height / 2, cmPer / 100 * px, (t, x, y) => g.fillText(t, x, y));
         const sign = { mask: blockCanvas(b, k, 6), metersPerPx: cmPer / 100 / k, depth: s.depth / 100, material: s.material, color: PAINTS[s.paint], light: LIGHTS[s.light], lit: { 'Önden Işıklı': 'front', 'Arkadan Işıklı': 'back', 'Önden + Arkadan': 'both', 'Kenardan Işıklı': 'side', 'Ampullü (Retro)': 'bulb' }[s.lit] || '', edge: isMetal(s) ? '' : EDGES[s.edge], night: s.ambient !== 'Aydınlık', glowMask: gm, glowW, glowH };
         if (sign.lit === 'bulb') { // ampuller harfin orta hattına eşit aralıkla dizilir
-            const q = Math.min(150 / b.cap, 3000 / b.w, 1800 / b.h), m = cmPer / 100 / q, step = Math.max(0.035, s.height / 100 * 0.13), out = [];
-            for (const p of engine().neonPaths(blockCanvas(b, q, 6), false)) { const len = engine().pathLength(p) * m, n = Math.max(1, Math.round(len / step)); let done = 0, k = 0; for (let i = 1, at = 0; i < p.length && k <= n; i++) { const d = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) * m; at += d; while (k <= n && at >= len * k / n - 1e-6) { out.push([p[i][0] * m, p[i][1] * m]); k++; } } if (p.length === 1) out.push([p[0][0] * m, p[0][1] * m]); }
-            sign.bulbs = out.filter((a, i) => !out.slice(0, i).some(o => Math.hypot(a[0] - o[0], a[1] - o[1]) < step * 0.6)); sign.bulbSize = Math.min(0.03, s.height / 100 * 0.036);
+const H = s.height / 100, q = Math.min(150 / b.cap, 3000 / b.w, 1800 / b.h), m = cmPer / 100 / q, step = Math.max(0.035, H * 0.13) / m; let r, all, lost;
+            const put = (c, x, y) => { const spots = engine().bulbSpots(glyph(c, q), step, r); lost += spots.lost; for (const [px, py] of spots) { const v = [x * q + px, py - y * q]; if (!all.some(o => Math.hypot(v[0] - o[0], v[1] - o[1]) < step * 0.6)) all.push(v); } };
+            for (const size of [1, 0.8, 0.62, 0.48]) { // ince çizgili yazı tipinde bütün ampuller küçülür
+                r = Math.min(0.03, H * 0.036) * size / m; all = []; lost = 0;
+                if (JOINED.includes(s.font)) put(b, 0, 0); // el yazısında harfler bağlıdır, ötekilerde her harf tek başına dizilir
+                else for (const l of b.lines) { let at = ''; for (const ch of l.t) {
+                    at += ch; if (!ch.trim()) continue; scratch.font = b.css; scratch.textAlign = 'left'; const v = scratch.measureText(ch), x0 = l.x + scratch.measureText(at).width - v.width, L = v.actualBoundingBoxLeft, W = v.actualBoundingBoxRight, U = v.actualBoundingBoxAscent, D = v.actualBoundingBoxDescent;
+                    put({ css: b.css, w: L + W, h: U + D, lines: [{ t: ch, x: (L - W) / 2, y: (U - D) / 2 }] }, x0 + (W - L) / 2, l.y + (D - U) / 2);
+                } }
+                if (lost <= all.length * 0.06) break;
+            }
+            sign.bulbs = all.map(([x, y]) => [x * m, y * m]); sign.bulbSize = r * m;
         }
         if (onRealShop(s)) Object.assign(sign, { satin: true, night: true });
         if (s.mount === 'Kompozit Panel Üstü') sign.panel = { w: w + pad / 50, h: h + pad / 50, color: PAINTS[s.panel], look: s.panelLook === 'Düz Renk' ? '' : s.panelLook };
@@ -395,6 +406,27 @@
     }
     // Folyo her karede yeniden çizilmesin
     let film = { key: '' };
+    // Yazının ışık haritası: kırmızı yazının kendisi, yeşil dibindeki dar hâle, mavi geniş hâle
+    function textLight(target) {
+        const s = state.folyo, W = Math.round(target), H = Math.max(20, Math.min(1600, Math.round(target * s.height / s.width))), [f0, f1] = COVERAGE[s.cover], h = H * f1, b = makeBlock(s.text, s.font, 'center', false);
+        const make = (w, h) => { const cv = makeCanvas(w, h); return [cv, cv.getContext('2d')]; }, [yazi, c] = make(W, H); c.fillStyle = '#fff'; let size = 0;
+        if (b.w || s.altText.trim()) {
+            const { k, y, small } = textPlace(s, b, W, h), draw = (b, k, y) => { size = Math.max(size, b.cap * k); drawBlock(c, b, W / 2, H * f0 + y, k, (t, x, y) => c.fillText(t, x, y)); };
+            c.save(); if (s.side === 'İçeriden') { c.translate(W, 0); c.scale(-1, 1); } if (b.w) draw(b, k, y); if (small) draw(small.b, small.k, small.y); c.restore();
+        }
+        const blur = r => { // küçültüp büyüterek yumuşatma: her tarayıcıda çalışır
+            const n = Math.max(1, Math.round(Math.log2(Math.max(2, r)))); let cur = yazi; const sizes = [[W, H]]; for (let i = 0; i < n; i++) sizes.push(sizes[i].map(v => Math.max(2, Math.ceil(v / 2))));
+            for (const [w, h] of [...sizes.slice(1), ...sizes.slice(0, -1).reverse()]) { const [cv, g] = make(w, h); g.imageSmoothingQuality = 'high'; g.drawImage(cur, 0, 0, w, h); cur = cv; } return cur;
+        };
+        const near = blur(size * 0.1), far = blur(size * 0.32), [out, o] = make(W, H); o.fillStyle = '#000'; o.fillRect(0, 0, W, H); o.globalCompositeOperation = 'lighter';
+        for (const [im, tint] of [[yazi, '#f00'], [near, '#0f0'], [far, '#00f']]) { const [cv, g] = make(W, H); g.drawImage(im, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = tint; g.fillRect(0, 0, W, H); o.drawImage(cv, 0, 0); }
+        return { harita: out, yazi, far };
+    }
+    let light = {};
+    function cachedLight(size) {
+        const s = state.folyo, key = JSON.stringify([size, s.text, s.font, s.textSize, s.cover, s.width, s.height, s.side, s.textPos, s.altText, document.fonts.check(`40px "${s.font}"`), document.fonts.check('40px "Poppins"')]);
+        if (light.key !== key) light = { key, ...textLight(size) }; return light;
+    }
     function cachedFilm(size) {
         const s = state.folyo, key = JSON.stringify([size, s.film, s.text, s.font, s.ink, s.base, s.textSize, s.cover, s.width, s.height, s.fit, s.side, s.pattern, s.textPos, s.altText, s.frame, document.fonts.check(`40px "${s.font}"`)]);
         if (film.key !== key || film.image !== images.design) film = { key, image: images.design, cv: filmLayer(size) }; return film.cv;
@@ -404,7 +436,11 @@
         const s = state.folyo, W = Math.round(target), H = Math.max(20, Math.min(1600, Math.round(target * s.height / s.width))), cv = makeCanvas(W, H), c = cv.getContext('2d', { willReadFrequently: true }), r = Math.min(W, H) * 0.3, open = 0.25 + 0.75 * LIGHT_PASS[s.film], hex = EDGE_LED[s.led];
         const tone = a => hex + Math.round(a * 255).toString(16).padStart(2, '0');
         for (const [x0, y0, x1, y1] of [[0, 0, 0, r], [0, H, 0, H - r], [0, 0, r, 0], [W, 0, W - r, 0]]) { const g = c.createLinearGradient(x0, y0, x1, y1); g.addColorStop(0, tone(0.75 * open)); g.addColorStop(0.25, tone(0.3 * open)); g.addColorStop(1, tone(0)); c.fillStyle = g; c.fillRect(0, 0, W, H); }
-        const t = Math.max(1.5, 1.6 / s.width * W); c.strokeStyle = hex; c.lineWidth = t; c.strokeRect(t, t, W - t * 2, H - t * 2); return cv;
+        const t = Math.max(1.5, 1.6 / s.width * W); c.strokeStyle = hex; c.lineWidth = t; c.strokeRect(t, t, W - t * 2, H - t * 2);
+        const { yazi, far } = cachedLight(1024), halo = makeCanvas(W, H), g = halo.getContext('2d'); // yazının arkasından taşan ışık
+        g.drawImage(far, 0, 0, W, H); g.globalCompositeOperation = 'source-in'; g.fillStyle = hex; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'destination-out'; g.drawImage(yazi, 0, 0, W, H);
+        c.globalAlpha = 0.6 * (0.35 + 0.65 * LIGHT_PASS[s.film]); c.drawImage(halo, 0, 0);
+        g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H); g.drawImage(yazi, 0, 0, W, H); g.globalCompositeOperation = 'source-in'; g.fillStyle = PAINTS[s.ink]; g.fillRect(0, 0, W, H); c.globalAlpha *= 0.6; c.drawImage(halo, 0, 0); return cv;
     }
     function drawFolyo(clean) {
         const s = state.folyo, W = canvas.width, H = canvas.height, photo = usesPhoto(), inside = s.side === 'İçeriden';
@@ -412,7 +448,7 @@
         hit = null;
         if (!photo) {
             const view = Math.max(w / 0.72, h / 0.66 * W / H), fit = realWindow(s);
-            ctx.drawImage(engine().render({ mode, shop: fit, ...(fit ? shopMoment(clean) : {}), led: EDGE_LED[s.led], gecir: LIGHT_PASS[s.film], acik: s.pattern !== 'Düz' && s.film !== 'Kesim Yazı' ? 0.6 : { 'Normal Folyo': 0.1, 'Delikli Folyo': 0.3, 'Aynalı Film': 0.1, 'Koyu Cam Filmi': 0.25 }[s.film] || 1, ayna: s.film === 'Aynalı Film', view, w, h, inside, ambient: s.ambient, angle: s.angle, film: cachedFilm(1400), matte: s.film === 'Buzlu (Kumlama)', clear: s.film === 'Şeffaf Baskı', backlight: s.film === 'Delikli Folyo' ? 0.05 : 0.45 }, W, H), 0, 0);
+            ctx.drawImage(engine().render({ mode, shop: fit, ...(fit ? shopMoment(clean) : {}), led: EDGE_LED[s.led], yazi: s.led === 'Yok' ? null : cachedLight(1024).harita, murekkep: PAINTS[s.ink], gecir: LIGHT_PASS[s.film], acik: s.pattern !== 'Düz' && s.film !== 'Kesim Yazı' ? 0.6 : { 'Normal Folyo': 0.1, 'Delikli Folyo': 0.3, 'Aynalı Film': 0.1, 'Koyu Cam Filmi': 0.25 }[s.film] || 1, ayna: s.film === 'Aynalı Film', view, w, h, inside, ambient: s.ambient, angle: s.angle, film: cachedFilm(1400), matte: s.film === 'Buzlu (Kumlama)', clear: s.film === 'Şeffaf Baskı', backlight: s.film === 'Delikli Folyo' ? 0.05 : 0.45 }, W, H), 0, 0);
             const [cy, z] = engine().windowRect(), a = engine().project(-w / 2, cy - h / 2, z, W, H), b = engine().project(w / 2, cy - h / 2, z, W, H);
             dimension(a[0], b[0], Math.max(a[1], b[1]) + 44, label);
             return;
@@ -682,7 +718,7 @@
         return Math.max(room, mode === 'kutu' ? Math.round((s.cutCap || s.height * 10) * 0.3) : mode === 'neon' && plateShape() !== 'Yazıyı Saran' ? 50 : 40);
     }
     let cutter = null, cutDrawing = null, cutRun = 0, cutLater = 0, cutSeen = false;
-    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=32').catch(e => { cutter = null; throw e; }));
+    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=33').catch(e => { cutter = null; throw e; }));
     function autoCap() { // tasarımdaki ölçünün mm karşılığı
         const s = state[mode];
         if (mode === 'neon') return { width: s.width * 10 };
@@ -992,10 +1028,10 @@
         canvas.onpointerdown = startDrag; canvas.onpointermove = moveDrag; canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
         renderControls();
         await Promise.allSettled([...Object.entries(FONTS), ['Inter', 700]].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Aşğıİ')));
-        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=32'; j.onload = j.onerror = r; document.head.append(j); });
+        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=33'; j.onload = j.onerror = r; document.head.append(j); });
         if (window.Neon) await Neon.acilis; // ağır 3B hazırlık açılış animasyonunu takmasın
         if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor.' + (CUSTOMER ? ' Yazı ve ölçüyü seçip yine de teklif alabilirsiniz.' : ' Fiyat hesabını kullanabilirsiniz.') : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
         ready = true; if (realScene() !== drawnScene) renderControls(); else renderSums(); redraw();
-        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=32', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
+        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=33', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
     };
 })();

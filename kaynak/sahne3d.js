@@ -343,6 +343,31 @@ function centerline(mask) {
         return q;
     });
 }
+function edgeDistance(mask) { // her pikselin harf kenarına uzaklığı
+    const W = mask.width, H = mask.height, a = mask.getContext('2d').getImageData(0, 0, W, H).data, D = new Float32Array(W * H), R2 = Math.SQRT2, R5 = Math.sqrt(5);
+    const near = [[-1, 0, 1], [0, -1, 1], [-1, -1, R2], [1, -1, R2], [-2, -1, R5], [-1, -2, R5], [1, -2, R5], [2, -1, R5]];
+    for (let i = 0; i < W * H; i++) D[i] = a[i * 4 + 3] > 127 ? 1e6 : 0;
+    for (const f of [1, -1]) for (let n = 0; n < W * H; n++) { const i = f > 0 ? n : W * H - 1 - n; if (!D[i]) continue; const x = i % W, y = i / W | 0; for (const [dx, dy, c] of near) { const u = x + dx * f, v = y + dy * f; if (u >= 0 && v >= 0 && u < W && v < H) D[i] = Math.min(D[i], D[v * W + u] + c); } } return D;
+}
+// Ampul yerleri: harfin orta hattı, köşeye kaçan uçları kırpılmış. Harfin dışına taşacak ampul konmaz, kaç tane olduğu spots.lost ile döner.
+const measured = new WeakMap(); // aynı harfin orta hattı bir kez hesaplanır
+function bulbSpots(mask, step, radius) {
+    const W = mask.width, H = mask.height; if (!measured.has(mask)) measured.set(mask, { D: edgeDistance(mask), paths: centerline(mask) }); const { D, paths } = measured.get(mask);
+    const depth = ([x, y]) => D[Math.min(H - 1, Math.max(0, Math.floor(H / 2 - y))) * W + Math.min(W - 1, Math.max(0, Math.floor(x + W / 2)))] - 0.5, key = p => p.map(v => v.toFixed(1)).join();
+    const ends = new Map(); for (const p of paths) for (const e of [p[0], p[p.length - 1]]) ends.set(key(e), (ends.get(key(e)) || 0) + 1);
+    const spots = []; let lost = 0; const put = p => { if (depth(p) >= radius * 1.05) spots.push([p[0], p[1]]); else lost++; };
+    const trim = p => { let i = 0; while (i + 6 < p.length && depth(p[i + 6]) - depth(p[i]) > 0.38 * pathLength(p.slice(i, i + 7))) i++; if (i) i += 3; let j = i; while (j < p.length && depth(p[j]) < radius * 1.35 && j - i < radius * 3) j++; if (j < p.length && depth(p[j]) >= radius * 1.35) i = j; return i ? p.slice(Math.min(i, p.length - 1)) : p; }; // köşeye giden kuyrukta kenara uzaklık hızla azalır
+    for (let p of paths.map(p => [p, pathLength(p)]).sort((x, y) => y[1] - x[1]).map(x => x[0])) {
+        if (p.length < 2) { put(p[0]); continue; }
+        const loop = p.length > 6 && key(p[0]) === key(p[p.length - 1]), free = [p[0], p[p.length - 1]].map(e => !loop && ends.get(key(e)) === 1);
+        if (free[0]) p = trim(p); if (free[1]) p = trim([...p].reverse()).reverse();
+        const len = pathLength(p); if (len < step * 0.7) { if (free[0] && free[1]) put(p.reduce((m, v) => depth(v) > depth(m) ? v : m)); else if (!free[0] && !free[1]) continue; else put(free[0] ? p[p.length - 1] : p[0]); continue; }
+        const n = Math.max(1, Math.round(len / step)); let at = 0, k = 0; put(p[0]);
+        for (let i = 1; i < p.length; i++) { const d = pathLength([p[i - 1], p[i]]); while (k + 1 < n && at + d >= len * (k + 1) / n) { const t = (len * ++k / n - at) / d; put([p[i - 1][0] + (p[i][0] - p[i - 1][0]) * t, p[i - 1][1] + (p[i][1] - p[i - 1][1]) * t]); } at += d; }
+        if (!loop) put(p[p.length - 1]);
+    }
+    const out = spots.filter((v, i) => !spots.slice(0, i).some(o => Math.hypot(v[0] - o[0], v[1] - o[1]) < step * 0.66)); out.lost = lost; return out;
+}
 const pathLength = p => p.reduce((s, v, i) => i ? s + Math.hypot(v[0] - p[i - 1][0], v[1] - p[i - 1][1]) : 0, 0);
 function neonPaths(mask, outline) { // birim: maske pikseli
     if (!outline) return centerline(mask);
@@ -595,8 +620,8 @@ function fitWindow(w, h) {
 function photoWindow() {
     const v = () => ({ value: new THREE.Vector3(1, 1, 1) }), n = x => ({ value: x }), G = new THREE.Group();
     const u = { foto: n(photoTexture(VITRIN.file, true)), isik: n(photoTexture(VITRIN.file + '_isik')), ic: n(photoTexture('ic_butik', true)), film: n(null), ekran: n(new THREE.Vector2(1, 1)), zoom: shopZoom, geri: n(new THREE.Matrix3()), boy: n(new THREE.Vector2(1, 1)),
-        dis: v(), yansi: n(0), icgain: n(0), arka: n(0), yer: v(), led: v(), don: n(0), sar: n(1), buzlu: n(0), gecir: n(0), ayna: n(0) };
-    const head = `uniform sampler2D foto, isik, ic, film; uniform vec3 dis, zoom, yer, led; uniform mat3 geri; uniform vec2 ekran, boy; uniform float yansi, icgain, arka, don, sar, buzlu, gecir, ayna; varying vec3 yerde;
+        dis: v(), yansi: n(0), icgain: n(0), arka: n(0), yer: v(), led: v(), don: n(0), sar: n(1), buzlu: n(0), gecir: n(0), ayna: n(0), yazi: n(null) };
+    const head = `uniform sampler2D foto, isik, ic, film, yazi; uniform vec3 dis, zoom, yer, led; uniform mat3 geri; uniform vec2 ekran, boy; uniform float yansi, icgain, arka, don, sar, buzlu, gecir, ayna; varying vec3 yerde;
         vec2 yeri(){ vec2 s = (gl_FragCoord.xy / ekran - zoom.yz) / zoom.x + zoom.yz; vec3 q = geri * vec3(s, 1.); return q.xy / q.z; }`;
     const back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: u, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 yerde; void main(){ yerde = vec3(0.); gl_Position = vec4(position.xy * 2., 0., 1.); }',
         fragmentShader: `${head} void main(){ vec2 s = yeri(); vec3 c = texture2D(foto, s).rgb, m = texture2D(isik, s).rgb; c = c * dis + c * m.g * yer + (c + .02) * m.b * yer * .8; ${TONE} gl_FragColor = vec4(c, 1.); }` }));
@@ -613,14 +638,17 @@ function photoWindow() {
                 // Işık içeriden vurur: açık camda şerit ve hafif hâlesi, folyolu yerde folyonun geçirdiği kadarı görünür
                 float sut = buzlu * smoothstep(.97, .84, f.a); // buzlu folyonun yazısız yeri
                 vec3 c = mix(oda + isigi * .22 * (1. - sut), f.rgb * (dis * mix(1., .62, sut) + arka * mix(gecir, .25, sut)), f.a) + isigi * f.rgb * gecir * f.a * mix(1., .85, sut) * (1. - .75 * buzlu * (1. - sut)) + (led + .25 * max(led.r, max(led.g, led.b))) * l.x * mix(2.2, .5 + gecir, f.a);
+                // Arkadan vuran ışık yazının kenarından taşar, yazının kendi rengi de hafifçe parlar
+                vec3 y = texture2D(yazi, uv).rgb * acik * don; float sizma = mix(.3, 1., gecir), dolu = mix(.65, 1., f.a);
+                c += led * (y.b * .62 + y.g * .3) * (1. - y.r) * sizma * dolu + (f.rgb * .36 + led * .1 * (1. - y.g)) * max(led.r, max(led.g, led.b)) * y.r * mix(.75, 1., gecir);
                 c += texture2D(foto, yeri()).rgb * yansi * (1. + 2.6 * ayna * f.a) + kivrim * .16 * dis; ${TONE} gl_FragColor = vec4(c, 1.); }` }));
     back.frustumCulled = false; back.renderOrder = -4; pane.renderOrder = -3; G.add(back, pane); G.userData = { u, pane }; return G;
 }
 // Çizim vitrinde ve içeriden bakışta aynı LED, camın önüne eklenen ışık olarak çizilir
 function ledPane(w, h) {
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { led: { value: new THREE.Vector3() }, don: { value: 1 }, boy: { value: new THREE.Vector2(w, h) }, gecir: { value: 1 } },
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { led: { value: new THREE.Vector3() }, don: { value: 1 }, boy: { value: new THREE.Vector2(w, h) }, gecir: { value: 1 }, yazi: { value: null }, murekkep: { value: new THREE.Vector3() } },
         vertexShader: 'varying vec2 at; uniform vec2 boy; void main(){ at = vec2(uv.x, 1. - uv.y) * boy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
-        fragmentShader: `varying vec2 at; uniform vec3 led; uniform vec2 boy; uniform float don, gecir; ${LED} void main(){ vec3 l = kenarLed(at, boy, don); gl_FragColor = vec4(led * ((l.y * .9 + l.z * .4) * gecir + l.x * 1.8) + l.x * .3 * max(led.r, max(led.g, led.b)), 1.); }` }));
+        fragmentShader: `varying vec2 at; uniform vec3 led, murekkep; uniform sampler2D yazi; uniform vec2 boy; uniform float don, gecir; ${LED} void main(){ vec3 y = texture2D(yazi, vec2(at.x / boy.x, 1. - at.y / boy.y)).rgb; vec3 l = kenarLed(at, boy, don); gl_FragColor = vec4(led * ((l.y * .9 + l.z * .4) * gecir * (1. - .55 * y.r) + l.x * 1.8) + l.x * .3 * max(led.r, max(led.g, led.b)) + led * (y.b * .5 + y.g * .22) * (1. - y.r) * mix(.3, 1., gecir) + murekkep * y.r * .22 * max(led.r, max(led.g, led.b)), 1.); }` }));
     m.renderOrder = 6; m.visible = false; return m;
 }
 
@@ -700,6 +728,7 @@ function renderWindow(p, width, height) {
     const { u, pane } = place.userData, L = p.level, shop = { ...VITRIN }, bent = lerpQuad(VITRIN.kose, ...p.shop), led = p.led ? lin(p.led) : new THREE.Color(0); shop.kose = bent.kose;
     setShopCamera(shop, width / height, p.w, p.zoom); pane.scale.set(p.w, p.h, 1); u.geri.value.copy(bent.geri); u.boy.value.set(p.w, p.h); u.ekran.value.set(width, height);
     if (u.film.value?.image !== p.film) { u.film.value?.dispose(); const t = u.film.value = new THREE.CanvasTexture(p.film); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
+    if (p.yazi && u.yazi.value?.image !== p.yazi) { u.yazi.value?.dispose(); u.yazi.value = new THREE.CanvasTexture(p.yazi); }
     u.dis.value.fromArray(at(VITRIN.dis, L)); for (const k of ['yansi', 'icgain', 'arka']) u[k].value = at(VITRIN[k], L)[0];
     const guc = p.on * at([0.5, 1, 1], L)[0], ac = Math.min(1, L); u.led.value.set(led.r, led.g, led.b).multiplyScalar(guc); u.don.value = p.run; u.sar.value = p.wipe; u.buzlu.value = p.matte ? 1 : 0; u.gecir.value = p.gecir; u.ayna.value = p.ayna ? 1 : 0;
     u.yer.value.set(1, 0.72, 0.42).multiplyScalar(0.3 * ac * p.acik).add(new THREE.Vector3(led.r, led.g, led.b).multiplyScalar(0.45 * ac * p.on * p.run * (0.25 + 0.75 * p.gecir)));
@@ -744,7 +773,7 @@ function render(p, width, height) {
         const f = place.userData.film, m = f.material; if (m.map) m.map.dispose();
         const t = new THREE.CanvasTexture(p.film); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.emissiveMap = t; const gh = place.userData.ghost; gh.material.map = t; gh.visible = !p.matte; gh.material.needsUpdate = true; place.userData.film.userData.frost.value = p.matte && !p.inside ? 1 : 0; contact.power.value = 0; m.clearcoat = p.matte || p.inside ? 0 : 0.35; m.roughness = p.matte ? 0.8 : 0.3;
         m.emissiveIntensity = p.inside ? (night ? 0.05 : p.backlight) : night ? (p.matte ? 0.55 : p.clear ? 0.4 : 0.1) : 0; m.needsUpdate = true; glow.power.value = 0;
-        const e = place.userData.led; e.visible = Boolean(p.led); if (p.led) { const c = lin(p.led), g = dark ? 1 : night ? 0.8 : 0.35; e.material.uniforms.led.value.set(c.r, c.g, c.b).multiplyScalar(g); e.material.uniforms.gecir.value = p.inside ? 0.5 : p.gecir; }
+        const e = place.userData.led; e.visible = Boolean(p.led); if (p.led) { const c = lin(p.led), g = dark ? 1 : night ? 0.8 : 0.35; e.material.uniforms.led.value.set(c.r, c.g, c.b).multiplyScalar(g); const y = e.material.uniforms.yazi; if (y.value?.image !== p.yazi) { y.value?.dispose(); y.value = new THREE.CanvasTexture(p.yazi); } const i = lin(p.murekkep); e.material.uniforms.murekkep.value.set(i.r, i.g, i.b); e.material.uniforms.gecir.value = p.inside ? 0.5 : p.gecir; }
     } else {
         if (p.signKey !== signKey) {
             if (sign) disposeTree(sign);
@@ -798,4 +827,4 @@ const signCenter = () => sign ? [sign.position.x, sign.position.y, sign.position
 const windowRect = () => place.userData.pane ? [0, 0] : [place.userData.film.position.y, place.userData.film.position.z];
 const files = [...new Set(Object.values(WALLS).map(w => w[0]))].flatMap(f => ['renk', 'normal', 'puruz'].map(k => `${DIR}${f}_${k}.webp`))
     .concat(['ic_kafe', 'ic_magaza', 'ic_butik', 'sokak_gunduz', 'sokak_gece', ...[...Object.values(PHOTO_SHOPS), VITRIN].flatMap(s => [s.file, s.file + '_isik'])].map(f => `${DIR}${f}.webp`), ['isik_gunduz', 'isik_gece', 'isik_mekan'].map(f => `${DIR}${f}.hdr`));
-window.Sahne3D = { files, fitWindow, shopRatio: name => solveCamera(PHOTO_SHOPS[name], 1.5).oran, level: () => lastLevel, init, render, project, unproject, signCenter, windowRect, neonPaths, pathLength, busy: () => waiting > 0, failed: () => failed };
+window.Sahne3D = { files, fitWindow, shopRatio: name => solveCamera(PHOTO_SHOPS[name], 1.5).oran, level: () => lastLevel, init, render, project, unproject, signCenter, windowRect, neonPaths, bulbSpots, pathLength, busy: () => waiting > 0, failed: () => failed };

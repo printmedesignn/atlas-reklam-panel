@@ -105,7 +105,7 @@ function baslat() {
     const dialog = $('mu-dialog'), fail = msg => { $('mu-error').textContent = msg; $('mu-error').classList.toggle('hidden', !msg); };
     $('mu-ask').onclick = () => {
         const d = Tasarim.get();
-        if (d.mode !== 'folyo' && !d.text) { showToast('Önce tabelanın yazısını yazın'); return; }
+        if (d.mode !== 'folyo' && !d.text) { showToast(d.params.kaynak === 'Logom' ? 'Önce logonuzu yükleyin' : 'Önce tabelanın yazısını yazın'); return; }
         $('mu-summary').textContent = [d.label, d.text && `"${d.text}"`, d.size].filter(Boolean).join(' • ');
         $('mu-photo').classList.toggle('hidden', !d.photo); fail('');
         ['name', 'phone', 'city'].forEach(k => { if (!$('mu-' + k).value) $('mu-' + k).value = kept[k] || ''; });

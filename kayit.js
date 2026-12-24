@@ -31,7 +31,7 @@
     let F = null, auth = null, db = null, stops = [], live = false, sending = false, started = false, problem = '', timer = 0;
     async function engine() {
         if (F) return F;
-        const m = await import('./motor/veri.js?v=33'), app = m.initializeApp(Teklif.FIREBASE);
+        const m = await import('./motor/veri.js?v=34'), app = m.initializeApp(Teklif.FIREBASE);
         auth = m.initializeAuth(app, { persistence: [m.indexedDBLocalPersistence, m.browserLocalPersistence] }); db = m.getFirestore(app);
         if (Teklif.DENEME) { m.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); m.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
         F = m;
@@ -202,6 +202,7 @@
     };
     let soon = 0;
     window.Ortak = { on: () => Boolean(state.uid), links: () => Boolean(state.uid && state.rules),
+        async photoSave(id, x) { if (!state.uid || !F || !(x.foto || x.gorsel)) return false; try { const b = F.writeBatch(db); b.set(F.doc(db, 'fotolar', String(id)), { foto: x.foto || '', gorsel: x.gorsel || '' }); await b.commit(); return true; } catch (e) { return false; } },
         async photo(id) { try { const d = await F.getDoc(F.doc(db, 'fotolar', String(id))); return d.exists() ? d.data() : null; } catch (e) { return undefined; } }, changed() { if (state.uid) { clearTimeout(soon); soon = setTimeout(send, 400); render(); } } };
     render(); gate();
     if (state.uid) engine().catch(() => { problem = ''; render(); addEventListener('online', () => engine().catch(() => {}), { once: true }); });

@@ -9,6 +9,10 @@
             <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/zemin" />
             <intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter>
         </activity>
+        <!-- Kütüphane açılışta bu parçayı arar, tanımlı değilse uygulama çöker (simgeye uzun basınca "Site ayarları") -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity" android:exported="false">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="https://atlasreklam.pages.dev/panel" />
+        </activity>
         <activity android:name=".HataEkrani" android:exported="false" android:process=":hata" android:excludeFromRecents="true" android:taskAffinity="" />
         <!-- Kütüphanelerin açılışta çalıştırdığı, bize gerekmeyen parçalar -->
         <provider android:name="androidx.startup.InitializationProvider" android:authorities="${applicationId}.androidx-startup" tools:node="remove" />

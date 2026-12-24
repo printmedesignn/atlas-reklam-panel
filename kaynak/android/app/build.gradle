@@ -5,7 +5,7 @@ plugins { id 'com.android.application' version '8.13.2' }
 android {
     namespace 'com.atlasreklam.panel'
     compileSdk 36
-    defaultConfig { applicationId 'com.atlasreklam.panel'; minSdk 24; targetSdk 35; versionCode 3; versionName '1.2' }
+    defaultConfig { applicationId 'com.atlasreklam.panel'; minSdk 24; targetSdk 35; versionCode 4; versionName '1.3' }
     compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
     signingConfigs { release { storeFile file(System.getenv('ANAHTAR') ?: 'yok.jks'); storePassword System.getenv('ANAHTAR_SIFRE'); keyAlias 'atlas'; keyPassword System.getenv('ANAHTAR_SIFRE') } }
     buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }

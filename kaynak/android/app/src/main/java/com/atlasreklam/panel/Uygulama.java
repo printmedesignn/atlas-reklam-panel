@@ -32,7 +32,7 @@ public class Uygulama extends Application {
     }
 
     static String telefon(Context c) {
-        String s = "Uygulama 1.2 • " + Build.MANUFACTURER + " " + Build.MODEL + " • Android " + Build.VERSION.RELEASE;
+        String s = "Uygulama 1.3 • " + Build.MANUFACTURER + " " + Build.MODEL + " • Android " + Build.VERSION.RELEASE;
         try {
             ResolveInfo r = c.getPackageManager().resolveActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(ADRES)).addCategory(Intent.CATEGORY_BROWSABLE), 0);
             s += "\nTarayıcı: " + (r == null ? "yok" : r.activityInfo.packageName);

@@ -3,7 +3,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 from fontTools import subset
 src,out=sys.argv[1:3]; os.makedirs(out,exist_ok=True)
-W={'Comfortaa':700,'DancingScript':700,'Montserrat':800,'Oswald':700,'PlayfairDisplay':700}
+W={'Cinzel':800,'Comfortaa':700,'DancingScript':700,'Montserrat':800,'Oswald':700,'PlayfairDisplay':700}
 U=set(range(0x20,0x7f))|set(range(0xa0,0x180))|set(map(ord,'ʼˆ˜–—‘’‚“”„•…‹›€₺™−'))|{0x300,0x301,0x302,0x306,0x307,0x308,0x327,0x326,0x218,0x219,0x21a,0x21b}
 for f in sorted(os.listdir(src)):
     n=f[:-4]; t=TTFont(f'{src}/{f}')

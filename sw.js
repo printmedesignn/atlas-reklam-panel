@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "atlas-reklam-";
 // Yeni sürümde bu numarayı ve panel.html / tasarim.js içindeki ?v= numaralarını birlikte artır.
-const CACHE_NAME = CACHE_PREFIX + "v31";
+const CACHE_NAME = CACHE_PREFIX + "v32";
 const ASSETS = [
   "./panel.html",
   "./manifest.json",
@@ -47,6 +47,37 @@ const ASSETS = [
   "./fonts/oswald-latin-700-normal.woff2",
   "./fonts/playfair-display-latin-ext-700-normal.woff2",
   "./fonts/playfair-display-latin-700-normal.woff2",
+  "./fonts/archivo-black-latin-ext-400-normal.woff2",
+  "./fonts/archivo-black-latin-400-normal.woff2",
+  "./fonts/poppins-latin-ext-800-normal.woff2",
+  "./fonts/poppins-latin-800-normal.woff2",
+  "./fonts/cinzel-latin-ext-800-normal.woff2",
+  "./fonts/cinzel-latin-800-normal.woff2",
+  "./fonts/abril-fatface-latin-ext-400-normal.woff2",
+  "./fonts/abril-fatface-latin-400-normal.woff2",
+  "./fonts/bungee-latin-ext-400-normal.woff2",
+  "./fonts/bungee-latin-400-normal.woff2",
+  "./fonts/audiowide-latin-ext-400-normal.woff2",
+  "./fonts/audiowide-latin-400-normal.woff2",
+  "./fonts/kaushan-script-latin-ext-400-normal.woff2",
+  "./fonts/kaushan-script-latin-400-normal.woff2",
+  "./hazir.js",
+  "./galeri/hazir/kutu-1.webp",
+  "./galeri/hazir/kutu-2.webp",
+  "./galeri/hazir/kutu-3.webp",
+  "./galeri/hazir/kutu-4.webp",
+  "./galeri/hazir/kutu-5.webp",
+  "./galeri/hazir/kutu-6.webp",
+  "./galeri/hazir/kutu-7.webp",
+  "./galeri/hazir/kutu-8.webp",
+  "./galeri/hazir/folyo-1.webp",
+  "./galeri/hazir/folyo-2.webp",
+  "./galeri/hazir/folyo-3.webp",
+  "./galeri/hazir/folyo-4.webp",
+  "./galeri/hazir/folyo-5.webp",
+  "./galeri/hazir/folyo-6.webp",
+  "./galeri/hazir/folyo-7.webp",
+  "./galeri/hazir/folyo-8.webp",
 ];
 const ASSET_URLS = ASSETS.map((path) => new URL(path, self.location).href);
 

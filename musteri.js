@@ -64,14 +64,16 @@ function baslat() {
         const b = e.target.closest('[data-sample]'); if (!b) return;
         const o = ORNEKLER.find(x => x.id === b.dataset.sample);
         Tasarim.set(o.mode, o.params);
-        go('tasarla');
+        go(o.mode);
         showToast('Şimdi kendi yazınızı yazın');
     };
 
     // Aynı siteyken başka bir linke dokunulursa sayfa yenilenir; yalnız sayfa adı değiştiyse (geri tuşu) o sayfa açılır.
-    const PAGES = { ana: ['mu-intro', 'mu-kartlar'], tasarla: ['mu-studio', 'mu-bar'], ornekler: ['mu-ornekler'], iletisim: ['mu-iletisim'] };
-    const TITLES = { ana: document.title, tasarla: 'Tabelanı tasarla | ATLAS REKLAM', ornekler: 'Örnek tabelalar | ATLAS REKLAM', iletisim: 'İletişim | ATLAS REKLAM' };
-    const rest = () => { const h = new URLSearchParams(location.hash.slice(1)); Object.keys(PAGES).forEach(k => h.delete(k)); return h.toString(); };
+    const PAGES = { ana: ['mu-intro', 'mu-kartlar'], neon: ['mu-studio', 'mu-bar'], kutu: ['mu-studio', 'mu-bar'], folyo: ['mu-studio', 'mu-bar'], ornekler: ['mu-ornekler'], iletisim: ['mu-iletisim'] };
+    const TITLES = { ana: document.title, neon: 'Neonunu tasarla | ATLAS REKLAM', kutu: 'Kutu harf tabelanı tasarla | ATLAS REKLAM', folyo: 'Folyonu tasarla | ATLAS REKLAM', ornekler: 'Örnek tabelalar | ATLAS REKLAM', iletisim: 'İletişim | ATLAS REKLAM' };
+    const STUDIO = { neon: ['Kendi neonunu tasarla', 'Yazını yaz, rengini seç, duvarda nasıl durduğunu gör.'], kutu: ['Kendi kutu harf tabelanı tasarla', 'Hazır bir tasarım seç ya da yüzeyini, ışığını, panelini kendin belirle.'], folyo: ['Kendi folyonu tasarla', 'Hazır bir tasarım seç ya da folyonu, desenini, ışığını kendin belirle.'] };
+    const OLD = 'tasarla'; // eskiden üç ürün tek sayfadaydı, o linkler neon sayfasını açar
+    const rest = () => { const h = new URLSearchParams(location.hash.slice(1)); [...Object.keys(PAGES), OLD].forEach(k => h.delete(k)); return h.toString(); };
     const opened = rest();
     addEventListener('hashchange', () => { if (hash.has('s') || rest() !== opened) location.reload(); else show(asked()); });
 
@@ -79,27 +81,25 @@ function baslat() {
 
     const shared = Teklif.unpack(code), order = Object.keys(PAGES);
     if (shared) Tasarim.set(shared.mode, shared.params);
-    const asked = () => { const h = new URLSearchParams(location.hash.slice(1)); return order.find(k => h.has(k)) || (shared ? 'tasarla' : 'ana'); };
+    const asked = () => { const h = new URLSearchParams(location.hash.slice(1)); return order.find(k => h.has(k)) || (shared ? shared.mode : h.has(OLD) ? 'neon' : 'ana'); };
     let page = '', studio = false;
     function show(name) {
         if (name === page) return;
         const from = order.indexOf(page); page = name;
-        order.forEach(k => PAGES[k].forEach(id => $(id).classList.toggle('hidden', k !== name)));
-        $('mu-paylasilan').classList.toggle('hidden', !shared || name !== 'tasarla');
+        order.flatMap(k => PAGES[k]).forEach(id => $(id).classList.toggle('hidden', !PAGES[name].includes(id)));
+        const mine = Boolean(shared) && name === shared.mode; $('mu-paylasilan').classList.toggle('hidden', !mine); $('mu-baslik').classList.toggle('hidden', mine);
+        if (STUDIO[name]) { [$('mu-baslik-ad').textContent, $('mu-baslik-alt').textContent] = STUDIO[name]; Tasarim.mode(name); }
         document.querySelectorAll('nav [data-git]').forEach(b => { if (b.dataset.git === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
         document.title = TITLES[name];
         scrollTo({ top: 0, behavior: 'instant' });
-        if (name === 'tasarla' && !studio) { studio = true; openStudio(); } // ağır 3B önizleme yalnız gerekince yüklenir
+        if (STUDIO[name] && !studio) { studio = true; openStudio(); } // ağır 3B önizleme yalnız gerekince yüklenir
         if (window.Neon) Neon.sayfa(PAGES[name].map($), from < 0 ? 0 : Math.sign(order.indexOf(name) - from));
     }
     function go(name) {
         if (name !== page) { const h = [rest(), name !== 'ana' || shared ? name : ''].filter(Boolean).join('&'); history.pushState(null, '', location.pathname + location.search + (h && '#' + h)); }
         show(name);
     }
-    document.querySelectorAll('[data-git]').forEach(b => { b.onclick = () => {
-        go(b.dataset.git);
-        const mode = b.dataset.tur && $('ds-modes').querySelector(`[data-mode="${b.dataset.tur}"]`); if (mode) mode.click();
-    }; });
+    document.querySelectorAll('[data-git]').forEach(b => { b.onclick = () => go(b.dataset.git); });
     show(asked());
 
     const dialog = $('mu-dialog'), fail = msg => { $('mu-error').textContent = msg; $('mu-error').classList.toggle('hidden', !msg); };
@@ -138,7 +138,7 @@ async function status(token, number) {
     const URUN = { neon: 'Neon tabela', kutu: 'Kutu harf', folyo: 'Cam folyo' }, ADIM = [['Tasarım', 'Tasarım hazırlanıyor'], ['Sakarya Üretim', 'Üretimde'], ['Hazır/Montaj', 'Montaja hazır'], ['Teslim Edildi', 'Teslim edildi']];
     const day = v => new Date(typeof v === 'number' ? v : `${v}T00:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
     const talk = text => `<a href="${esc(Teklif.whatsapp(number, text))}" target="_blank" rel="noopener" class="block w-full text-center bg-[#0d0f14] border border-emerald-500/40 text-emerald-400 text-sm font-bold py-3 rounded-xl">WhatsApp'tan Yazın</a>`;
-    ['mu-intro', 'mu-kartlar', 'mu-alt', 'mu-bar', 'ds-modes', 'ds-controls', 'ds-help'].forEach(id => $(id).classList.add('hidden')); $('mu-studio').classList.remove('hidden');
+    ['mu-intro', 'mu-kartlar', 'mu-alt', 'mu-bar', 'mu-baslik', 'ds-modes', 'ds-controls', 'ds-help'].forEach(id => $(id).classList.add('hidden')); $('mu-studio').classList.remove('hidden');
     box.classList.remove('hidden'); document.body.classList.add('durum');
     let shown = '', design = '', pick = null;
     const KEYS = 'atlas_onay', spaced = s => String(s || '').replace(/(.{4})(?=.)/g, '$1 ');

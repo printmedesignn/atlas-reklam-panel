@@ -13,7 +13,7 @@ function showToast(msg) { const el = document.getElementById('toast'); el.textCo
     const day = v => new Date(`${v}T00:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', weekday: 'long' });
     let m, auth, db, stop = null;
     say('Yükleniyor…');
-    try { m = await import('./motor/veri.js?v=31'); } catch (e) { say('İnternet bağlantısı yok. Bağlanıp sayfayı yenileyin.'); return; }
+    try { m = await import('./motor/veri.js?v=32'); } catch (e) { say('İnternet bağlantısı yok. Bağlanıp sayfayı yenileyin.'); return; }
     const app = m.initializeApp(Teklif.FIREBASE);
     auth = m.initializeAuth(app, { persistence: [m.indexedDBLocalPersistence, m.browserLocalPersistence] }); db = m.getFirestore(app);
     if (Teklif.DENEME) { m.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); m.connectFirestoreEmulator(db, '127.0.0.1', 8080); }

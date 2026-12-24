@@ -11,7 +11,8 @@
     const FONTS = {
         'Pacifico': 400, 'Sacramento': 400, 'Dancing Script': 700, 'Lobster': 400, 'Great Vibes': 400,
         'Comfortaa': 700, 'Tilt Neon': 400, 'Righteous': 400, 'Montserrat': 800, 'Bebas Neue': 400,
-        'Anton': 400, 'Oswald': 700, 'Playfair Display': 700
+        'Anton': 400, 'Oswald': 700, 'Playfair Display': 700, 'Archivo Black': 400, 'Poppins': 800,
+        'Cinzel': 800, 'Abril Fatface': 400, 'Bungee': 400, 'Audiowide': 400, 'Kaushan Script': 400
     };
     const LIGHTS = {
         'Sıcak Beyaz': '#ffe0b0', 'Beyaz': '#f4f8ff', 'Kırmızı': '#ff2a2a', 'Pembe': '#ff3fa4', 'Mor': '#a24bff',
@@ -25,9 +26,12 @@
     };
     const PHOTO = 'Kendi fotoğrafım';
     const AMBIENT = ['Aydınlık', 'Loş', 'Karanlık'];
-    const METALS = ['Krom', 'Altın Krom', 'Bakır', 'Siyah Krom'];
-    const FILMS = ['Normal Folyo', 'Delikli Folyo', 'Buzlu (Kumlama)', 'Şeffaf Baskı', 'Kesim Yazı'];
-    const COVERAGE = { 'Tam Cam': [0, 1], 'Alt Yarı': [0.5, 0.5], 'Üst Yarı': [0, 0.5], 'Orta Şerit': [0.325, 0.35] };
+    const METALS = ['Krom', 'Altın Krom', 'Mat Paslanmaz', 'Rose Gold', 'Bakır', 'Siyah Krom'];
+    const FRONT_LIT = ['Önden Işıklı', 'Önden + Arkadan'], HALO = ['Arkadan Işıklı', 'Önden + Arkadan', 'Kenardan Işıklı', 'Ampullü (Retro)']; // yüzü ışık geçirmesi gerekenler, ışık rengi seçilenler
+    const EDGES = { 'Yüzle Aynı': '', 'Beyaz': '#f5f5f2', 'Siyah': '#1b1c1f', 'Krom': 'Krom', 'Altın Krom': 'Altın Krom' };
+    const PATTERNS = ['Düz', 'Jaluzi', 'Dikey Çizgi', 'Geçişli', 'Petek', 'Noktalı', 'Baklava'];
+    const FILMS = ['Normal Folyo', 'Delikli Folyo', 'Buzlu (Kumlama)', 'Şeffaf Baskı', 'Kesim Yazı', 'Aynalı Film', 'Koyu Cam Filmi'], PLAIN_FILM = ['Kesim Yazı', 'Buzlu (Kumlama)', 'Aynalı Film', 'Koyu Cam Filmi']; // ikinci liste: zemin rengi seçilmeyenler
+    const COVERAGE = { 'Tam Cam': [0, 1], 'Alt Yarı': [0.5, 0.5], 'Üst Yarı': [0, 0.5], 'Orta Şerit': [0.325, 0.35], 'Alt Üçte Bir': [0.667, 0.333], 'Üst Üçte Bir': [0, 0.333] };
 
     // Kontroller: her mod için şema. Kaydedilen tasarımlar da buna göre doğrulanır.
     const chips = (key, label, options, def) => ({ kind: 'chips', key, label, options, def });
@@ -36,6 +40,7 @@
     const text = (key, label, def, max = 60) => ({ kind: 'text', key, label, def, max });
     const fontCtl = def => ({ kind: 'font', key: 'font', label: 'Yazı tipi', options: Object.keys(FONTS), def });
     const when = (ctl, test) => ({ ...ctl, when: test });
+    const metalEdge = s => !isMetal(s) && s.lit !== 'Kenardan Işıklı' && METALS.includes(s.edge);
     const isMetal = s => s.material !== 'Normal (boyalı)';
 
     // Kutu harfin dükkanları gerçek fotoğraftır. Eskiden kaydedilmiş tasarımlar çizim dükkanlarıyla açılmaya devam eder; dikey tabela da cepheye onlarla konur.
@@ -62,17 +67,20 @@
         kutu: {
             label: 'Kutu Harf', orderType: 'Kutu Harf',
             controls: [
+                { kind: 'ready', key: 'hazir', label: 'Hazır tasarımlar' },
                 text('text', 'Yazı (alt satır için Enter)', 'ATLAS'),
                 fontCtl('Montserrat'),
-                chips('material', 'Harf yüzeyi', ['Normal (boyalı)', ...METALS], 'Krom'),
+                chips('material', 'Harf yüzeyi', ['Normal (boyalı)', ...METALS, 'Ahşap'], 'Krom'),
                 when(color('paint', 'Harf rengi', PAINTS, 'Kırmızı'), s => !isMetal(s)),
-                chips('lit', 'Işık', ['Işıksız', 'Önden Işıklı', 'Arkadan Işıklı'], 'Arkadan Işıklı'),
-                when(color('light', 'Arka ışık rengi', LIGHTS, 'Sıcak Beyaz'), s => s.lit === 'Arkadan Işıklı'),
+                chips('lit', 'Işık', ['Işıksız', 'Arkadan Işıklı', 'Önden Işıklı', 'Önden + Arkadan', 'Kenardan Işıklı', 'Ampullü (Retro)'], 'Arkadan Işıklı'),
+                when(color('light', 'Işık rengi', LIGHTS, 'Sıcak Beyaz'), s => HALO.includes(s.lit)),
+                when(chips('edge', 'Harfin yan kenarı', Object.keys(EDGES), 'Yüzle Aynı'), s => !isMetal(s) && s.lit !== 'Kenardan Işıklı'),
                 range('height', 'Harf yüksekliği', 'cm', 10, 200, 60),
                 range('depth', 'Harf derinliği', 'cm', 2, 25, 8),
                 chips('layout', 'Duruş', ['Ortada', 'Sola Yaslı', 'Sağa Yaslı', 'Dikey'], 'Ortada'),
                 chips('mount', 'Montaj', ['Doğrudan Duvara', 'Kompozit Panel Üstü', 'Taşıyıcı Kasa'], 'Kompozit Panel Üstü'),
-                when(color('panel', 'Panel rengi', PAINTS, 'Siyah'), s => s.mount === 'Kompozit Panel Üstü'),
+                when(chips('panelLook', 'Panel görünümü', ['Düz Renk', 'Ahşap', 'Beton', 'Taş', 'Koyu Tuğla'], 'Düz Renk'), s => s.mount === 'Kompozit Panel Üstü'),
+                when(color('panel', 'Panel rengi', PAINTS, 'Siyah'), s => s.mount === 'Kompozit Panel Üstü' && s.panelLook === 'Düz Renk'),
                 { ...chips('bg', 'Dükkan önü', [...REAL_SHOPS, PHOTO], REAL_SHOPS[0]), old: OLD_SHOPS },
                 chips('ambient', 'Zaman', ['Aydınlık', 'Loş', 'Karanlık'], 'Loş'),
                 when(range('angle', 'Bakış açısı', '°', -45, 45, -16), s => !onRealShop(s)), // fotoğrafın açısı sabittir
@@ -83,6 +91,7 @@
         folyo: {
             label: 'Folyo', orderType: 'Giydirme',
             controls: [
+                { kind: 'ready', key: 'hazir', label: 'Hazır tasarımlar' },
                 { kind: 'image', key: 'design', label: 'Folyoya basılacak görsel' },
                 when(chips('fit', 'Görsel yerleşimi', ['Kapla', 'Sığdır'], 'Kapla'), () => Boolean(images.design)),
                 chips('film', 'Folyo türü', FILMS, 'Delikli Folyo'),
@@ -91,8 +100,12 @@
                 text('text', 'Cam yazısı (boş bırakılabilir)', 'ATLAS REKLAM'),
                 fontCtl('Montserrat'),
                 color('ink', 'Yazı rengi', PAINTS, 'Beyaz'),
-                when(color('base', 'Folyo zemin rengi', PAINTS, 'Kırmızı'), s => s.film !== 'Kesim Yazı' && s.film !== 'Buzlu (Kumlama)'),
+                when(color('base', 'Folyo zemin rengi', PAINTS, 'Kırmızı'), s => !PLAIN_FILM.includes(s.film)),
+                when(chips('pattern', 'Folyo deseni', PATTERNS, 'Düz'), s => s.film !== 'Kesim Yazı'),
                 range('textSize', 'Yazı büyüklüğü', '%', 10, 100, 70),
+                chips('textPos', 'Yazının yeri', ['Ortada', 'Üstte', 'Altta'], 'Ortada'),
+                { ...text('altText', 'Küçük alt yazı (saat, telefon…)', '', 50), one: true },
+                chips('frame', 'Çerçeve', ['Yok', 'İnce', 'Çift'], 'Yok'),
                 chips('cover', 'Kaplanan alan', Object.keys(COVERAGE), 'Tam Cam'),
                 when(range('angle', 'Bakış açısı', '°', -40, 40, 0), s => !realWindow(s)),
                 range('width', 'Cam eni', 'cm', 30, 1000, 250, 5),
@@ -108,20 +121,22 @@
         neon_led: ['Neon LED (₺ / m)', 180], neon_pleksi: ['Pleksi (₺ / m²)', 1200], neon_adaptor: ['Adaptör (₺ / adet)', 450],
         neon_iscilik: ['İşçilik (₺)', 600], neon_montaj: ['Yol & montaj (₺)', 500],
         kutu_normal: ['Normal harf (₺ / cm / harf)', 45], kutu_krom: ['Krom harf (₺ / cm / harf)', 90], kutu_isik: ['Işık farkı (₺ / cm / harf)', 15],
+        kutu_ahsap: ['Ahşap harf (₺ / cm / harf)', 70], kutu_kenar: ['Metal kenar farkı (₺ / cm / harf)', 20], kutu_ampul: ['Ampullü ışık (₺ / cm / harf)', 35], kutu_desen: ['Desenli panel (₺ / m²)', 1400],
         kutu_panel: ['Kompozit panel (₺ / m²)', 900], kutu_kasa: ['Taşıyıcı kasa (₺ / m)', 400], kutu_montaj: ['Yol & montaj (₺)', 1500],
         folyo_normal: ['Normal folyo (₺ / m²)', 350], folyo_delikli: ['Delikli folyo (₺ / m²)', 550], folyo_buzlu: ['Buzlu folyo (₺ / m²)', 450],
         folyo_seffaf: ['Şeffaf baskı (₺ / m²)', 500], folyo_kesim: ['Kesim yazı (₺ / m²)', 400], folyo_led: ['Kenar LED (₺ / m)', 150],
+        folyo_ayna: ['Aynalı film (₺ / m²)', 500], folyo_koyu: ['Koyu cam filmi (₺ / m²)', 400],
         folyo_uygulama: ['Uygulama işçiliği (₺ / m²)', 150], folyo_montaj: ['Yol & montaj (₺)', 500]
     };
-    const LIGHT_PASS = { 'Normal Folyo': 0.3, 'Delikli Folyo': 0.45, 'Buzlu (Kumlama)': 1, 'Şeffaf Baskı': 0.85, 'Kesim Yazı': 0.15 }; // folyonun arkadan gelen ışığı geçirmesi
-    const FILM_PRICE = { 'Normal Folyo': 'folyo_normal', 'Delikli Folyo': 'folyo_delikli', 'Buzlu (Kumlama)': 'folyo_buzlu', 'Şeffaf Baskı': 'folyo_seffaf', 'Kesim Yazı': 'folyo_kesim' };
+    const LIGHT_PASS = { 'Normal Folyo': 0.3, 'Delikli Folyo': 0.45, 'Buzlu (Kumlama)': 1, 'Şeffaf Baskı': 0.85, 'Kesim Yazı': 0.15, 'Aynalı Film': 0.25, 'Koyu Cam Filmi': 0.4 }; // folyonun arkadan gelen ışığı geçirmesi
+    const FILM_PRICE = { 'Normal Folyo': 'folyo_normal', 'Delikli Folyo': 'folyo_delikli', 'Buzlu (Kumlama)': 'folyo_buzlu', 'Şeffaf Baskı': 'folyo_seffaf', 'Kesim Yazı': 'folyo_kesim', 'Aynalı Film': 'folyo_ayna', 'Koyu Cam Filmi': 'folyo_koyu' };
 
     // ---------- Durum ----------
     const images = { design: null };              // folyo görseli (yalnızca bellekte)
     const photos = { neon: null, kutu: null, folyo: null };
     const defaultsFor = m => {
         const s = { ledManual: 0, cutGap: 0.4, cutCap: 0, cutWhat: 'Yazı + Kontur', cutSide: 'İç + Dış', cutPlate: '', cutMargin: 0, cutScrew: 5, cutCable: 3, cutInset: 12, cutLed: m === 'neon' ? 3 : 0, cutLedEdge: 2, waste: 10, margin: 40, vat: false, pos: [0.5, 0.42], quad: [[0.2, 0.2], [0.8, 0.2], [0.8, 0.75], [0.2, 0.75]] };
-        MODES[m].controls.forEach(c => { if (c.kind !== 'image') s[c.key] = c.def; });
+        MODES[m].controls.forEach(c => { if (c.kind !== 'image' && c.kind !== 'ready') s[c.key] = c.def; });
         if (m === 'kutu') s.pos = [0.5, null];    // null: dükkanın tabela alanına otomatik yerleş
         return s;
     };
@@ -246,9 +261,14 @@
         const s = state.kutu, { b, cmPer, w: wc, h: hc, pad } = kutuGeometry(); if (!b.w) return null;
         const k = Math.min(300 / b.cap, 3600 / b.w, 3000 / b.h), w = wc / 100, h = hc / 100, glowW = w + 1.4, glowH = h + 1.4, px = 360 / Math.max(glowW, glowH), gm = makeCanvas(glowW * px, glowH * px), g = gm.getContext('2d', { willReadFrequently: true });
         drawBlock(g, b, gm.width / 2, gm.height / 2, cmPer / 100 * px, (t, x, y) => g.fillText(t, x, y));
-        const sign = { mask: blockCanvas(b, k, 6), metersPerPx: cmPer / 100 / k, depth: s.depth / 100, material: s.material, color: PAINTS[s.paint], light: LIGHTS[s.light], lit: { 'Önden Işıklı': 'front', 'Arkadan Işıklı': 'back' }[s.lit] || '', night: s.ambient !== 'Aydınlık', glowMask: gm, glowW, glowH };
+        const sign = { mask: blockCanvas(b, k, 6), metersPerPx: cmPer / 100 / k, depth: s.depth / 100, material: s.material, color: PAINTS[s.paint], light: LIGHTS[s.light], lit: { 'Önden Işıklı': 'front', 'Arkadan Işıklı': 'back', 'Önden + Arkadan': 'both', 'Kenardan Işıklı': 'side', 'Ampullü (Retro)': 'bulb' }[s.lit] || '', edge: isMetal(s) ? '' : EDGES[s.edge], night: s.ambient !== 'Aydınlık', glowMask: gm, glowW, glowH };
+        if (sign.lit === 'bulb') { // ampuller harfin orta hattına eşit aralıkla dizilir
+            const q = Math.min(150 / b.cap, 3000 / b.w, 1800 / b.h), m = cmPer / 100 / q, step = Math.max(0.035, s.height / 100 * 0.13), out = [];
+            for (const p of engine().neonPaths(blockCanvas(b, q, 6), false)) { const len = engine().pathLength(p) * m, n = Math.max(1, Math.round(len / step)); let done = 0, k = 0; for (let i = 1, at = 0; i < p.length && k <= n; i++) { const d = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) * m; at += d; while (k <= n && at >= len * k / n - 1e-6) { out.push([p[i][0] * m, p[i][1] * m]); k++; } } if (p.length === 1) out.push([p[0][0] * m, p[0][1] * m]); }
+            sign.bulbs = out.filter((a, i) => !out.slice(0, i).some(o => Math.hypot(a[0] - o[0], a[1] - o[1]) < step * 0.6)); sign.bulbSize = Math.min(0.03, s.height / 100 * 0.036);
+        }
         if (onRealShop(s)) Object.assign(sign, { satin: true, night: true });
-        if (s.mount === 'Kompozit Panel Üstü') sign.panel = { w: w + pad / 50, h: h + pad / 50, color: PAINTS[s.panel] };
+        if (s.mount === 'Kompozit Panel Üstü') sign.panel = { w: w + pad / 50, h: h + pad / 50, color: PAINTS[s.panel], look: s.panelLook === 'Düz Renk' ? '' : s.panelLook };
         if (s.mount === 'Taşıyıcı Kasa') sign.rails = s.layout === 'Dikey' ? [[0, 0, 0.1, h]] : b.lines.map(l => [0, -(l.y - b.cap / 2) * cmPer / 100, w, 0.1]);
         return { sign, w, h };
     }
@@ -264,7 +284,7 @@
     function drawSign(clean) {
         const s = state[mode], W = canvas.width, H = canvas.height, photo = usesPhoto(), c = currentSign(), v = viewOf(c), vh = v * H / W, auto = s.pos[1] === null, shop = shopName();
         const place = mode === 'kutu' && !OLD_SHOPS.includes(s.bg) ? OLD_SHOPS[3] : s.bg === PHOTO ? MODES[mode].controls.find(x => x.key === 'bg').def : s.bg;
-        ctx.drawImage(engine().render({ mode, place, shop, ...(shop ? shopMoment(clean) : {}), panel: s.mount === 'Kompozit Panel Üstü' && s.panel !== 'Siyah' ? PAINTS[s.panel] : '', photo, photoId: photo ? photo.id : 0, view: v, ambient: s.ambient, angle: s.angle, sign: c.sign, signKey: c.key + shop.length, signW: c.w, signH: c.h, vertical: s.layout === 'Dikey', align: { 'Sola Yaslı': 'left', 'Dikey': 'left', 'Sağa Yaslı': 'right' }[s.layout], auto, x: (s.pos[0] - 0.5) * v, y: (0.5 - (auto ? 0.35 : s.pos[1])) * vh }, W, H), 0, 0);
+        ctx.drawImage(engine().render({ mode, place, shop, ...(shop ? shopMoment(clean) : {}), panel: s.mount === 'Kompozit Panel Üstü' && s.panelLook === 'Düz Renk' && s.panel !== 'Siyah' ? PAINTS[s.panel] : '', panelLook: s.mount === 'Kompozit Panel Üstü' && s.panelLook !== 'Düz Renk' ? s.panelLook : '', photo, photoId: photo ? photo.id : 0, view: v, ambient: s.ambient, angle: s.angle, sign: c.sign, signKey: c.key + shop.length, signW: c.w, signH: c.h, vertical: s.layout === 'Dikey', align: { 'Sola Yaslı': 'left', 'Dikey': 'left', 'Sağa Yaslı': 'right' }[s.layout], auto, x: (s.pos[0] - 0.5) * v, y: (0.5 - (auto ? 0.35 : s.pos[1])) * vh }, W, H), 0, 0);
         hit = null; if (!c.sign) return;
         const [x, y, z] = engine().signCenter(), hw = c.w / 2, hh = c.h / 2, pts = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([a, b]) => engine().project(x + a, y + b, z, W, H));
         const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), l = Math.min(...xs), t = Math.min(...ys), rr = Math.max(...xs), bt = Math.max(...ys);
@@ -275,6 +295,27 @@
         if (!clean && c.w > v) hintText('Tabela kadraja sığmıyor: görünen genişliği artırın');
     }
     // ---------- Folyo ----------
+    // Yazının camdaki yeri ve boyu; alt yazı onun üçte biri kadardır. Lazer ölçüsü de aynı katsayıyı kullanır.
+    const textFit = s => (s.textPos === 'Ortada' ? 0.9 : 0.44) - (s.altText.trim() ? 0.14 : 0);
+    function textPlace(s, b, W, h) {
+        const mid = h * { 'Üstte': 0.27, 'Altta': 0.73 }[s.textPos] || h / 2, k = b.w ? Math.min(W * 0.92 / b.w, h * textFit(s) / b.h) * s.textSize / 100 : 0, sub = s.altText.trim(); if (!sub) return { k, y: mid };
+        const a = makeBlock(sub, 'Poppins', 'center', false), ka = Math.min(W * 0.86 / a.w, h * 0.11 / a.cap, b.w ? k * b.cap * 0.34 / a.cap : 1e9), gap = b.w ? Math.max(a.h * ka * 0.9, b.cap * k * 0.3) : 0, all = b.h * k + gap + a.h * ka;
+        return { k, y: mid - all / 2 + b.h * k / 2, small: { b: a, k: ka, y: mid + all / 2 - a.h * ka / 2 } };
+    }
+    // Desen, folyodan kesilip çıkarılan yerlerdir: oradan cam görünür. Ölçüler santimetredir.
+    function cutPattern(c, s, W, y0, h) {
+        if (s.pattern === 'Düz') return;
+        const cm = W / s.width; c.save(); c.globalCompositeOperation = 'destination-out'; c.fillStyle = c.strokeStyle = '#000'; c.beginPath();
+        if (s.pattern === 'Jaluzi') for (let y = y0 + 6 * cm; y < y0 + h; y += 8.5 * cm) c.rect(0, y, W, 2.5 * cm);
+        if (s.pattern === 'Dikey Çizgi') for (let x = 6 * cm; x < W; x += 8.5 * cm) c.rect(x, y0, 2.5 * cm, h);
+        if (s.pattern === 'Noktalı') for (let y = y0 + 5 * cm, r = 0; y < y0 + h; y += 7.8 * cm, r++) for (let x = (r % 2 ? 9.5 : 5) * cm; x < W; x += 9 * cm) { c.moveTo(x + 2.1 * cm, y); c.arc(x, y, 2.1 * cm, 0, 7); }
+        c.fill(); c.beginPath(); c.lineWidth = 1.3 * cm;
+        if (s.pattern === 'Baklava') for (let x = -h; x < W + h; x += 16 * cm) { c.moveTo(x, y0); c.lineTo(x + h, y0 + h); c.moveTo(x, y0 + h); c.lineTo(x + h, y0); }
+        if (s.pattern === 'Petek') { const r = 9 * cm, dx = r * Math.sqrt(3); for (let y = y0, n = 0; y < y0 + h + r; y += r * 1.5, n++) for (let x = n % 2 ? dx / 2 : 0; x < W + dx; x += dx) for (let i = 0; i < 3; i++) { const p = a => [x + r * Math.cos(a * Math.PI / 3 + Math.PI / 6), y + r * Math.sin(a * Math.PI / 3 + Math.PI / 6)]; c.moveTo(...p(i)); c.lineTo(...p(i + 1)); } }
+        c.stroke();
+        if (s.pattern === 'Geçişli') { const g = c.createLinearGradient(0, y0, 0, y0 + h); g.addColorStop(0.05, 'rgba(0,0,0,1)'); g.addColorStop(0.3, 'rgba(0,0,0,.72)'); g.addColorStop(0.62, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, y0, W, h); }
+        c.restore();
+    }
     function filmLayer(target) {
         const s = state.folyo;
         const W = Math.round(target), H = Math.max(20, Math.min(1600, Math.round(target * s.height / s.width)));
@@ -285,7 +326,9 @@
         if (inside) { c.translate(W, 0); c.scale(-1, 1); }
         const frosted = s.film === 'Buzlu (Kumlama)', cut = s.film === 'Kesim Yazı';
         if (frosted) { c.fillStyle = 'rgba(236,242,246,.8)'; c.fillRect(0, y0, W, h); }
-        else if (!cut) { c.fillStyle = PAINTS[s.base]; c.fillRect(0, y0, W, h); }
+        const solid = frosted ? c.fillStyle : { 'Aynalı Film': 'rgba(120,130,140,.9)', 'Koyu Cam Filmi': 'rgba(13,15,19,.84)' }[s.film] || PAINTS[s.base];
+        if (!cut && !frosted) { c.fillStyle = solid; c.fillRect(0, y0, W, h); }
+        if (!cut) cutPattern(c, s, W, y0, h);
         const im = images.design;
         if (im) {
             const k = (s.fit === 'Kapla' ? Math.max : Math.min)(W / im.width, h / im.height);
@@ -294,8 +337,17 @@
         }
         const b = makeBlock(s.text, s.font, 'center', false);
         if (b.w) {
-            const k = Math.min(W * 0.92 / b.w, h * 0.9 / b.h) * s.textSize / 100;
-            c.fillStyle = PAINTS[s.ink]; drawBlock(c, b, W / 2, y0 + h / 2, k, (t, x, y) => c.fillText(t, x, y));
+            const { k, y, small } = textPlace(s, b, W, h);
+            if (!cut && !im && !['Düz', 'Geçişli'].includes(s.pattern)) { // yazının arkası dolu kalır ki desene karışmasın
+                const pad = Math.max(b.cap * k * 0.38, W * 0.02), bw = Math.min(W, Math.max(b.w * k, small ? small.b.w * small.k : 0) + pad * 2.4), top = y - b.h * k / 2 - pad, low = (small ? small.y + small.b.h * small.k / 2 : y + b.h * k / 2) + pad;
+                roundRect(c, W / 2 - bw / 2, y0 + top, bw, low - top, pad * 0.5); c.save(); c.globalCompositeOperation = 'destination-out'; c.fillStyle = '#000'; c.fill(); c.restore(); c.fillStyle = solid; c.fill();
+            }
+            c.fillStyle = PAINTS[s.ink]; drawBlock(c, b, W / 2, y0 + y, k, (t, x, y) => c.fillText(t, x, y));
+            if (small) drawBlock(c, small.b, W / 2, y0 + small.y, small.k, (t, x, y) => c.fillText(t, x, y));
+        } else if (s.altText.trim()) { const { small } = textPlace(s, b, W, h); c.fillStyle = PAINTS[s.ink]; drawBlock(c, small.b, W / 2, y0 + small.y, small.k, (t, x, y) => c.fillText(t, x, y)); }
+        if (s.frame !== 'Yok') {
+            const m = Math.min(W, h) * 0.055, t = Math.max(2, Math.min(W, h) * 0.008); c.strokeStyle = PAINTS[s.ink]; c.lineWidth = t * (s.frame === 'Çift' ? 1.5 : 1); c.strokeRect(m, y0 + m, W - m * 2, h - m * 2);
+            if (s.frame === 'Çift') { c.lineWidth = t * 0.6; c.strokeRect(m + t * 3, y0 + m + t * 3, W - m * 2 - t * 6, h - m * 2 - t * 6); }
         }
         c.restore();
         c.save(); c.beginPath(); c.rect(0, y0, W, h); c.clip();
@@ -344,7 +396,7 @@
     // Folyo her karede yeniden çizilmesin
     let film = { key: '' };
     function cachedFilm(size) {
-        const s = state.folyo, key = JSON.stringify([size, s.film, s.text, s.font, s.ink, s.base, s.textSize, s.cover, s.width, s.height, s.fit, s.side, document.fonts.check(`40px "${s.font}"`)]);
+        const s = state.folyo, key = JSON.stringify([size, s.film, s.text, s.font, s.ink, s.base, s.textSize, s.cover, s.width, s.height, s.fit, s.side, s.pattern, s.textPos, s.altText, s.frame, document.fonts.check(`40px "${s.font}"`)]);
         if (film.key !== key || film.image !== images.design) film = { key, image: images.design, cv: filmLayer(size) }; return film.cv;
     }
     // Müşterinin kendi fotoğrafında camın kenarını dolanan LED
@@ -360,7 +412,7 @@
         hit = null;
         if (!photo) {
             const view = Math.max(w / 0.72, h / 0.66 * W / H), fit = realWindow(s);
-            ctx.drawImage(engine().render({ mode, shop: fit, ...(fit ? shopMoment(clean) : {}), led: EDGE_LED[s.led], gecir: LIGHT_PASS[s.film], acik: { 'Normal Folyo': 0.1, 'Delikli Folyo': 0.3 }[s.film] || 1, view, w, h, inside, ambient: s.ambient, angle: s.angle, film: cachedFilm(1400), matte: s.film === 'Buzlu (Kumlama)', clear: s.film === 'Şeffaf Baskı', backlight: s.film === 'Delikli Folyo' ? 0.05 : 0.45 }, W, H), 0, 0);
+            ctx.drawImage(engine().render({ mode, shop: fit, ...(fit ? shopMoment(clean) : {}), led: EDGE_LED[s.led], gecir: LIGHT_PASS[s.film], acik: s.pattern !== 'Düz' && s.film !== 'Kesim Yazı' ? 0.6 : { 'Normal Folyo': 0.1, 'Delikli Folyo': 0.3, 'Aynalı Film': 0.1, 'Koyu Cam Filmi': 0.25 }[s.film] || 1, ayna: s.film === 'Aynalı Film', view, w, h, inside, ambient: s.ambient, angle: s.angle, film: cachedFilm(1400), matte: s.film === 'Buzlu (Kumlama)', clear: s.film === 'Şeffaf Baskı', backlight: s.film === 'Delikli Folyo' ? 0.05 : 0.45 }, W, H), 0, 0);
             const [cy, z] = engine().windowRect(), a = engine().project(-w / 2, cy - h / 2, z, W, H), b = engine().project(w / 2, cy - h / 2, z, W, H);
             dimension(a[0], b[0], Math.max(a[1], b[1]) + 44, label);
             return;
@@ -392,17 +444,19 @@
             size = `${Math.round(w)}x${Math.round(h)} cm`; detail = `${s.light}, ${s.font}`;
         } else if (mode === 'kutu') {
             const { b, w, h, pad } = kutuGeometry(), units = b.letters * s.height;
-            add(`${b.letters} harf × ${s.height} cm`, units, 'cm', isMetal(s) ? 'kutu_krom' : 'kutu_normal');
-            if (s.lit !== 'Işıksız') add('Işık farkı', units, 'cm', 'kutu_isik');
-            if (s.mount === 'Kompozit Panel Üstü') add('Kompozit panel', b.w ? (w + pad * 2) * (h + pad * 2) / 10000 : 0, 'm²', 'kutu_panel');
+            add(`${b.letters} harf × ${s.height} cm`, units, 'cm', s.material === 'Ahşap' ? 'kutu_ahsap' : isMetal(s) ? 'kutu_krom' : 'kutu_normal');
+            if (s.lit === 'Ampullü (Retro)') add('Ampullü ışık', units, 'cm', 'kutu_ampul');
+            else if (s.lit !== 'Işıksız') add('Işık farkı', units * (s.lit === 'Önden + Arkadan' ? 2 : 1), 'cm', 'kutu_isik');
+            if (metalEdge(s)) add('Metal kenar', units, 'cm', 'kutu_kenar');
+            const look = s.panelLook !== 'Düz Renk'; if (s.mount === 'Kompozit Panel Üstü') add(look ? `Panel, ${s.panelLook} görünümlü` : 'Kompozit panel', b.w ? (w + pad * 2) * (h + pad * 2) / 10000 : 0, 'm²', look ? 'kutu_desen' : 'kutu_panel');
             if (s.mount === 'Taşıyıcı Kasa') add('Taşıyıcı kasa', (s.layout === 'Dikey' ? h : w * b.lines.length) / 100, 'm', 'kutu_kasa');
             add('Yol & montaj', 1, '', 'kutu_montaj');
-            size = `${Math.round(w)}x${Math.round(h)} cm`; detail = `harf ${s.height} cm, ${s.material}, ${s.lit}`;
+            size = `${Math.round(w)}x${Math.round(h)} cm`; detail = `harf ${s.height} cm, ${s.material}, ${s.lit}${s.edge !== 'Yüzle Aynı' && !isMetal(s) && s.lit !== 'Kenardan Işıklı' ? `, kenar ${s.edge}` : ''}${s.mount === 'Kompozit Panel Üstü' && look ? `, ${s.panelLook} görünümlü panel` : ''}`;
         } else {
             const area = s.width * s.height * COVERAGE[s.cover][1] / 10000;
             add(s.film, area, 'm²', FILM_PRICE[s.film]); add('Uygulama', area, 'm²', 'folyo_uygulama');
             const edge = 2 * (s.width + s.height) / 100; if (s.led !== 'Yok') { add('Kenar LED', edge, 'm', 'folyo_led'); add('Adaptör', Math.ceil(edge / 5), 'adet', 'neon_adaptor'); } add('Yol & montaj', 1, '', 'folyo_montaj');
-            size = `${s.width}x${s.height} cm`; detail = `${s.film}, ${s.cover}${s.led !== 'Yok' ? `, kenar LED: ${s.led}` : ''}`;
+            size = `${s.width}x${s.height} cm`; detail = `${s.film}, ${s.cover}${s.film !== 'Kesim Yazı' && s.pattern !== 'Düz' ? `, desen: ${s.pattern}` : ''}${s.frame !== 'Yok' ? `, ${s.frame.toLocaleLowerCase('tr')} çerçeve` : ''}${s.altText.trim() ? `, alt yazı: ${s.altText.replace(/[<>&"']/g, ' ').replace(/\s+/g, ' ').trim()}` : ''}${s.led !== 'Yok' ? `, kenar LED: ${s.led}` : ''}`;
         }
         const base = rows.reduce((t, r) => t + r.sum, 0), total = base * (1 + s.waste / 100), ex = total * (1 + s.margin / 100);
         return { rows, base, total, profit: ex - total, ex, final: Math.round(s.vat ? ex * 1.2 : ex), size, detail };
@@ -451,9 +505,11 @@
         $('ds-modes').innerHTML = Object.entries(MODES).map(([k, m]) => `<button data-mode="${k}" aria-pressed="${k === mode}" class="text-xs font-bold py-2.5 rounded-xl transition ${k === mode ? 'bg-amber-500 text-[#0d0f14]' : 'text-slate-400'}">${m.label}</button>`).join('');
         $('ds-controls').innerHTML = MODES[mode].controls.filter(c => !c.when || c.when(s)).map(c => {
             let body = '';
-            if (c.kind === 'text') body = `<textarea id="ds-${c.key}" data-text="${c.key}" rows="2" maxlength="${c.max}" class="${FIELD} resize-none">${esc(s[c.key])}</textarea>`;
+            if (c.kind === 'text' && !c.one) body = `<textarea id="ds-${c.key}" data-text="${c.key}" rows="2" maxlength="${c.max}" class="${FIELD} resize-none">${esc(s[c.key])}</textarea>`;
             if (c.kind === 'range') body = `<div class="flex items-center gap-3 mt-1"><input type="range" aria-label="${c.label}" data-range="${c.key}" min="${c.min}" max="${c.max}" step="${c.step}" value="${s[c.key]}" class="flex-1 min-w-0 accent-amber-500"><input id="ds-${c.key}" type="number" inputmode="decimal" data-number="${c.key}" min="${c.min}" max="${c.max}" value="${s[c.key]}" class="w-20 bg-[#0d0f14] border border-[#262c3a] rounded-lg px-2 py-1.5 text-sm text-white text-right outline-none focus:border-amber-500"><span class="text-[11px] text-slate-400 w-6">${c.unit}</span></div>`;
-            if (c.kind === 'chips') body = `<div class="flex gap-2 overflow-x-auto no-scrollbar mt-1.5 pb-0.5">${c.options.filter(o => !(c.key === 'lit' && o === 'Önden Işıklı' && isMetal(s))).map(o => `<button data-pick="${c.key}" data-value="${o}" aria-pressed="${s[c.key] === o}" class="${CHIP}${s[c.key] === o ? CHIP_ON : CHIP_OFF}">${o}</button>`).join('')}</div>`;
+            if (c.kind === 'chips') body = `<div class="flex gap-2 overflow-x-auto no-scrollbar mt-1.5 pb-0.5">${c.options.filter(o => !(c.key === 'lit' && FRONT_LIT.includes(o) && isMetal(s))).map(o => `<button data-pick="${c.key}" data-value="${o}" aria-pressed="${s[c.key] === o}" class="${CHIP}${s[c.key] === o ? CHIP_ON : CHIP_OFF}">${o}</button>`).join('')}</div>`;
+            if (c.kind === 'ready') { if (!window.HAZIR) return ''; body = `<div class="flex gap-2.5 overflow-x-auto no-scrollbar mt-1.5 pb-0.5">${HAZIR[mode].map(([ad, p], i) => { const on = readyIs(s, p); return `<button data-ready="${i}" aria-pressed="${on}" class="shrink-0 w-28 text-left rounded-xl border overflow-hidden bg-[#0d0f14] ${on ? 'border-amber-500' : 'border-[#262c3a]'}"><img src="./galeri/hazir/${mode}-${i + 1}.webp" alt="" width="240" height="160" loading="lazy" class="block w-full"><span class="block px-2 py-1.5 text-[11px] font-semibold ${on ? 'text-amber-400' : 'text-slate-300'}">${ad}</span></button>`; }).join('')}</div>`; }
+            if (c.kind === 'text' && c.one) body = `<input id="ds-${c.key}" data-text="${c.key}" maxlength="${c.max}" value="${esc(s[c.key])}" class="${FIELD}">`;
             if (c.kind === 'font') body = `<div class="flex gap-2 overflow-x-auto no-scrollbar mt-1.5 pb-0.5">${c.options.map(o => `<button data-pick="font" data-value="${o}" aria-pressed="${s.font === o}" style="font-family:'${o}';font-weight:${FONTS[o]}" class="shrink-0 text-lg leading-7 px-3.5 py-1.5 rounded-xl border transition ${s.font === o ? CHIP_ON : CHIP_OFF}">${o}</button>`).join('')}</div>`;
             if (c.kind === 'color') body = `<div class="flex gap-2.5 overflow-x-auto no-scrollbar mt-1.5 p-1">${c.options.map(o => `<button data-pick="${c.key}" data-value="${o}" aria-pressed="${s[c.key] === o}" aria-label="${o}" style="background:${c.map[o]}" class="shrink-0 w-9 h-9 rounded-full border border-white/20 ${s[c.key] === o ? 'ring-2 ring-amber-500 ring-offset-2 ring-offset-[#161a23]' : ''}"></button>`).join('')}</div>`;
             if (c.kind === 'image') body = `<div class="flex gap-2 mt-1.5"><button data-upload="design" class="flex-1 text-xs font-bold py-2.5 rounded-xl border border-cyan-500/40 text-cyan-400 bg-[#0d0f14]">${images.design ? 'Görseli Değiştir' : 'Logo / Görsel Yükle'}</button>${images.design ? '<button data-remove-design class="text-xs font-semibold px-3 rounded-xl text-rose-400 bg-rose-500/10">Kaldır</button>' : ''}</div>`;
@@ -531,10 +587,19 @@
     function redrawSoon() { clearTimeout(later); later = setTimeout(redraw, 70); }
     function refresh() { renderSums(); redrawSoon(); }
 
+    // Hazır tasarım: yazı, ölçü ve dükkan kalır, görünüşün tamamı değişir
+    const KEEP = ['text', 'altText', 'height', 'depth', 'width', 'view', 'angle', 'bg', 'side', 'fit', 'layout'];
+    const readyLook = p => { const d = defaultsFor(mode), o = {}; MODES[mode].controls.forEach(c => { if (c.key in d && !KEEP.includes(c.key)) o[c.key] = d[c.key]; }); return { ...o, ...p }; };
+    const readyIs = (s, p) => Object.entries(readyLook(p)).every(([k, v]) => k === 'ambient' || s[k] === v);
+    function setReady(i) {
+        const left = $('ds-controls').querySelector('[data-ready]').parentElement.scrollLeft;
+        state[mode] = { ...state[mode], ...readyLook(HAZIR[mode][i][1]) }; renderControls(); redraw();
+        const b = $('ds-controls').querySelector(`[data-ready="${i}"]`); b.parentElement.scrollLeft = left; b.focus({ preventScroll: true });
+    }
     function setPick(key, value) {
         const s = state[mode];
         s[key] = value;
-        if (key === 'material' && isMetal(s) && s.lit === 'Önden Işıklı') { s.lit = 'Arkadan Işıklı'; showToast('Krom yüz ışık geçirmez: arkadan ışığa alındı'); }
+        if (key === 'material' && isMetal(s) && FRONT_LIT.includes(s.lit)) { s.lit = 'Arkadan Işıklı'; showToast('Bu yüzey ışık geçirmez: arkadan ışığa alındı'); }
         if (mode === 'kutu' && (key === 'layout' || key === 'bg')) s.pos = [0.5, null];
         const scrolls = [...$('ds-controls').querySelectorAll('[data-pick]')].reduce((m, b) => m.set(b.dataset.pick, b.parentElement.scrollLeft), new Map());
         renderControls();
@@ -617,13 +682,13 @@
         return Math.max(room, mode === 'kutu' ? Math.round((s.cutCap || s.height * 10) * 0.3) : mode === 'neon' && plateShape() !== 'Yazıyı Saran' ? 50 : 40);
     }
     let cutter = null, cutDrawing = null, cutRun = 0, cutLater = 0, cutSeen = false;
-    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=31').catch(e => { cutter = null; throw e; }));
+    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=32').catch(e => { cutter = null; throw e; }));
     function autoCap() { // tasarımdaki ölçünün mm karşılığı
         const s = state[mode];
         if (mode === 'neon') return { width: s.width * 10 };
         if (mode === 'kutu') return { cap: s.height * 10 };
         const b = makeBlock(s.text, s.font, 'center', false);
-        return { cap: b.w ? b.cap * Math.min(s.width * 9.2 / b.w, s.height * COVERAGE[s.cover][1] * 9 / b.h) * s.textSize / 100 : 100 };
+        return { cap: b.w ? b.cap * Math.min(s.width * 9.2 / b.w, s.height * COVERAGE[s.cover][1] * 10 * textFit(s) / b.h) * s.textSize / 100 : 100 };
     }
     const cutField = (id, label, value, hint) => `<div><label class="${LABEL}" for="${id}">${label}</label><input id="${id}" type="number" inputmode="decimal" min="0" step="1" value="${value || ''}" placeholder="${hint}" class="${FIELD}"></div>`;
     // Logodan kesim: resim yalnız bellekte tutulur
@@ -715,6 +780,7 @@
             cutDrawing = d; d.name = cutSource === 'Logo' ? 'logo' : s.text; showCut(d, s.cutGap);
             const line = (a, b) => `<div class="flex justify-between gap-3"><span class="text-slate-400">${a}</span><span class="text-slate-200 font-semibold shrink-0">${b}</span></div>`, mm = v => nf(Math.round(v * 10) / 10);
             $('ds-cut-info').innerHTML = line(d.plate.length ? 'Dış kesim ölçüsü' : 'Toplam ölçü', `${mm(d.size.w)} × ${mm(d.size.h)} mm`) + (d.pieces > 1 ? line('Zemin parçası', `${d.pieces} adet, en büyük ${mm(d.sheet.w)} × ${mm(d.sheet.h)} mm`) : '') + (d.cap ? line('Harf yüksekliği', `${mm(d.cap)} mm`) : '') + (d.holes.length ? line('Delik', `${d.holes.length} adet`) : '') + (d.leds.length ? line('Harf içi kablo deliği', `${d.leds.length} adet`) + (d.seen.total ? line('Harf arası görünen kablo', `${mm(d.seen.total / 10)} cm, en uzunu ${mm(d.seen.longest)} mm`) : '') : '') + line('En büyük harf parçası', `${mm(d.big.w)} × ${mm(d.big.h)} mm`) + line('Kesim boyu', `${nf(d.length / 1000)} m`)
+                + (mode === 'folyo' && cutSource !== 'Logo' && s.altText.trim() ? '<p class="text-amber-400">Küçük alt yazı bu dosyada yok, yalnız büyük yazı çizilir.</p>' : '')
                 + (d.thin ? `<p class="text-amber-400">Dikkat: ${d.thin} parça ${nf(s.cutLed)} mm delik için ince kaldı, oraya delik konmadı.</p>` : '')
                 + (d.crossed ? '<p class="text-amber-400">Dikkat: ek yeri bazı harflerin içinden geçiyor, o harfler bölünür.</p>' : '')
                 + (spec.logo && logoWidth / logo.w > 0.6 ? '<p class="text-amber-400">Logo resmi bu ölçü için küçük, kenarlar dalgalı çıkabilir. Daha büyük resim yükleyin.</p>' : '');
@@ -780,7 +846,7 @@
         for (const [k, [lo, hi]] of Object.entries(HOLES)) if ((raw[k] === 0 && !HOLE_MIN[k]) || (raw[k] >= lo && raw[k] <= hi)) s[k] = Number(raw[k]);
         if (Array.isArray(raw.pos) && unit(raw.pos[0]) && (unit(raw.pos[1]) || (m === 'kutu' && raw.pos[1] === null))) s.pos = [raw.pos[0], raw.pos[1]];
         if (Array.isArray(raw.quad) && raw.quad.length === 4 && raw.quad.every(p => Array.isArray(p) && unit(p[0]) && unit(p[1]))) s.quad = raw.quad.map(p => [p[0], p[1]]);
-        if (m === 'kutu' && isMetal(s) && s.lit === 'Önden Işıklı') s.lit = 'Arkadan Işıklı';
+        if (m === 'kutu' && isMetal(s) && FRONT_LIT.includes(s.lit)) s.lit = 'Arkadan Işıklı';
         return s;
     }
     function saveDesign() {
@@ -794,8 +860,9 @@
         const s = state[mode], waste = 1 + s.waste / 100, { rows } = calculate(), out = [];
         for (const r of rows) {
             if (/iscilik|montaj|uygulama/.test(r.key) || !r.qty) continue;
-            if (r.key === 'kutu_krom' || r.key === 'kutu_normal') out.push({ label: `Kutu harf, ${s.material}, ${s.height} cm`, qty: kutuGeometry().b.letters, unit: 'adet' });
-            else if (r.key === 'kutu_isik') out.push({ label: `Harf ışığı, ${s.lit}, ${s.height} cm`, qty: kutuGeometry().b.letters, unit: 'adet' });
+            if (['kutu_krom', 'kutu_normal', 'kutu_ahsap'].includes(r.key)) out.push({ label: `Kutu harf, ${s.material}, ${s.height} cm`, qty: kutuGeometry().b.letters, unit: 'adet' });
+            else if (r.key === 'kutu_kenar') out.push({ label: `Metal yan kenar, ${s.edge}, ${s.height} cm`, qty: kutuGeometry().b.letters, unit: 'adet' });
+            else if (r.key === 'kutu_isik' || r.key === 'kutu_ampul') out.push({ label: `Harf ışığı, ${s.lit}, ${s.height} cm`, qty: kutuGeometry().b.letters, unit: 'adet' });
             else if (r.key === 'neon_adaptor' && mode === 'neon' && neonPlan()) { const p = neonPlan(); out.push({ label: `Trafo, ${p.volt} V ${p.trafo} W`, qty: p.adet, unit: 'adet' }); }
             else out.push({ label: r.key === 'neon_led' ? `Neon LED, ${s.light}` : r.key === 'folyo_led' ? `Şerit LED, ${s.led}` : r.key === 'neon_pleksi' ? `Pleksi, ${s.plate}` : r.label, qty: Math.round(r.qty * (r.unit === 'adet' ? 1 : waste) * 1000) / 1000, unit: r.unit });
         }
@@ -863,6 +930,7 @@
             paint(true); const c = makeCanvas(canvas.width, canvas.height); c.getContext('2d').drawImage(canvas, 0, 0); redraw(); return c;
         },
         title: () => projectName.trim(),
+        mode(m) { if (!MODES[m] || m === mode) return; mode = m; if (opened) { renderControls(); redraw(); } }, // öbür ürünlerin ayarları kalır
         get() {
             cost = calculate();
             const s = state[mode], d = defaultsFor(mode), params = {};
@@ -890,7 +958,8 @@
         const box = $('ds-controls');
         box.onclick = e => {
             const b = e.target.closest('button'); if (!b) return;
-            if (b.dataset.pick) setPick(b.dataset.pick, b.dataset.value);
+            if (b.dataset.ready) setReady(Number(b.dataset.ready));
+            else if (b.dataset.pick) setPick(b.dataset.pick, b.dataset.value);
             else if (b.dataset.upload) $(b.dataset.upload === 'design' ? 'ds-design-file' : 'ds-photo-file').click();
             else if ('play' in b.dataset) { if (state[mode].ambient === 'Aydınlık') setPick('ambient', 'Loş'); play(0, 2600, true); redraw(); canvas.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
             else if ('removeDesign' in b.dataset) { images.design = null; renderControls(); redraw(); }
@@ -923,10 +992,10 @@
         canvas.onpointerdown = startDrag; canvas.onpointermove = moveDrag; canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
         renderControls();
         await Promise.allSettled([...Object.entries(FONTS), ['Inter', 700]].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Aşğıİ')));
-        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=31'; j.onload = j.onerror = r; document.head.append(j); });
+        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=32'; j.onload = j.onerror = r; document.head.append(j); });
         if (window.Neon) await Neon.acilis; // ağır 3B hazırlık açılış animasyonunu takmasın
         if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor.' + (CUSTOMER ? ' Yazı ve ölçüyü seçip yine de teklif alabilirsiniz.' : ' Fiyat hesabını kullanabilirsiniz.') : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
         ready = true; if (realScene() !== drawnScene) renderControls(); else renderSums(); redraw();
-        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=31', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
+        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=32', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
     };
 })();

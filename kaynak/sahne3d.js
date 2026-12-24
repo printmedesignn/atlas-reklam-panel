@@ -551,17 +551,17 @@ function setShopCamera(shop, aspect, width, zoom) {
 }
 function photoShop(shop, aspect) {
     const G = new THREE.Group(), { oran } = solveCamera(shop, aspect), v = () => ({ value: new THREE.Vector3(1, 1, 1) });
-    const u = { foto: { value: photoTexture(shop.file, true) }, isik: { value: photoTexture(shop.file + '_isik') }, dis: v(), ic: v(), yer: { value: 0 }, ekran: { value: new THREE.Vector2(1, 1) }, zoom: shopZoom, panel: v(), boya: { value: 0 }, koyu: { value: shop.koyu },
+    const u = { foto: { value: photoTexture(shop.file, true) }, isik: { value: photoTexture(shop.file + '_isik') }, dis: v(), ic: v(), yer: { value: 0 }, ekran: { value: new THREE.Vector2(1, 1) }, zoom: shopZoom, panel: v(), boya: { value: 0 }, dokuTex: { value: null }, dokuBoy: { value: 0 }, koyu: { value: shop.koyu },
         glowTex: glow.tex, glowOrigin: glow.origin, glowSize: glow.size, glowPower: glow.power, contactTex: contact.tex, contactPower: contact.power };
     const material = board => new THREE.ShaderMaterial({ uniforms: u, depthWrite: false, depthTest: false, defines: board ? { TABELA: 1 } : {},
         vertexShader: board ? 'varying vec2 p; void main(){ vec4 q = modelMatrix * vec4(position,1.); p = q.xy; gl_Position = projectionMatrix * viewMatrix * q; }' : 'void main(){ gl_Position = vec4(position.xy * 2., 0., 1.); }',
-        fragmentShader: `uniform sampler2D foto, isik, glowTex, contactTex; uniform vec3 dis, ic, zoom, panel; uniform float yer, boya, koyu, glowPower, contactPower; uniform vec2 ekran, glowOrigin, glowSize; varying vec2 p;
+        fragmentShader: `uniform sampler2D foto, isik, glowTex, contactTex; uniform vec3 dis, ic, zoom, panel; uniform sampler2D dokuTex; uniform float dokuBoy, yer, boya, koyu, glowPower, contactPower; uniform vec2 ekran, glowOrigin, glowSize; varying vec2 p;
             void main(){ vec2 s = (gl_FragCoord.xy / ekran - zoom.yz) / zoom.x + zoom.yz; vec3 c = texture2D(foto, s).rgb;
             #ifdef TABELA
-                float y = dot(c, vec3(.2126, .7152, .0722)) / koyu; c = mix(c * dis, panel * clamp(y, .25, 1.7), boya); vec2 g = (p - glowOrigin) / glowSize + .5;
+                float y = dot(c, vec3(.2126, .7152, .0722)) / koyu; vec3 kap = dokuBoy > 0. ? panel * texture2D(dokuTex, p / dokuBoy).rgb * clamp(y, .75, 1.25) : panel * clamp(y, .25, 1.7); c = mix(c * dis, kap, boya); vec2 g = (p - glowOrigin) / glowSize + .5;
                 if (all(greaterThan(g, vec2(0.))) && all(lessThan(g, vec2(1.)))) {
                     c *= 1. - contactPower * texture2D(contactTex, clamp(g + vec2(-.008, .014) / glowSize, 0., 1.)).r;
-                    vec2 e = smoothstep(vec2(0.), vec2(.04), g) * smoothstep(vec2(0.), vec2(.04), 1. - g); c += (mix(vec3(.2), panel * .9 + .06, boya)) * texture2D(glowTex, g).rgb * e.x * e.y * glowPower;
+                    vec2 e = smoothstep(vec2(0.), vec2(.04), g) * smoothstep(vec2(0.), vec2(.04), 1. - g); c += (mix(vec3(.2), (dokuBoy > 0. ? kap / max(max(panel.r, max(panel.g, panel.b)), .001) * .8 : panel * .9) + .06, boya)) * texture2D(glowTex, g).rgb * e.x * e.y * glowPower;
                 }
             #else
                 vec3 m = texture2D(isik, s).rgb; c *= mix(dis, ic, m.r) + vec3(1., .72, .42) * m.g * yer;
@@ -595,8 +595,8 @@ function fitWindow(w, h) {
 function photoWindow() {
     const v = () => ({ value: new THREE.Vector3(1, 1, 1) }), n = x => ({ value: x }), G = new THREE.Group();
     const u = { foto: n(photoTexture(VITRIN.file, true)), isik: n(photoTexture(VITRIN.file + '_isik')), ic: n(photoTexture('ic_butik', true)), film: n(null), ekran: n(new THREE.Vector2(1, 1)), zoom: shopZoom, geri: n(new THREE.Matrix3()), boy: n(new THREE.Vector2(1, 1)),
-        dis: v(), yansi: n(0), icgain: n(0), arka: n(0), yer: v(), led: v(), don: n(0), sar: n(1), buzlu: n(0), gecir: n(0) };
-    const head = `uniform sampler2D foto, isik, ic, film; uniform vec3 dis, zoom, yer, led; uniform mat3 geri; uniform vec2 ekran, boy; uniform float yansi, icgain, arka, don, sar, buzlu, gecir; varying vec3 yerde;
+        dis: v(), yansi: n(0), icgain: n(0), arka: n(0), yer: v(), led: v(), don: n(0), sar: n(1), buzlu: n(0), gecir: n(0), ayna: n(0) };
+    const head = `uniform sampler2D foto, isik, ic, film; uniform vec3 dis, zoom, yer, led; uniform mat3 geri; uniform vec2 ekran, boy; uniform float yansi, icgain, arka, don, sar, buzlu, gecir, ayna; varying vec3 yerde;
         vec2 yeri(){ vec2 s = (gl_FragCoord.xy / ekran - zoom.yz) / zoom.x + zoom.yz; vec3 q = geri * vec3(s, 1.); return q.xy / q.z; }`;
     const back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: u, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 yerde; void main(){ yerde = vec3(0.); gl_Position = vec4(position.xy * 2., 0., 1.); }',
         fragmentShader: `${head} void main(){ vec2 s = yeri(); vec3 c = texture2D(foto, s).rgb, m = texture2D(isik, s).rgb; c = c * dis + c * m.g * yer + (c + .02) * m.b * yer * .8; ${TONE} gl_FragColor = vec4(c, 1.); }` }));
@@ -613,7 +613,7 @@ function photoWindow() {
                 // Işık içeriden vurur: açık camda şerit ve hafif hâlesi, folyolu yerde folyonun geçirdiği kadarı görünür
                 float sut = buzlu * smoothstep(.97, .84, f.a); // buzlu folyonun yazısız yeri
                 vec3 c = mix(oda + isigi * .22 * (1. - sut), f.rgb * (dis * mix(1., .62, sut) + arka * mix(gecir, .25, sut)), f.a) + isigi * f.rgb * gecir * f.a * mix(1., .85, sut) * (1. - .75 * buzlu * (1. - sut)) + (led + .25 * max(led.r, max(led.g, led.b))) * l.x * mix(2.2, .5 + gecir, f.a);
-                c += texture2D(foto, yeri()).rgb * yansi + kivrim * .16 * dis; ${TONE} gl_FragColor = vec4(c, 1.); }` }));
+                c += texture2D(foto, yeri()).rgb * yansi * (1. + 2.6 * ayna * f.a) + kivrim * .16 * dis; ${TONE} gl_FragColor = vec4(c, 1.); }` }));
     back.frustumCulled = false; back.renderOrder = -4; pane.renderOrder = -3; G.add(back, pane); G.userData = { u, pane }; return G;
 }
 // Çizim vitrinde ve içeriden bakışta aynı LED, camın önüne eklenen ışık olarak çizilir
@@ -639,27 +639,39 @@ function neonSign(o) {
     }
     return G;
 }
-const SATIN = { 'Krom': '#e4d6cd', 'Altın Krom': '#f2a040', 'Bakır': '#d97e58', 'Siyah Krom': '#3d3f44' }; // fotoğraf dükkanda fırçalı metal
-const METAL = { 'Krom': ['#eef1f4', 0.07], 'Altın Krom': ['#f3b64a', 0.1], 'Bakır': ['#e08a62', 0.13], 'Siyah Krom': ['#4a4d53', 0.08] };
+const SATIN = { 'Mat Paslanmaz': '#aaa49d', 'Rose Gold': '#f0a28c', 'Krom': '#e4d6cd', 'Altın Krom': '#f2a040', 'Bakır': '#d97e58', 'Siyah Krom': '#3d3f44' }; // fotoğraf dükkanda fırçalı metal
+const WOOD = 'Ahşap';
+const METAL = { 'Mat Paslanmaz': ['#b9bcbf', 0.42], 'Rose Gold': ['#eeb09c', 0.12], 'Krom': ['#eef1f4', 0.07], 'Altın Krom': ['#f3b64a', 0.1], 'Bakır': ['#e08a62', 0.13], 'Siyah Krom': ['#4a4d53', 0.08] };
 function boxLetters(o) {
-    const G = new THREE.Group(), gap = o.lit === 'back' ? 0.03 : 0.004, H = o.mask.height * o.metersPerPx / 2, W = o.mask.width * o.metersPerPx / 2, metal = METAL[o.material];
-    const rim = Math.min(o.lit === 'front' ? 0.008 : 0.005, H * 0.02), options = { depth: Math.max(0.005, o.depth - rim), bevelEnabled: true, bevelThickness: rim, bevelSize: rim, bevelOffset: -rim, bevelSegments: 3 }; // kenardaki ince pah ışığı yakalar
+    const G = new THREE.Group(), front = o.lit === 'front' || o.lit === 'both', lights = [], metals = [], gap = o.lit === 'back' || o.lit === 'both' ? 0.03 : 0.004, H = o.mask.height * o.metersPerPx / 2, W = o.mask.width * o.metersPerPx / 2, metal = METAL[o.material];
+    const rim = Math.min(front ? 0.008 : 0.005, H * 0.02), options = { depth: Math.max(0.005, o.depth - rim), bevelEnabled: true, bevelThickness: rim, bevelSize: rim, bevelOffset: -rim, bevelSegments: 3 }; // kenardaki ince pah ışığı yakalar
     let face, side;
-    if (metal) face = side = new THREE.MeshPhysicalMaterial({ color: o.satin ? SATIN[o.material] : metal[0], metalness: 1, roughness: o.satin ? 0.26 : metal[1], envMap: streetEnv(o.night), envMapIntensity: o.night ? 0.85 : 1, normalMap: waves(), normalScale: new THREE.Vector2(0.035, 0.035) });
-    else {
+    const shiny = name => { const m = new THREE.MeshPhysicalMaterial({ color: o.satin ? SATIN[name] : METAL[name][0], metalness: 1, roughness: name === 'Mat Paslanmaz' ? 0.45 : o.satin ? 0.26 : METAL[name][1], envMap: streetEnv(o.night), envMapIntensity: o.night ? 0.85 : 1, normalMap: waves(), normalScale: new THREE.Vector2(0.035, 0.035) }); metals.push(m); return m; };
+    if (metal) face = side = shiny(o.material);
+    else if (o.material === WOOD) {
+        const [file, size, tint] = WALLS[WOOD], set = (n, s) => { const t = photoTexture(`${file}_${n}`, s, true); t.repeat.set(1 / size, 1 / size); return t; };
+        face = side = new THREE.MeshPhysicalMaterial({ map: set('renk', true), normalMap: set('normal'), roughness: 0.55, color: lin(tint).multiplyScalar(1.25), clearcoat: 0.25, clearcoatRoughness: 0.4 });
+    } else {
         const plain = (c, ro, x) => new THREE.MeshPhysicalMaterial({ color: c, roughness: ro, ...x });
-        side = plain(lin(o.color).multiplyScalar(o.lit === 'front' ? 0.55 : 0.85), 0.34, { clearcoat: 0.6, clearcoatRoughness: 0.2 });
-        face = o.lit === 'front' ? plain(o.color, 0.22, { clearcoat: 0.5, clearcoatRoughness: 0.08, emissive: '#ffffff', emissiveMap: faceLight(o.mask, o.metersPerPx, o.color, H * 2), emissiveIntensity: o.night ? 1.12 : 0.3 }) : plain(o.color, 0.3, { clearcoat: 0.9, clearcoatRoughness: 0.07, normalMap: waves(), normalScale: new THREE.Vector2(0.012, 0.012) });
+        side = plain(lin(o.color).multiplyScalar(front ? 0.55 : 0.85), 0.34, { clearcoat: 0.6, clearcoatRoughness: 0.2 });
+        if (o.edge) side = METAL[o.edge] ? shiny(o.edge) : plain(o.edge, 0.34, { clearcoat: 0.6, clearcoatRoughness: 0.2 });
+        face = front ? plain(o.color, 0.22, { clearcoat: 0.5, clearcoatRoughness: 0.08, emissive: '#ffffff', emissiveMap: faceLight(o.mask, o.metersPerPx, o.color, H * 2), emissiveIntensity: o.night ? 1.12 : 0.3 }) : plain(o.color, 0.3, { clearcoat: 0.9, clearcoatRoughness: 0.07, normalMap: waves(), normalScale: new THREE.Vector2(0.012, 0.012) });
+    }
+    if (front) lights.push([face, 1]);
+    if (o.lit === 'side') { side = new THREE.MeshStandardMaterial({ color: '#d8d8d8', roughness: 0.4, emissive: lin(o.light), emissiveIntensity: o.night ? 1.5 : 0.5 }); lights.push([side, 1.5]); }
+    if (o.lit === 'bulb') { // yuvarlak ampuller yüzün üstünde
+        const glass = new THREE.MeshStandardMaterial({ color: '#fff6e6', roughness: 0.15, emissive: lin(o.light).lerp(new THREE.Color(1, 1, 1), 0.25), emissiveIntensity: o.night ? 2.6 : 0.9 }), all = new THREE.InstancedMesh(new THREE.SphereGeometry(o.bulbSize, 14, 10), glass, o.bulbs.length), at = new THREE.Matrix4();
+        o.bulbs.forEach(([x, y], i) => all.setMatrixAt(i, at.makeTranslation(x, y, gap + o.depth + o.bulbSize * 0.45))); all.frustumCulled = false; G.add(all); lights.push([glass, 2.6]);
     }
     let seed = 13; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647 - 0.5;
     for (const s of shapes(o.mask, o.metersPerPx)) {
         const raw = letterBody(s, options), g = toCreasedNormals(raw, 0.62), pos = g.attributes.position, nor = g.attributes.normal, v = new THREE.Vector3(), tx = r() * 0.05, ty = r() * 0.07, cap = g.groups[0]; if (raw !== g) raw.dispose();
         for (let i = cap.start; i < cap.start + cap.count; i++) { // ön yüz çok hafif bombeli; her harf elle takıldığı için yansıması biraz farklı
-            const front = pos.getZ(i) > o.depth / 2; if (metal && front) v.set(pos.getX(i) / W * 0.1 + tx, pos.getY(i) / H * (o.satin ? 0.09 : 0.26) + ty, 1).normalize(); else v.set(0, 0, front ? 1 : -1); nor.setXYZ(i, v.x, v.y, v.z);
+            const fore = pos.getZ(i) > o.depth / 2; if (metal && fore) v.set(pos.getX(i) / W * 0.1 + tx, pos.getY(i) / H * (o.satin ? 0.09 : 0.26) + ty, 1).normalize(); else v.set(0, 0, fore ? 1 : -1); nor.setXYZ(i, v.x, v.y, v.z);
         }
         const mesh = new THREE.Mesh(g, [face, side]); mesh.position.z = gap; mesh.castShadow = mesh.receiveShadow = true; G.add(mesh);
     }
-    G.userData.face = face; return { group: G };
+    Object.assign(G.userData, { lights, metals }); return { group: G };
 }
 
 // ---------- Ana çizim ----------
@@ -689,7 +701,7 @@ function renderWindow(p, width, height) {
     setShopCamera(shop, width / height, p.w, p.zoom); pane.scale.set(p.w, p.h, 1); u.geri.value.copy(bent.geri); u.boy.value.set(p.w, p.h); u.ekran.value.set(width, height);
     if (u.film.value?.image !== p.film) { u.film.value?.dispose(); const t = u.film.value = new THREE.CanvasTexture(p.film); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
     u.dis.value.fromArray(at(VITRIN.dis, L)); for (const k of ['yansi', 'icgain', 'arka']) u[k].value = at(VITRIN[k], L)[0];
-    const guc = p.on * at([0.5, 1, 1], L)[0], ac = Math.min(1, L); u.led.value.set(led.r, led.g, led.b).multiplyScalar(guc); u.don.value = p.run; u.sar.value = p.wipe; u.buzlu.value = p.matte ? 1 : 0; u.gecir.value = p.gecir;
+    const guc = p.on * at([0.5, 1, 1], L)[0], ac = Math.min(1, L); u.led.value.set(led.r, led.g, led.b).multiplyScalar(guc); u.don.value = p.run; u.sar.value = p.wipe; u.buzlu.value = p.matte ? 1 : 0; u.gecir.value = p.gecir; u.ayna.value = p.ayna ? 1 : 0;
     u.yer.value.set(1, 0.72, 0.42).multiplyScalar(0.3 * ac * p.acik).add(new THREE.Vector3(led.r, led.g, led.b).multiplyScalar(0.45 * ac * p.on * p.run * (0.25 + 0.75 * p.gecir)));
     bloom.enabled = Boolean(p.led); bloom.strength = 0.22 * p.on * p.run * Math.min(1, 0.3 + L); bloom.radius = 0.75; bloom.threshold = 1.05;
 }
@@ -723,7 +735,8 @@ function render(p, width, height) {
     lastLevel = level || 0; if (shop) {
         const u = place.userData.u; setShopCamera(shop, aspect, view, p.zoom); place.scale.set(view, view, 1);
         u.dis.value.fromArray(at(shop.dis, level2)); u.ic.value.fromArray(at(shop.ic, level2)); u.yer.value = at(shop.yer, level2)[0]; u.ekran.value.set(width, height);
-        u.boya.value = p.panel ? 1 : 0; if (p.panel) { const c = lin(p.panel); u.panel.value.set(c.r, c.g, c.b).multiplyScalar(at(shop.renk, level2)[0]); }
+        const look = WALLS[p.panelLook]; u.dokuBoy.value = look ? look[1] : 0; if (look) u.dokuTex.value = photoTexture(look[0] + '_renk', true, true);
+        u.boya.value = p.panel || look ? 1 : 0; if (look) { const c = lin(look[2]).multiplyScalar((look[3] || 1) * at(shop.renk, level2)[0] * 1.1); u.panel.value.set(c.r, c.g, c.b); } if (p.panel) { const c = lin(p.panel); u.panel.value.set(c.r, c.g, c.b).multiplyScalar(at(shop.renk, level2)[0]); }
     } else setCamera(view, aspect, p.photo ? 0 : p.angle, level); aimSun(view, level || 0, room);
 
     if (p.mode === 'folyo') {
@@ -740,10 +753,12 @@ function render(p, width, height) {
                 if (p.mode === 'neon') { sign = neonSign(p.sign); if (p.sign.on) setGlow(p.sign.glowMask, p.sign.glowW, p.sign.glowH, p.sign.color, [[0.022, 2], [0.07, 3.4], [0.2, 5], [0.5, 6]], 1); else glow.power.value = 0; }
                 else {
                     const o = p.sign, r = boxLetters(o); sign = r.group;
-                    if (o.panel && !shop) { const b = box(o.panel.w, o.panel.h, 0.04, lit(new THREE.MeshPhysicalMaterial({ color: lin(o.panel.color), roughness: 0.38, metalness: 0.1, clearcoat: 0.35, clearcoatRoughness: 0.25 }), 0.17), 0, 0, -0.02, 0.003); sign.add(b);
+                    if (o.panel && !shop) { const b = box(o.panel.w, o.panel.h, 0.04, o.panel.look ? surface(o.panel.look) : lit(new THREE.MeshPhysicalMaterial({ color: lin(o.panel.color), roughness: 0.38, metalness: 0.1, clearcoat: 0.35, clearcoatRoughness: 0.25 }), 0.17), 0, 0, -0.02, 0.003); sign.add(b); if (o.panel.look) { const q = b.geometry.attributes, n = q.position; for (let i = 0; i < n.count; i++) q.uv.setXY(i, n.getX(i), n.getY(i)); }
                         const cnt = Math.ceil(o.panel.w / 1.5), gapMat = new THREE.MeshStandardMaterial({ color: '#050506', roughness: 1 }); for (let i = 1; i < cnt; i++) { const j = new THREE.Mesh(new THREE.PlaneGeometry(0.005, o.panel.h - 0.004), gapMat); j.position.set(-o.panel.w / 2 + o.panel.w * i / cnt, 0, 0.0008); sign.add(j); } /* levha derzleri */ sign.userData.lift = 0.05; }
                     if (o.rails) o.rails.forEach(([x, ry, w, h]) => sign.add(box(w, h, 0.07, paint('#75797f', 0.45, 0.6), x, ry, -0.037))), sign.userData.lift = 0.075;
-                    if (o.lit === 'back') setGlow(o.glowMask, o.glowW, o.glowH, o.light, o.satin ? [[0.014, 9], [0.045, 5.5], [0.12, 2.6], [0.34, 1]] : [[0.02, 6], [0.06, 5], [0.16, 3.4], [0.42, 1.8]], 1);
+                    if (o.lit === 'side') setGlow(o.glowMask, o.glowW, o.glowH, o.light, [[0.03, 3], [0.09, 3], [0.26, 1.4]], 1);
+                    else if (o.lit === 'bulb') setGlow(o.glowMask, o.glowW, o.glowH, o.light, [[0.08, 0.6], [0.3, 0.9]], 1);
+                    else if (o.lit === 'back' || o.lit === 'both') setGlow(o.glowMask, o.glowW, o.glowH, o.light, o.satin ? [[0.014, 9], [0.045, 5.5], [0.12, 2.6], [0.34, 1]] : [[0.02, 6], [0.06, 5], [0.16, 3.4], [0.42, 1.8]], 1);
                     else if (o.lit === 'front') setGlow(o.glowMask, o.glowW, o.glowH, o.color, [[0.05, 0.7], [0.16, 0.8], [0.45, 0.7]], 1);
                     else glow.power.value = 0;
                     setContact(o.glowMask, o.glowW, o.lit && o.night ? 0.25 : 0.6);
@@ -758,14 +773,15 @@ function render(p, width, height) {
             if (shop) { // tabela yüzünden taşmaz
                 const fx = Math.max(0, (view - p.signW) / 2 - 0.2), fy = Math.max(0, (view * u.oran - p.signH) / 2 - 0.04);
                 x = p.auto ? (p.align === 'left' ? -fx : p.align === 'right' ? fx : 0) : THREE.MathUtils.clamp(p.x, -fx, fx); y = p.auto ? 0 : THREE.MathUtils.clamp(p.y, -fy, fy);
-                const face = sign.userData.face; if (face) { if (p.sign.lit === 'front') face.emissiveIntensity = on * at([0.35, 1, 1.12], level2)[0]; else if (face.metalness) { face.envMapIntensity = at([0.95, 0.42, 0.24], level2)[0]; face.envMap = streetEnv(false); } }
+                for (const [m, base] of sign.userData.lights || []) m.emissiveIntensity = base * on * at([0.35, 1, 1.12], level2)[0];
+                for (const m of sign.userData.metals || []) { m.envMapIntensity = at([0.95, 0.42, 0.24], level2)[0]; m.envMap = streetEnv(false); }
             }
             sign.position.set(x, y, (u.bandZ || 0) + lift); sign.rotation.y = p.photo ? THREE.MathUtils.degToRad(p.angle) : 0; glow.origin.value.set(x, y);
         }
         if (shop) glow.power.value = p.sign && p.sign.lit ? on * at([0.14, 0.95, 1], level2)[0] : 0;
         else if (glow.power.value > 0) glow.power.value = (p.mode === 'neon' ? 0.85 : 1.0) * (dark ? 1 : night ? 0.9 : 0.4) * (p.photo && p.mode === 'kutu' ? 0.5 : 1);
     }
-    const hasLight = p.led || p.sign && (p.sign.on || p.sign.lit === 'back' || p.sign.lit === 'front');
+    const hasLight = p.led || p.sign && (p.sign.on || p.sign.lit);
     bloom.enabled = Boolean(hasLight); bloom.strength = p.mode === 'neon' ? (night ? 0.38 : 0.16) : night ? 0.2 : 0.06; bloom.radius = 0.75; bloom.threshold = p.mode === 'neon' ? 1 : 1.05; if (shop) bloom.strength = 0.16 * on * Math.min(1, level2);
     fitCanvas(width, height);
     // Gölge yalnız sahne değişince yeniden çizilir; bakış açısı değişirken telefon yorulmaz

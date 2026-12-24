@@ -8,6 +8,7 @@ import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { TessellateModifier } from 'three/examples/jsm/modifiers/TessellateModifier.js';
 
 const DIR = './doku/';
 // Taranmış gerçek dokular: [dosya, gerçek genişliği (m), renk çarpanı]
@@ -702,6 +703,113 @@ function boxLetters(o) {
     Object.assign(G.userData, { lights, metals }); return { group: G };
 }
 
+// ---------- Işıklı kutu, totem ve araç ----------
+// Baskı (yuz) ve ışık alan yerler (isik) tasarim.js'te çizilir, burada gövdeye giydirilir.
+const canvasMap = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
+function outlineShape(w, h, kind) {
+    const s = new THREE.Shape(), x = w / 2, y = h / 2; if (kind === 'oval') { s.absellipse(0, 0, x, y, 0, Math.PI * 2, false, 0); return s; }
+    const q = kind === 'round' ? Math.min(w, h) * 0.22 : Math.min(0.012, h * 0.03);
+    s.moveTo(-x + q, -y); s.lineTo(x - q, -y); s.absarc(x - q, -y + q, q, -Math.PI / 2, 0); s.lineTo(x, y - q); s.absarc(x - q, y - q, q, 0, Math.PI / 2); s.lineTo(-x + q, y); s.absarc(-x + q, y - q, q, Math.PI / 2, Math.PI); s.lineTo(-x, -y + q); s.absarc(-x + q, -y + q, q, Math.PI, Math.PI * 1.5); return s;
+}
+// o: { w, h, depth, shape, edge, yuz, isik }; ikiYuz: arkası da baskılı
+function lightBox(o) {
+    const G = new THREE.Group(), pah = 0.006, rim = Math.min(0.022, o.h * 0.03), body = new THREE.MeshPhysicalMaterial({ color: lin(o.edge), roughness: 0.38, metalness: 0.35, clearcoat: 0.3, clearcoatRoughness: 0.3 });
+    const kutu = new THREE.Mesh(new THREE.ExtrudeGeometry(outlineShape(o.w, o.h, o.shape), { depth: o.depth - pah * 2, bevelEnabled: true, bevelThickness: pah, bevelSize: pah, bevelOffset: -pah, bevelSegments: 2, curveSegments: 40 }), body); kutu.position.z = pah; kutu.castShadow = kutu.receiveShadow = true; G.add(kutu);
+    const geo = new THREE.ShapeGeometry(outlineShape(o.w - rim * 2, o.h - rim * 2, o.shape), 40), p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / o.w + 0.5, p.getY(i) / o.h + 0.5);
+    const face = new THREE.MeshPhysicalMaterial({ map: canvasMap(o.yuz), roughness: 0.32, clearcoat: 0.4, clearcoatRoughness: 0.15, emissive: '#ffffff', emissiveMap: canvasMap(o.isik), emissiveIntensity: o.lit ? 1 : 0 });
+    const yuz = new THREE.Mesh(geo, face); yuz.position.z = o.depth + 0.0008; yuz.receiveShadow = true; G.add(yuz);
+    G.userData = { lights: o.lit ? [[face, 1]] : [], metals: [], face }; return { group: G };
+}
+function totemBody(o) { // zemini y = 0
+    const G = new THREE.Group(), box1 = lightBox({ ...o, h: o.boxH }), metal = paint(o.edge, 0.4, 0.5); box1.group.position.set(0, o.h - o.boxH / 2, -o.depth / 2); G.add(box1.group);
+    if (o.direk) { for (const x of o.w > 1.6 ? [-o.w * 0.3, o.w * 0.3] : [0]) { const d = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, o.h - o.boxH + 0.05, 28), metal); d.position.set(x, (o.h - o.boxH) / 2, 0); d.castShadow = d.receiveShadow = true; G.add(d); G.add(box(0.36, 0.02, 0.36, metal, x, 0.01, 0, 0.004)); } }
+    else G.add(box(o.w * 0.94, o.h - o.boxH + 0.01, o.depth * 0.8, paint('#2a2c30', 0.55, 0.3), 0, (o.h - o.boxH) / 2, 0, 0.006));
+    if (o.ortada) for (const c of G.children) c.position.y -= o.h / 2; // fotoğrafta ortasından tutulup taşınır
+    G.userData = box1.group.userData; return { group: G };
+}
+
+// Araçlar: burun solda, tekerlek yere y = 0'da basar. Ölçüler metredir; alan: yazının geleceği yan yüzey [x0, y0, x1, y1].
+const ARACLAR = {
+    'Panelvan': { boy: 5.4, en: 1.98, yuk: 2.46, teker: [-1.78, 1.52], tr: 0.345, alan: [-0.42, 1.02, 2.42, 2.2],
+        profil: [[2.62, 0.44], [2.66, 0.9], [2.6, 2.3], [2.5, 2.4], [0.8, 2.46], [-0.95, 2.43], [-1.2, 2.34], [-2.02, 1.4], [-2.44, 1.2], [-2.62, 1.0], [-2.68, 0.62], [-2.6, 0.36]],
+        ruzgar: [[-1.27, 2.27], [-1.97, 1.47]], cam: [[-1.72, 1.44], [-0.74, 1.44], [-0.74, 2.12], [-1.16, 2.12]], kapi: [-1.92, -0.66], surgu: [-0.5, 0.86], ayna: [-1.52, 1.6] },
+    'Hafif Ticari': { boy: 4.4, en: 1.82, yuk: 1.86, teker: [-1.38, 1.36], tr: 0.315, alan: [-0.02, 0.78, 1.98, 1.62],
+        profil: [[2.14, 0.4], [2.18, 0.8], [2.1, 1.7], [2.0, 1.8], [0.6, 1.86], [-0.4, 1.83], [-0.62, 1.76], [-1.3, 1.14], [-2.0, 0.98], [-2.14, 0.8], [-2.18, 0.5], [-2.1, 0.34]],
+        ruzgar: [[-0.68, 1.71], [-1.24, 1.2]], cam: [[-1.02, 1.14], [-0.14, 1.14], [-0.14, 1.62], [-0.56, 1.62]], kapi: [-1.16, -0.06], surgu: [0.02, 0.98], ayna: [-0.86, 1.24] },
+    'Kamyonet': { boy: 6.0, en: 1.94, yuk: 2.2, teker: [-2.1, 1.75], tr: 0.36, alan: [-0.86, 0.98, 2.96, 3.02], kasa: [-0.94, 0.86, 3.04, 3.12],
+        profil: [[-1.06, 0.5], [-1.04, 1.2], [-1.08, 2.1], [-1.2, 2.2], [-1.5, 2.22], [-1.74, 2.14], [-2.4, 1.36], [-2.78, 1.18], [-2.94, 1.0], [-3.0, 0.66], [-2.92, 0.42]],
+        ruzgar: [[-1.8, 2.07], [-2.35, 1.42]], cam: [[-2.16, 1.4], [-1.24, 1.4], [-1.24, 1.98], [-1.68, 1.98]], kapi: [-2.3, -1.14], surgu: null, ayna: [-2.02, 1.5] }
+};
+const roundPath = (pts, r) => { const s = new THREE.Shape(), n = pts.length, at = (a, b, d) => { const l = Math.hypot(b[0] - a[0], b[1] - a[1]), k = Math.min(0.48, d / l); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k]; }; pts.forEach((p, i) => { const a = at(p, pts[(i + n - 1) % n], r), b = at(p, pts[(i + 1) % n], r); if (i) s.lineTo(...a); else s.moveTo(...a); s.quadraticCurveTo(p[0], p[1], ...b); }); s.closePath(); return s; };
+function vehicle(o) {
+    const A = ARACLAR[o.arac], G = new THREE.Group(), half = A.en / 2, pah = 0.085, uvW = A.boy, X0 = -A.boy / 2, belt = A.yuk * 0.52, front = X0 + A.boy * 0.17;
+    const yan = (x, y) => half * (1 - Math.max(0, y - belt) * 0.075) * (1 - Math.max(0, (front - x) / (front - X0)) ** 2 * 0.1); // üste ve buruna doğru daralır
+    const boya = canvasMap(o.yuz), govde = new THREE.MeshPhysicalMaterial({ map: boya, roughness: 0.42, clearcoat: 1, clearcoatRoughness: 0.06, envMapIntensity: 0.9 }), siyah = new THREE.MeshPhysicalMaterial({ color: '#0b0c0e', roughness: 0.62 }), cam = new THREE.MeshPhysicalMaterial({ color: '#0a0d10', roughness: 0.04, metalness: 0.1, clearcoat: 1, clearcoatRoughness: 0.02, envMapIntensity: 1.3 }), krom = new THREE.MeshStandardMaterial({ color: '#b9bdc2', metalness: 0.95, roughness: 0.3 });
+    const s = roundPath(A.profil, 0.16), alt = A.profil[0][1]; // tekerlek yuvaları profilden oyulur
+    const poly = s.getPoints(10).slice(0, -1), arka = A.profil[0], on = A.profil[A.profil.length - 1], kenar = [];
+    for (const tx of A.teker) { if (tx > arka[0]) continue; const R = A.tr + 0.07, y0 = alt - 0.1; for (let i = 0; i <= 20; i++) { const a = Math.PI - Math.PI * i / 20; kenar.push([tx + Math.cos(a) * R, Math.max(y0, A.tr + Math.sin(a) * R)]); } }
+    const ust = poly.filter(p => !(p.y < Math.max(arka[1], on[1]) + 0.02 && p.x < arka[0] - 0.2 && p.x > on[0] + 0.2)), taban = new THREE.Shape(); ust.forEach((p, i) => (i ? taban.lineTo(p.x, p.y) : taban.moveTo(p.x, p.y))); for (const [x, y] of kenar) taban.lineTo(x, Math.max(y, 0.34)); taban.closePath();
+    let g = new THREE.ExtrudeGeometry(taban, { depth: A.en - pah * 2, bevelEnabled: true, bevelThickness: pah, bevelSize: pah, bevelOffset: -pah, bevelSegments: 5 }); g.translate(0, 0, -half + pah);
+    g = new TessellateModifier(0.24, 24).modify(g); const doku = (q, dz = 0) => { const p = q.attributes.position, uv = q.attributes.uv; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i); uv.setXY(i, (x - X0) / uvW, y / (A.ust || 3.2)); if (dz !== null) p.setZ(i, p.getZ(i) * yan(x, y) / half); } p.needsUpdate = true; return q; };
+    const duz = [], q0 = g.attributes.position; for (let i = 0; i < q0.count; i++) duz.push(Math.abs(q0.getZ(i)) > half - 1e-4 ? Math.sign(q0.getZ(i)) : 0);
+    doku(g); g.deleteAttribute('normal'); g = toCreasedNormals(g, 0.5); { const P = g.attributes.position, N = g.attributes.normal, v = new THREE.Vector3(), e = 0.02; for (let i = 0; i < P.count; i++) if (duz[i]) { const x = P.getX(i), y = P.getY(i); v.set((yan(x - e, y) - yan(x + e, y)) / e / 2, (yan(x, y - e) - yan(x, y + e)) / e / 2 + (y - belt) * 0.05, 1).normalize(); N.setXYZ(i, v.x, v.y, v.z * duz[i]); } } // yan yüz pürüzsüz ve hafif bombeli
+    const kabuk = new THREE.Mesh(g, govde); kabuk.castShadow = kabuk.receiveShadow = true; G.add(kabuk);
+    const yapis = (sekil, material, off) => { const q = new TessellateModifier(0.24, 24).modify(new THREE.ShapeGeometry(sekil, 6).toNonIndexed()), p = q.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, yan(p.getX(i), p.getY(i)) + off); q.computeVertexNormals(); const m = new THREE.Mesh(q, material); G.add(m); return m; };
+    yapis(roundPath(A.cam, 0.07), cam, 0.004);
+    // Burun ve arka: gövdenin eğimine yatık parçalar
+    const levha = (pts, a, b, material, off) => { // pts: (z, 0-1) düzleminde; a alt, b üst nokta (x, y)
+        const q = new THREE.ShapeGeometry(roundPath(pts, 0.05), 6), p = q.attributes.position, dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), nx = -dy / l, ny = dx / l; for (let i = 0; i < p.count; i++) { const z = p.getX(i), t = p.getY(i); p.setXYZ(i, a[0] + dx * t + nx * off, a[1] + dy * t + ny * off, z); } q.computeVertexNormals(); const m = new THREE.Mesh(q, material.clone()); m.material.side = THREE.DoubleSide; G.add(m); return m; };
+    const [r1, r0] = A.ruzgar; levha([[-half * 0.86, 0], [half * 0.86, 0], [half * 0.78, 1], [-half * 0.78, 1]], r0, r1, cam, 0.022);
+    const n = A.profil.length, burun = A.profil[n - 2], kas = A.profil[n - 3], yq = (y, d = 0) => { const k = (y - burun[1]) / (kas[1] - burun[1]); return burun[0] + (kas[0] - burun[0]) * k + d; };
+    const far = new THREE.MeshPhysicalMaterial({ color: '#dfe5ea', roughness: 0.08, metalness: 0.4, clearcoat: 1, emissive: '#fff4e0', emissiveIntensity: o.gece ? 1.6 : 0.05 }), h0 = burun[1] + 0.06, h1 = kas[1] - 0.02;
+    levha([[-half * 0.52, 0], [half * 0.52, 0], [half * 0.52, 1], [-half * 0.52, 1]], [yq(h0), h0], [yq(h1), h1], siyah, 0.012);
+    for (const k of [-1, 1]) levha([[k * half * 0.56, 0.05], [k * half * 0.88, 0.25], [k * half * 0.88, 1.12], [k * half * 0.56, 0.95]], [yq(h0), h0], [yq(h1), h1], far, 0.014);
+    const yf = yan(kas[0] + 0.12, kas[1]); yapis(roundPath([[kas[0] + 0.03, h0 + 0.05], [kas[0] + 0.3, h0 + 0.16], [kas[0] + 0.36, h1 + 0.07], [kas[0] + 0.1, h1 + 0.02]], 0.04), far, 0.004);
+    G.add(box(0.16, 0.2, half * 1.72, siyah, burun[0] + 0.1, on[1] + 0.05, 0, 0.07)); G.add(box(0.006, 0.11, 0.52, paint('#f2f3f1', 0.5), burun[0] + 0.012, on[1] + 0.09, 0, 0.002));
+    if (!A.kasa) { G.add(box(0.14, 0.2, half * 1.8, siyah, arka[0] - 0.02, arka[1] + 0.06, 0, 0.06)); const stop = new THREE.MeshPhysicalMaterial({ color: '#8d0b10', roughness: 0.12, clearcoat: 1, emissive: '#ff1a12', emissiveIntensity: o.gece ? 0.8 : 0.04 }); yapis(roundPath([[arka[0] - 0.1, belt - 0.25], [arka[0] + 0.0, belt - 0.25], [arka[0] - 0.035, belt + 0.3], [arka[0] - 0.12, belt + 0.3]], 0.03), stop, 0.004);
+        for (const k of [-1, 1]) G.add(box(0.05, 0.52, 0.12, stop, arka[0] - 0.012, belt + 0.02, k * (half - 0.13), 0.02)); }
+    // Ayna, marşpiyel, iç karanlık ve tekerlekler
+    for (const k of [-1, 1]) { const z = yan(...A.ayna); G.add(box(0.13, 0.27, 0.17, siyah, A.ayna[0] - 0.02, A.ayna[1] + 0.05, k * (z + 0.13), 0.05), box(0.05, 0.05, 0.12, siyah, A.ayna[0], A.ayna[1] - 0.06, k * (z + 0.03), 0.02)); }
+    const ic = new THREE.MeshBasicMaterial({ color: '#020203' }); G.add(new THREE.Mesh(new THREE.BoxGeometry(arka[0] - on[0] - 0.5, 0.62, A.en - 0.5), ic)); G.children.at(-1).position.set((arka[0] + on[0]) / 2, 0.62, 0);
+    if (A.kasa) { const [x0, y0, x1, y1] = A.kasa, w = x1 - x0, h = y1 - y0, q = new RoundedBoxGeometry(w, h, A.en + 0.14, 3, 0.03); q.translate((x0 + x1) / 2, (y0 + y1) / 2, 0); const m = new THREE.Mesh(doku(q, null), govde); m.castShadow = m.receiveShadow = true; G.add(m);
+        const alu = paint('#a7abb0', 0.4, 0.6); for (const y of [y0 + 0.02, y1 - 0.02]) G.add(box(w + 0.02, 0.06, A.en + 0.17, alu, (x0 + x1) / 2, y, 0, 0.01)); for (const x of [x0 + 0.02, x1 - 0.02]) G.add(box(0.05, h, A.en + 0.17, alu, x, (y0 + y1) / 2, 0, 0.01));
+        G.add(box(w, 0.16, 0.7, siyah, (x0 + x1) / 2, y0 - 0.12, 0, 0.02)); }
+    const lastik = new THREE.MeshStandardMaterial({ color: '#131416', roughness: 0.86 }), profilT = [[0.6, -0.1], [0.9, -0.108], [0.985, -0.085], [1, -0.05], [1, 0.05], [0.985, 0.085], [0.9, 0.108], [0.6, 0.1]].map(([a, b]) => new THREE.Vector2(a * A.tr, b)), jant = [[0.02, 0.075], [0.16, 0.078], [0.2, 0.06], [0.42, 0.03], [0.54, 0.055], [0.62, 0.095], [0.66, 0.09]].map(([a, b]) => new THREE.Vector2(a * A.tr, b));
+    for (const tx of A.teker) for (const k of [-1, 1]) {
+        const t = new THREE.Group(), dis = new THREE.Mesh(new THREE.LatheGeometry(profilT, 48), lastik), ic2 = new THREE.Mesh(new THREE.LatheGeometry(jant, 48), krom); krom.side = THREE.DoubleSide; dis.castShadow = true; t.add(dis, ic2);
+        const delik = new THREE.CylinderGeometry(A.tr * 0.075, A.tr * 0.075, 0.012, 14); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2, d = new THREE.Mesh(delik, siyah); d.position.set(Math.cos(a) * A.tr * 0.43, 0.036, Math.sin(a) * A.tr * 0.43); t.add(d); }
+        t.rotation.x = k * Math.PI / 2; t.position.set(tx, A.tr, k * (half - 0.14)); G.add(t);
+    }
+    G.userData = { lights: [], metals: [] }; return { group: G };
+}
+// Açık alan: önde kaldırım, arkada bulanık sokak
+function openPlace(night, dark) {
+    const G = new THREE.Group(), R = 15, geo = new THREE.CircleGeometry(R, 64), p = geo.attributes.position, uv = geo.attributes.uv; geo.setAttribute('uv1', uv.clone()); for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i), p.getY(i));
+    const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), a = g.createRadialGradient(128, 128, 60, 128, 128, 127); a.addColorStop(0, '#fff'); a.addColorStop(1, '#000'); g.fillStyle = a; g.fillRect(0, 0, 256, 256);
+    const soluk = new THREE.CanvasTexture(c); soluk.channel = 1; const m = surface('Kaldırım').clone(); m.onBeforeCompile = surface('Kaldırım').onBeforeCompile; m.customProgramCacheKey = surface('Kaldırım').customProgramCacheKey; m.alphaMap = soluk; m.transparent = true; const yer = new THREE.Mesh(geo, m); yer.rotation.x = -Math.PI / 2; yer.receiveShadow = true; G.add(yer);
+    const arka = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ depthWrite: false, depthTest: false, uniforms: { t: { value: photoTexture(dark ? 'sokak_gece' : 'sokak_gunduz', true) }, kat: { value: new THREE.Vector3() } }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }',
+        fragmentShader: `uniform sampler2D t; uniform vec3 kat; varying vec2 u; void main(){ vec3 c = vec3(0.); float n = 0.; for (int i = -4; i <= 4; i++) for (int j = -4; j <= 4; j++) { vec2 d = vec2(float(i), float(j)); float w = exp(-dot(d, d) * .12); c += w * texture2D(t, clamp(u + d * vec2(.0016, .0028), .001, .999)).rgb; n += w; } c = c / n * kat; ${TONE} gl_FragColor = vec4(c, 1.); }` }));
+    arka.renderOrder = -5; arka.frustumCulled = false; const don = new THREE.Group(); don.add(arka); G.add(don); const k = dark ? [0.62, 0.62, 0.7] : night ? [0.24, 0.29, 0.44] : [0.92, 0.94, 0.98]; arka.material.uniforms.kat.value.set(...k); G.userData = { arka, don }; return G;
+}
+function shadowBlob(w, d, a) {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), f = g.createRadialGradient(64, 64, 8, 64, 64, 64); f.addColorStop(0, 'rgba(0,0,0,1)'); f.addColorStop(0.55, 'rgba(0,0,0,.75)'); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(0, 0, 128, 128);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, opacity: a, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.006; return m;
+}
+let openKind = '';
+function renderOpen(p, width, height) {
+    const night = p.ambient !== 'Aydınlık', dark = p.ambient === 'Karanlık', aspect = width / height, view = p.view, viewH = view / aspect, pk = `acik ${night} ${dark}`;
+    if (placeKey !== pk) { if (place) disposeTree(place); place = openPlace(night, dark); placeKey = pk; world.add(place); }
+    scene.environment = environment(dark ? 'isik_gece' : 'isik_gunduz'); scene.environmentIntensity = dark ? 0.4 : night ? 0.5 : 1.1; scene.environmentRotation.y = 0.6; light(dark ? 0.03 : night ? 0.12 : 0.95, false); grade.enabled = true;
+    if (p.signKey !== signKey) { if (sign) disposeTree(sign); signKey = p.signKey; sign = (p.mode === 'totem' ? totemBody(p.sign) : vehicle({ ...p.sign, gece: night })).group; world.add(sign); const e = p.sign; sign.add(p.mode === 'totem' ? shadowBlob(e.w * 1.5, e.depth * 3.4, 0.55) : shadowBlob(ARACLAR[e.arac].boy * 1.08, ARACLAR[e.arac].en * 1.5, 0.8)); }
+    sign.position.set(0, 0, 0); sign.rotation.y = 0; const level = viewH / 2 - viewH * (p.mode === 'totem' ? 0.11 : 0.16); setCamera(view, aspect, p.angle, level); aimSun(view, viewH * 0.35, false); lastLevel = 0;
+    const { arka, don } = place.userData, D = Math.hypot(camera.position.x, camera.position.z) + 14, bh = viewH / (2 * Math.tan(THREE.MathUtils.degToRad(15))); don.rotation.y = THREE.MathUtils.degToRad(p.angle);
+    const H = viewH * D / bh, W = H * aspect, k = Math.max(W / 1.777, (viewH * 0.95 - 1.6) * D / bh * 2.06, 1); arka.scale.set(k * 1.777, k, 1); arka.position.set(0, 1.6 + k * (0.5 - (dark ? 0.5 : 0.52)), -14); // ufuk göz hizasında
+    for (const [m, base] of sign.userData.lights) m.emissiveIntensity = base * (p.sign.tam ? (night ? 0.95 : 0.35) : dark ? 1.12 : night ? 1 : 0.42);
+    if (sign.userData.face) sign.userData.face.color.setScalar(night && p.sign.tam && p.sign.lit ? 0.12 : 1); // ışıklı yüz dışarıdan gelen ışıkla iki kez parlamasın, yazı solmasın
+    glow.power.value = contact.power.value = 0; bloom.enabled = night; bloom.strength = 0.18; bloom.radius = 0.75; bloom.threshold = 1.05; fitCanvas(width, height);
+    const sk = [pk, signKey, view].join(); if (sk !== shadowKey) { shadowKey = sk; renderer.shadowMap.needsUpdate = true; } composer.render();
+}
+
 // ---------- Ana çizim ----------
 let shadowKey = '', lastLevel = 0, placeKey = '', place = null, signKey = '', sign = null, sun = null;
 function setCamera(view, aspect, angle, level) {
@@ -736,6 +844,7 @@ function renderWindow(p, width, height) {
 }
 function fitCanvas(width, height) { if (renderer.domElement.width !== width || renderer.domElement.height !== height) { renderer.setPixelRatio(1); renderer.setSize(width, height, false); composer.setPixelRatio(1); composer.setSize(width, height); } }
 function render(p, width, height) {
+    if (p.mode === 'totem' || p.mode === 'arac') { renderOpen(p, width, height); return renderer.domElement; }
     if (p.mode === 'folyo' && p.shop) { renderWindow(p, width, height); fitCanvas(width, height); composer.render(); return renderer.domElement; }
     const night = p.ambient !== 'Aydınlık', dark = p.ambient === 'Karanlık', aspect = width / height, view = p.view, viewH = view / aspect, room = p.mode === 'neon' || (p.mode === 'folyo' && p.inside);
     const shop = PHOTO_SHOPS[p.shop], level2 = shop ? p.level : 0, on = shop ? p.on : 1; // fotoğraf dükkanda saat 0 (gündüz) ile 2 (gece) arasında kayar
@@ -781,16 +890,17 @@ function render(p, width, height) {
             if (p.sign) {
                 if (p.mode === 'neon') { sign = neonSign(p.sign); if (p.sign.on) setGlow(p.sign.glowMask, p.sign.glowW, p.sign.glowH, p.sign.color, [[0.022, 2], [0.07, 3.4], [0.2, 5], [0.5, 6]], 1); else glow.power.value = 0; }
                 else {
-                    const o = p.sign, r = boxLetters(o); sign = r.group;
+                    const o = p.sign, r = o.kutu ? lightBox(o) : o.totem ? totemBody({ ...o, ortada: true }) : boxLetters(o); sign = r.group;
                     if (o.panel && !shop) { const b = box(o.panel.w, o.panel.h, 0.04, o.panel.look ? surface(o.panel.look) : lit(new THREE.MeshPhysicalMaterial({ color: lin(o.panel.color), roughness: 0.38, metalness: 0.1, clearcoat: 0.35, clearcoatRoughness: 0.25 }), 0.17), 0, 0, -0.02, 0.003); sign.add(b); if (o.panel.look) { const q = b.geometry.attributes, n = q.position; for (let i = 0; i < n.count; i++) q.uv.setXY(i, n.getX(i), n.getY(i)); }
                         const cnt = Math.ceil(o.panel.w / 1.5), gapMat = new THREE.MeshStandardMaterial({ color: '#050506', roughness: 1 }); for (let i = 1; i < cnt; i++) { const j = new THREE.Mesh(new THREE.PlaneGeometry(0.005, o.panel.h - 0.004), gapMat); j.position.set(-o.panel.w / 2 + o.panel.w * i / cnt, 0, 0.0008); sign.add(j); } /* levha derzleri */ sign.userData.lift = 0.05; }
                     if (o.rails) o.rails.forEach(([x, ry, w, h]) => sign.add(box(w, h, 0.07, paint('#75797f', 0.45, 0.6), x, ry, -0.037))), sign.userData.lift = 0.075;
                     if (o.lit === 'side') setGlow(o.glowMask, o.glowW, o.glowH, o.light, [[0.03, 3], [0.09, 3], [0.26, 1.4]], 1);
                     else if (o.lit === 'bulb') setGlow(o.glowMask, o.glowW, o.glowH, o.light, [[0.08, 0.6], [0.3, 0.9]], 1);
                     else if (o.lit === 'back' || o.lit === 'both') setGlow(o.glowMask, o.glowW, o.glowH, o.light, o.satin ? [[0.014, 9], [0.045, 5.5], [0.12, 2.6], [0.34, 1]] : [[0.02, 6], [0.06, 5], [0.16, 3.4], [0.42, 1.8]], 1);
+                    else if (o.lit === 'yazi' && o.glowMask) setGlow(o.glowMask, o.glowW, o.glowH, o.color, [[0.05, 0.12], [0.3, 0.18]], 1);
                     else if (o.lit === 'front') setGlow(o.glowMask, o.glowW, o.glowH, o.color, [[0.05, 0.7], [0.16, 0.8], [0.45, 0.7]], 1);
                     else glow.power.value = 0;
-                    setContact(o.glowMask, o.glowW, o.lit && o.night ? 0.25 : 0.6);
+                    if (o.glowMask) setContact(o.glowMask, o.glowW, o.lit && o.night ? 0.25 : 0.6);
                 }
                 world.add(sign);
             } else glow.power.value = 0;
@@ -827,4 +937,4 @@ const signCenter = () => sign ? [sign.position.x, sign.position.y, sign.position
 const windowRect = () => place.userData.pane ? [0, 0] : [place.userData.film.position.y, place.userData.film.position.z];
 const files = [...new Set(Object.values(WALLS).map(w => w[0]))].flatMap(f => ['renk', 'normal', 'puruz'].map(k => `${DIR}${f}_${k}.webp`))
     .concat(['ic_kafe', 'ic_magaza', 'ic_butik', 'sokak_gunduz', 'sokak_gece', ...[...Object.values(PHOTO_SHOPS), VITRIN].flatMap(s => [s.file, s.file + '_isik'])].map(f => `${DIR}${f}.webp`), ['isik_gunduz', 'isik_gece', 'isik_mekan'].map(f => `${DIR}${f}.hdr`));
-window.Sahne3D = { files, fitWindow, shopRatio: name => solveCamera(PHOTO_SHOPS[name], 1.5).oran, level: () => lastLevel, init, render, project, unproject, signCenter, windowRect, neonPaths, bulbSpots, pathLength, busy: () => waiting > 0, failed: () => failed };
+window.Sahne3D = { files, fitWindow, shopRatio: name => solveCamera(PHOTO_SHOPS[name], 1.5).oran, level: () => lastLevel, init, render, project, unproject, signCenter, windowRect, araclar: ARACLAR, neonPaths, bulbSpots, pathLength, busy: () => waiting > 0, failed: () => failed };

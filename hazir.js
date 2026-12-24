@@ -20,5 +20,26 @@ window.HAZIR = {
         ['Aynalı Ofis', { film: 'Aynalı Film', ink: 'Beyaz', font: 'Poppins', frame: 'İnce' }],
         ['Alt Bant', { film: 'Normal Folyo', base: 'Lacivert', cover: 'Alt Üçte Bir', font: 'Montserrat' }],
         ['Çerçeveli Yazı', { film: 'Kesim Yazı', ink: 'Beyaz', frame: 'Çift', font: 'Playfair Display' }]
+    ],
+    isikli: [
+        ['Kırmızı Beyaz', {}],
+        ['Siyah Oyma', { base: 'Siyah', ink: 'Beyaz', lit: 'Yalnız Yazı Işıklı', edge: 'Siyah', font: 'Poppins' }],
+        ['Mavi Dalga', { base: 'Beyaz', ink: 'Lacivert', sus: 'Dalga', renk2: 'Mavi', font: 'Montserrat' }],
+        ['Sarı Siyah', { base: 'Sarı', ink: 'Siyah', sus: 'Çapraz', renk2: 'Siyah', font: 'Archivo Black', edge: 'Siyah' }],
+        ['Oval Bordo', { base: 'Bordo', ink: 'Beyaz', shape: 'Oval', font: 'Lobster', edge: 'Altın' }],
+        ['Eczane Yeşili', { base: 'Beyaz', ink: 'Yeşil', sus: 'Alt Şerit', renk2: 'Yeşil', shape: 'Yuvarlak Köşe', edge: 'Beyaz' }]
+    ],
+    totem: [
+        ['Lacivert Kurumsal', {}],
+        ['Siyah Direkli', { govde: 'Direkli', yon: 'Yatay', base: 'Siyah', ink: 'Sarı', lit: 'Tüm Yüz Işıklı', edge: 'Siyah', font: 'Archivo Black' }],
+        ['Beyaz Kırmızı', { yon: 'Yatay', yer: 'Üstte', base: 'Beyaz', ink: 'Kırmızı', sus: 'Alt Şerit', renk2: 'Kırmızı', lit: 'Tüm Yüz Işıklı' }],
+        ['Antrasit Turuncu', { base: 'Siyah', ink: 'Turuncu', sus: 'Geçişli', renk2: 'Gri', edge: 'Antrasit', font: 'Bebas Neue' }]
+    ],
+    arac: [
+        ['Kırmızı Arka', {}],
+        ['Sade Yazı', { cover: 'Yalnız Yazı', ink: 'Lacivert' }],
+        ['Mavi Dalga', { cover: 'Tam Giydirme', base: 'Beyaz', ink: 'Lacivert', sus: 'Dalga', renk2: 'Mavi' }],
+        ['Sarı Siyah', { cover: 'Tam Giydirme', base: 'Sarı', ink: 'Siyah', sus: 'Çapraz', renk2: 'Siyah', font: 'Archivo Black' }],
+        ['Siyah Turuncu', { cover: 'Tam Giydirme', boya: 'Siyah', base: 'Siyah', ink: 'Beyaz', sus: 'Dalga', renk2: 'Turuncu', font: 'Bebas Neue' }]
     ]
 };

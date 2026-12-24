@@ -1,6 +1,6 @@
 // Panel tarafı: müşteri sayfasından gelen teklif istekleri. appData.quotes ve appData.whatsapp kullanılır.
 (() => {
-    const $ = id => document.getElementById(id), MODE = { neon: 'Neon', kutu: 'Kutu Harf', folyo: 'Folyo' }, TYPE = { neon: 'Neon LED', kutu: 'Kutu Harf', folyo: 'Giydirme' };
+    const $ = id => document.getElementById(id), MODE = { neon: 'Neon', kutu: 'Kutu Harf', folyo: 'Folyo', isikli: 'Işıklı Kutu', totem: 'Totem', arac: 'Araç Giydirme' }, TYPE = { isikli: 'Işıklı Kutu', totem: 'Totem', arac: 'Araç Giydirme', neon: 'Neon LED', kutu: 'Kutu Harf', folyo: 'Giydirme' };
     const BADGE = { 'Yeni': 'bg-amber-500/15 text-amber-400 border-amber-500/40', 'Teklif Verildi': 'bg-cyan-500/15 text-cyan-400 border-cyan-500/40', 'Siparişe Döndü': 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40' };
     BADGE['Olmadı'] = 'bg-rose-500/15 text-rose-400 border-rose-500/40';
     const list = () => (Array.isArray(appData.quotes) ? appData.quotes : (appData.quotes = []));
@@ -97,7 +97,7 @@
     $('ds-quote-send').onclick = $('ds-pdf').onclick = openQuote;
     // --- Üç seçenek: ortadaki asıl fiyattır, içerikler hatırlanır
     const PAKET = ['Ekonomik', 'Standart', 'Premium'], KAT = [0.85, 1, 1.3];
-    const ICERIK = { neon: ['Neon yazı ve adaptör. Montaj hariç.', 'Neon yazı, adaptör ve montaj dahil.', 'Neon yazı, kumandalı ışık ayarı ve montaj dahil.'], kutu: ['Işıksız harf, montaj dahil.', 'Tasarımdaki gibi, montaj dahil.', 'Işıklı paslanmaz krom harf, montaj dahil.'], folyo: ['Tek renk kesim folyo, montaj dahil.', 'Tasarımdaki gibi, montaj dahil.', 'Tasarımdaki gibi, laminasyonlu, montaj dahil.'] };
+    const ICERIK = { isikli: ['Işıksız kasa, montaj dahil.', 'Tasarımdaki gibi, montaj dahil.', 'Yalnız yazısı ışıklı oyma yüz, montaj dahil.'], totem: ['Işıksız totem, temel ve montaj dahil.', 'Tasarımdaki gibi, temel ve montaj dahil.', 'Kumandalı ışıklı, temel ve montaj dahil.'], arac: ['Yalnız yazı ve logo.', 'Tasarımdaki gibi, uygulama dahil.', 'Tasarımdaki gibi, laminasyonlu, uygulama dahil.'], neon: ['Neon yazı ve adaptör. Montaj hariç.', 'Neon yazı, adaptör ve montaj dahil.', 'Neon yazı, kumandalı ışık ayarı ve montaj dahil.'], kutu: ['Işıksız harf, montaj dahil.', 'Tasarımdaki gibi, montaj dahil.', 'Işıklı paslanmaz krom harf, montaj dahil.'], folyo: ['Tek renk kesim folyo, montaj dahil.', 'Tasarımdaki gibi, montaj dahil.', 'Tasarımdaki gibi, laminasyonlu, montaj dahil.'] };
     const near = v => { const step = v >= 2000 ? 100 : 10; return Math.max(step, Math.round(v / step) * step); };
     function optionForm(q, mode) {
         const saved = q && q.options, texts = (appData.paketler || {})[mode] || ICERIK[mode], F = 'w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500', L = 'text-[11px] font-semibold text-slate-400';
@@ -134,7 +134,7 @@
         const { q, now, price, name, note, vat } = given(picks);
         const live = Ortak.links(); // ortak kayıt yoksa link yalnız tasarımı gösterir, onay düğmesi olmaz
         const link = live ? `${page()}#s=${q.token}` : `${customerLink()}#t=${Teklif.pack({ id: q.id, mode: now.mode, params: now.params, name, size: now.size, text: now.text })}`;
-        const text = [`Merhaba ${name}, ATLAS REKLAM'dan yazıyoruz.`, '', `${MODE[now.mode]} tabela${now.text ? ` "${now.text}"` : ''}, ${now.size}`, ...(picks.length ? [`*Seçenekleriniz* (${vat}):`, ...picks.map(o => `• *${o.ad}: ${formatTL(o.fiyat)}*${o.icerik ? ` ${o.icerik}` : ''}`)] : [`*Teklifimiz: ${formatTL(price)}* (${vat})`]), note, '', `${live ? picks.length ? 'Tasarımınızı görmek, seçmek ve onaylamak için' : 'Tasarımınızı görmek ve teklifi onaylamak için' : 'Tasarımınız'}: ${link}`].filter((l, i, a) => l || a[i - 1]).join('\n');
+        const text = [`Merhaba ${name}, ATLAS REKLAM'dan yazıyoruz.`, '', `${MODE[now.mode]}${now.mode === 'arac' ? '' : ' tabela'}${now.text ? ` "${now.text}"` : ''}, ${now.size}`, ...(picks.length ? [`*Seçenekleriniz* (${vat}):`, ...picks.map(o => `• *${o.ad}: ${formatTL(o.fiyat)}*${o.icerik ? ` ${o.icerik}` : ''}`)] : [`*Teklifimiz: ${formatTL(price)}* (${vat})`]), note, '', `${live ? picks.length ? 'Tasarımınızı görmek, seçmek ve onaylamak için' : 'Tasarımınızı görmek ve teklifi onaylamak için' : 'Tasarımınız'}: ${link}`].filter((l, i, a) => l || a[i - 1]).join('\n');
         active = 0; bar(); closeAllModals(); Teklif.go(Teklif.whatsapp(q.phone || '', text));
     };
     $('quote-pdf').onclick = async () => {

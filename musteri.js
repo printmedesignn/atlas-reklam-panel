@@ -69,9 +69,9 @@ function baslat() {
     };
 
     // Aynı siteyken başka bir linke dokunulursa sayfa yenilenir; yalnız sayfa adı değiştiyse (geri tuşu) o sayfa açılır.
-    const PAGES = { ana: ['mu-intro', 'mu-kartlar'], neon: ['mu-studio', 'mu-bar'], kutu: ['mu-studio', 'mu-bar'], folyo: ['mu-studio', 'mu-bar'], ornekler: ['mu-ornekler'], iletisim: ['mu-iletisim'] };
-    const TITLES = { ana: document.title, neon: 'Neonunu tasarla | ATLAS REKLAM', kutu: 'Kutu harf tabelanı tasarla | ATLAS REKLAM', folyo: 'Folyonu tasarla | ATLAS REKLAM', ornekler: 'Örnek tabelalar | ATLAS REKLAM', iletisim: 'İletişim | ATLAS REKLAM' };
-    const STUDIO = { neon: ['Kendi neonunu tasarla', 'Yazını yaz, rengini seç, duvarda nasıl durduğunu gör.'], kutu: ['Kendi kutu harf tabelanı tasarla', 'Hazır bir tasarım seç ya da yüzeyini, ışığını, panelini kendin belirle.'], folyo: ['Kendi folyonu tasarla', 'Hazır bir tasarım seç ya da folyonu, desenini, ışığını kendin belirle.'] };
+    const PAGES = { ana: ['mu-intro', 'mu-kartlar'], neon: ['mu-studio', 'mu-bar'], kutu: ['mu-studio', 'mu-bar'], folyo: ['mu-studio', 'mu-bar'], isikli: ['mu-studio', 'mu-bar'], totem: ['mu-studio', 'mu-bar'], arac: ['mu-studio', 'mu-bar'], ornekler: ['mu-ornekler'], iletisim: ['mu-iletisim'] };
+    const TITLES = { ana: document.title, neon: 'Neonunu tasarla | ATLAS REKLAM', kutu: 'Kutu harf tabelanı tasarla | ATLAS REKLAM', folyo: 'Folyonu tasarla | ATLAS REKLAM', isikli: 'Işıklı kutu tabelanı tasarla | ATLAS REKLAM', totem: 'Totemini tasarla | ATLAS REKLAM', arac: 'Araç giydirmeni tasarla | ATLAS REKLAM', ornekler: 'Örnek tabelalar | ATLAS REKLAM', iletisim: 'İletişim | ATLAS REKLAM' };
+    const STUDIO = { neon: ['Kendi neonunu tasarla', 'Yazını yaz, rengini seç, duvarda nasıl durduğunu gör.'], kutu: ['Kendi kutu harf tabelanı tasarla', 'Hazır bir tasarım seç ya da yüzeyini, ışığını, panelini kendin belirle.'], folyo: ['Kendi folyonu tasarla', 'Hazır bir tasarım seç ya da folyonu, desenini, ışığını kendin belirle.'], isikli: ['Işıklı kutu tabelanı tasarla', 'Yazını yaz, renklerini seç, logonu ekle, dükkanda nasıl durduğunu gör.'], totem: ['Kendi totemini tasarla', 'Yüksekliğini, türünü ve renklerini seç, yol kenarında nasıl durduğunu gör.'], arac: ['Araç giydirmeni tasarla', 'Aracını seç ya da kendi aracının fotoğrafını koy, yazını ve renklerini belirle.'] };
     const OLD = 'tasarla'; // eskiden üç ürün tek sayfadaydı, o linkler neon sayfasını açar
     const rest = () => { const h = new URLSearchParams(location.hash.slice(1)); [...Object.keys(PAGES), OLD].forEach(k => h.delete(k)); return h.toString(); };
     const opened = rest();
@@ -90,6 +90,7 @@ function baslat() {
         const mine = Boolean(shared) && name === shared.mode; $('mu-paylasilan').classList.toggle('hidden', !mine); $('mu-baslik').classList.toggle('hidden', mine);
         if (STUDIO[name]) { [$('mu-baslik-ad').textContent, $('mu-baslik-alt').textContent] = STUDIO[name]; Tasarim.mode(name); }
         document.querySelectorAll('nav [data-git]').forEach(b => { if (b.dataset.git === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+        const alt = document.querySelector('.mu-serit'), su = alt && alt.querySelector('[aria-current]'); if (su) alt.scrollLeft = su.offsetLeft - alt.offsetLeft - (alt.clientWidth - su.offsetWidth) / 2; // seçili sayfa alt menüde hep görünür
         document.title = TITLES[name];
         scrollTo({ top: 0, behavior: 'instant' });
         if (STUDIO[name] && !studio) { studio = true; openStudio(); } // ağır 3B önizleme yalnız gerekince yüklenir
@@ -105,7 +106,7 @@ function baslat() {
     const dialog = $('mu-dialog'), fail = msg => { $('mu-error').textContent = msg; $('mu-error').classList.toggle('hidden', !msg); };
     $('mu-ask').onclick = () => {
         const d = Tasarim.get();
-        if (d.mode !== 'folyo' && !d.text) { showToast(d.params.kaynak === 'Logom' ? 'Önce logonuzu yükleyin' : 'Önce tabelanın yazısını yazın'); return; }
+        if (d.mode !== 'folyo' && !d.text && !(d.photo && ['isikli', 'totem', 'arac'].includes(d.mode))) { showToast(d.params.kaynak === 'Logom' ? 'Önce logonuzu yükleyin' : 'Önce tabelanın yazısını yazın'); return; }
         $('mu-summary').textContent = [d.label, d.text && `"${d.text}"`, d.size].filter(Boolean).join(' • ');
         $('mu-photo').classList.toggle('hidden', !d.photo); fail('');
         ['name', 'phone', 'city'].forEach(k => { if (!$('mu-' + k).value) $('mu-' + k).value = kept[k] || ''; });

@@ -9,6 +9,9 @@ button, summary, label:has(input), select { cursor: pointer; }
 /* ---------- Müşteri sitesi ---------- */
 [data-page=musteri] .genis { display: flex; }
 [data-page=musteri] .dar { display: none; }
+[data-page=musteri] header > :first-child { white-space: nowrap; flex-shrink: 0; }
+@media (max-width: 1180px) { .site-menu { font-size: 13px; } .site-menu button { padding-left: 8px; padding-right: 8px; } }
+@media (max-width: 1010px) { [data-page=musteri] .site-menu { font-size: 12px; gap: 0; margin-right: 8px; } .site-menu button { padding-left: 6px; padding-right: 6px; } }
 [data-page=musteri] > div:first-child { max-width: none; }
 [data-page=musteri] header { height: 72px; padding: 0 max(32px, calc(50vw - 608px)); }
 [data-page=musteri] main { display: flex; flex-direction: column; max-width: 1280px; margin: 0 auto; padding: 48px 32px 72px; }
@@ -22,7 +25,7 @@ button, summary, label:has(input), select { cursor: pointer; }
 .acilis p { font-size: 18px; line-height: 1.6; margin-top: 18px; max-width: 30em; }
 .acilis .resimler { gap: 14px; margin: 0; }
 .resimler img { border-radius: 20px; }
-#mu-kartlar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+#mu-kartlar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
 #mu-kartlar > * { margin: 0; flex-direction: column; align-items: flex-start; padding: 22px; transition: transform .2s, border-color .2s; }
 #mu-kartlar > :hover { transform: translateY(-4px); border-color: #f59e0b; }
 main .neon-baslik { font-size: 36px; }

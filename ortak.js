@@ -25,7 +25,7 @@
         } catch (e) { return undefined; }
     }
     const approve = (id, price) => create(`onaylar/${id}`, { fiyat: { integerValue: String(price) } });
-    const MODES = ['neon', 'kutu', 'folyo'];
+    const MODES = ['neon', 'kutu', 'folyo', 'isikli', 'totem', 'arac'];
     const str = (v, max) => String(v ?? '').replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, max);
     // 0532..., +90 532..., 532... yazımlarını WhatsApp biçimine çevirir; olmuyorsa boş döner.
     function phone(raw) {

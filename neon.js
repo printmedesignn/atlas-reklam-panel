@@ -1,4 +1,4 @@
-// Neon hareketler: açılışta tabela gibi yanan logo, geçişlerde ince neon çizgi, kaydırdıkça beliren bölümler.
+// Neon hareketler: açılışta tabela gibi yanan logo, geçişlerde ince neon çizgi, sayfa açılınca sırayla beliren kartlar.
 // Yalnız görünümdür. Bu dosya yüklenmese de sayfalar aynen çalışır; telefonda "animasyonları kaldır" açıksa hiçbiri oynamaz.
 (() => {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !Element.prototype.animate) return;
@@ -17,8 +17,7 @@
 @keyframes ac-yan { 0% { opacity: 0; } 8% { opacity: .9; } 16%, 34% { opacity: .1; } 42%, 58% { opacity: 1; } 64%, 72% { opacity: .35; } 82%, 100% { opacity: 1; } }
 @keyframes ac-git { to { opacity: 0; visibility: hidden; } }
 #neon-cizgi { position: fixed; left: 0; right: 0; top: 64px; height: 2px; z-index: 40; pointer-events: none; opacity: 0; background: linear-gradient(90deg, transparent, #f59e0b 25%, #fff3d6 50%, #f59e0b 75%, transparent); box-shadow: 0 0 12px 1px rgba(245, 158, 11, .75); }
-[data-page=musteri] main h2::after { content: ''; display: block; width: 44px; height: 3px; margin-top: 7px; border-radius: 3px; background: #f59e0b; box-shadow: 0 0 10px rgba(245, 158, 11, .7); transform-origin: left; }
-.neon-bekle > * { opacity: 0; }`;
+.neon-baslik::after { content: ''; display: block; width: 44px; height: 3px; margin-top: 9px; border-radius: 3px; background: #f59e0b; box-shadow: 0 0 10px rgba(245, 158, 11, .7); transform-origin: left; }`;
     document.head.append(style);
 
     // --- Açılış: her girişte bir kez. Teklif ve takip linkinde beklemesin, hemen açılsın. Dokununca geçilir.
@@ -51,28 +50,22 @@
             const from = dir < 0 ? '100%' : '-100%', to = dir < 0 ? '-100%' : '100%';
             line.animate([{ transform: `translateX(${from})`, opacity: 1 }, { transform: 'none', opacity: 1, offset: .5 }, { transform: `translateX(${to})`, opacity: 0 }], { duration: 620, easing: 'cubic-bezier(.4, 0, .2, 1)' });
         },
+        // Müşteri sitesinde sayfa değişimi: çizgi akar, başlık ve kartlar sırayla belirir (ilk açılışta logo sönerken)
+        async sayfa(boxes, dir) {
+            if (dir) Neon.cizgi(dir); else await sonerken;
+            const OUT = 'cubic-bezier(.16, 1, .3, 1)', rise = (el, i) => el.animate([{ opacity: 0, transform: `translate(${dir * 26}px, ${dir ? 0 : 18}px)` }, { opacity: 1, transform: 'none' }], { duration: 420, delay: Math.min(i, 9) * 45, easing: OUT, fill: 'backwards' });
+            // Önizleme ekranda sabit durduğu için oynatılmaz
+            const items = boxes.filter(b => b.id !== 'mu-bar').flatMap(b => [...b.children]).flatMap(c => c.id === 'mu-works-list' ? [...c.children] : [c]).filter(c => !c.classList.contains('sticky') && c.getClientRects().length);
+            items.forEach(rise);
+            items.filter(c => c.classList.contains('neon-baslik')).forEach(c => c.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 700, delay: 150, easing: OUT, fill: 'backwards', pseudoElement: '::after' }));
+        },
     };
 
-    addEventListener('DOMContentLoaded', () => {
-        if (document.body.dataset.page !== 'musteri') return;
-        // Neon / Kutu Harf / Folyo, örnek ve menü dokunuşları
-        document.addEventListener('click', e => {
-            const b = e.target.closest('[data-mode], [data-sample], [data-git]');
-            if (!b) return;
-            const on = b.parentElement.querySelector('[aria-pressed=true]');
-            Neon.cizgi(on && on.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING ? -1 : 1);
-        }, true);
-        // Ekranın altında kalan bölümler, sıra gelince belirir. Tasarım alanı hep görünür kalır.
-        if (!window.IntersectionObserver) return;
-        const OUT = 'cubic-bezier(.16, 1, .3, 1)';
-        const watch = new IntersectionObserver(list => list.forEach(({ isIntersecting, target }) => {
-            if (!isIntersecting) return;
-            watch.unobserve(target); target.classList.remove('neon-bekle');
-            const [title, box] = target.children;
-            title.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 450, easing: OUT });
-            title.animate([{ transform: 'scaleX(0)' }, { transform: 'none' }], { duration: 700, delay: 150, easing: OUT, fill: 'backwards', pseudoElement: '::after' });
-            [...box.children].forEach((el, i) => el.animate([{ opacity: 0, transform: 'translateY(22px)' }, { opacity: 1, transform: 'none' }], { duration: 480, delay: 80 + Math.min(i, 7) * 55, easing: OUT, fill: 'backwards' }));
-        }), { rootMargin: '0px 0px -8% 0px' });
-        ['mu-samples', 'mu-works'].forEach(id => { const el = document.getElementById(id); el.classList.add('neon-bekle'); sonerken.then(() => watch.observe(el)); });
-    });
+    // Neon / Kutu Harf / Folyo arasında geçiş
+    document.addEventListener('click', e => {
+        const b = document.body.dataset.page === 'musteri' && e.isTrusted && e.target.closest('[data-mode]');
+        if (!b) return;
+        const on = b.parentElement.querySelector('[aria-pressed=true]');
+        if (on !== b) Neon.cizgi(on && on.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_PRECEDING ? -1 : 1);
+    }, true);
 })();

@@ -11,6 +11,8 @@ function showToast(msg) {
     clearTimeout(showToast.t); showToast.t = setTimeout(() => el.classList.add('hidden'), 2800);
 }
 
+// Bilgisayarda çizilmiş örnekler şimdilik gizli: göstermek için false yerine true yazın.
+const CIZIM_ORNEKLER = false;
 const ORNEKLER = [
     { id: 'kahve', ad: 'Kahve neonu', mode: 'neon', params: { text: 'Kahve Molası', font: 'Pacifico', light: 'Sıcak Beyaz', width: 160, view: 260 } },
     { id: 'moda', ad: 'Işıklı krom harf', mode: 'kutu', params: { text: 'MODA', material: 'Krom', lit: 'Arkadan Işıklı' } },
@@ -22,7 +24,7 @@ const ORNEKLER = [
     { id: 'klinik', ad: 'Buzlu cam folyo', mode: 'folyo', params: { text: 'DİŞ KLİNİĞİ', film: 'Buzlu (Kumlama)', cover: 'Orta Şerit', ink: 'Lacivert', ambient: 'Loş', angle: 12 } }
 ];
 
-// Gerçek iş fotoğrafları: resmi isler/ klasörüne koyup buraya ekleyin. Liste boşken bölüm görünmez.
+// Gerçek iş fotoğrafları: resmi isler/ klasörüne koyup buraya ekleyin.
 const ISLER = [
     { resim: 'be-your-best.jpg', ad: 'Be Your Best', yer: 'Neon tabela • Kadın spor salonu' },
     { resim: 'strong-body.jpg', ad: 'Strong Body Strong Mind', yer: 'Neon tabela • Kadın spor salonu' },
@@ -37,7 +39,6 @@ function baslat() {
     let kept = {}; try { kept = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
     const keep = extra => { kept = { ...kept, ...extra }; try { localStorage.setItem(KEY, JSON.stringify(kept)); } catch (e) {} };
     const hash = new URLSearchParams(location.hash.slice(1)), code = hash.get('t'), linkNumber = new URLSearchParams(location.search).get('w') || hash.get('w');
-    addEventListener('hashchange', () => location.reload()); // sayfa açıkken yeni linke dokunulursa
     let owner = ''; try { owner = JSON.parse(localStorage.getItem('atlas_reklam_v1')).whatsapp || ''; } catch (e) {} // panelin sahibi kendi telefonunda deniyorsa
 
     // İşletme sahibi kendi telefonunda bir istek linkine dokunursa panel açılır.
@@ -46,34 +47,60 @@ function baslat() {
     }
     const number = Teklif.phone(linkNumber) || Teklif.FIRMA; // panelde başka numara yazılıysa linkte gelir
 
-    // Geniş ekran: üst menü, açılış fotoğrafları ve iletişim. Teklif düğmesi önizlemenin altına geçer.
+    // Geniş ekran: üst menü, ayar yanında önizleme. Teklif düğmesi önizlemenin altına geçer.
     const wide = matchMedia('(min-width: 900px)'), bar = $('mu-bar'), barHome = bar.parentElement;
     const arrange = () => {
-        if (wide.matches) $('ds-canvas').parentElement.after(bar); else barHome.append(bar);
-        if (wide.matches && $('mu-hero') && !$('mu-hero').children.length) $('mu-hero').innerHTML = ['be-your-best', 'strong-body', 'keep-going'].map(r => `<img src="./isler/${r}.jpg" alt="Yaptığımız neon tabela" width="800" height="800">`).join('');
+        if (wide.matches) $('ds-canvas').parentElement.after(bar); else barHome.prepend(bar);
     };
     arrange(); wide.addEventListener('change', arrange);
+    $('mu-hero').innerHTML = ['be-your-best', 'strong-body', 'keep-going'].map(r => `<img src="./isler/${r}.jpg" alt="Yaptığımız neon tabela" width="800" height="800">`).join('');
     document.querySelectorAll('[data-wa]').forEach(a => { a.href = Teklif.whatsapp(number, 'Merhaba, tabela yaptırmak istiyorum.'); });
     document.querySelectorAll('[data-tel]').forEach(a => { a.href = `tel:+${number}`; a.textContent = number.startsWith('90') ? `0${number.slice(2)}`.replace(/(\d{4})(\d{3})(\d{2})(\d{2})/, '$1 $2 $3 $4') : `+${number}`; });
-    document.querySelectorAll('[data-git]').forEach(b => { b.onclick = () => $(b.dataset.git).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
 
-    $('mu-gallery').innerHTML = ORNEKLER.map(o => `<button data-sample="${o.id}" class="snap-start shrink-0 w-44 text-left bg-[#161a23] border border-[#262c3a] rounded-2xl overflow-hidden"><img src="./galeri/${o.id}.jpg" alt="" width="480" height="360" loading="lazy" class="w-full aspect-[4/3] object-cover"><span class="block px-3 py-2.5 text-xs font-bold text-slate-100">${o.ad}</span></button>`).join('');
-    $('mu-works').classList.toggle('hidden', !ISLER.length);
-    $('mu-works-list').innerHTML = ISLER.map(i => `<figure class="snap-start shrink-0 w-64 bg-[#161a23] border border-[#262c3a] rounded-2xl overflow-hidden"><img src="./isler/${esc(i.resim)}" alt="${esc(i.ad)}" loading="lazy" width="800" height="800" class="w-full aspect-square object-cover"><figcaption class="px-3 py-2.5 text-xs font-bold text-slate-100">${esc(i.ad)}<span class="block text-[11px] font-medium text-slate-400 mt-0.5">${esc(i.yer)}</span></figcaption></figure>`).join('');
+    if (CIZIM_ORNEKLER) $('mu-gallery').classList.remove('hidden');
+    $('mu-gallery').innerHTML = !CIZIM_ORNEKLER ? '' : ORNEKLER.map(o => `<button data-sample="${o.id}" class="text-left bg-[#161a23] border border-[#262c3a] rounded-2xl overflow-hidden"><img src="./galeri/${o.id}.jpg" alt="" width="480" height="360" loading="lazy" class="w-full aspect-[4/3] object-cover"><span class="block px-3 py-2.5 text-xs font-bold text-slate-100">${o.ad}</span></button>`).join('');
+    $('mu-works-list').innerHTML = ISLER.map(i => `<figure class="bg-[#161a23] border border-[#262c3a] rounded-2xl overflow-hidden"><img src="./isler/${esc(i.resim)}" alt="${esc(i.ad)}" loading="lazy" width="800" height="800" class="w-full aspect-square object-cover"><figcaption class="px-3 py-2.5 text-xs font-bold text-slate-100">${esc(i.ad)}<span class="block text-[11px] font-medium text-slate-400 mt-0.5">${esc(i.yer)}</span></figcaption></figure>`).join('');
     $('mu-gallery').onclick = e => {
         const b = e.target.closest('[data-sample]'); if (!b) return;
         const o = ORNEKLER.find(x => x.id === b.dataset.sample);
         Tasarim.set(o.mode, o.params);
-        $('mu-studio').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+        go('tasarla');
         showToast('Şimdi kendi yazınızı yazın');
     };
 
+    // Aynı siteyken başka bir linke dokunulursa sayfa yenilenir; yalnız sayfa adı değiştiyse (geri tuşu) o sayfa açılır.
+    const PAGES = { ana: ['mu-intro', 'mu-kartlar'], tasarla: ['mu-studio', 'mu-bar'], ornekler: ['mu-ornekler'], iletisim: ['mu-iletisim'] };
+    const TITLES = { ana: document.title, tasarla: 'Tabelanı tasarla | ATLAS REKLAM', ornekler: 'Örnek tabelalar | ATLAS REKLAM', iletisim: 'İletişim | ATLAS REKLAM' };
+    const rest = () => { const h = new URLSearchParams(location.hash.slice(1)); Object.keys(PAGES).forEach(k => h.delete(k)); return h.toString(); };
+    const opened = rest();
+    addEventListener('hashchange', () => { if (hash.has('s') || rest() !== opened) location.reload(); else show(asked()); });
+
     if (hash.has('s')) return status(hash.get('s'), number);
 
-    const shared = Teklif.unpack(code);
-    if (shared) { Tasarim.set(shared.mode, shared.params); $('mu-intro').innerHTML = `<h1 class="text-2xl font-extrabold text-white leading-tight">Tabela tasarımınız</h1><p class="text-sm text-slate-400 mt-1.5">İsterseniz değiştirip yeniden teklif alabilirsiniz.</p>`; }
-    openStudio();
-    if (shared) requestAnimationFrame(() => $('mu-studio').scrollIntoView());
+    const shared = Teklif.unpack(code), order = Object.keys(PAGES);
+    if (shared) Tasarim.set(shared.mode, shared.params);
+    const asked = () => { const h = new URLSearchParams(location.hash.slice(1)); return order.find(k => h.has(k)) || (shared ? 'tasarla' : 'ana'); };
+    let page = '', studio = false;
+    function show(name) {
+        if (name === page) return;
+        const from = order.indexOf(page); page = name;
+        order.forEach(k => PAGES[k].forEach(id => $(id).classList.toggle('hidden', k !== name)));
+        $('mu-paylasilan').classList.toggle('hidden', !shared || name !== 'tasarla');
+        document.querySelectorAll('nav [data-git]').forEach(b => { if (b.dataset.git === name) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+        document.title = TITLES[name];
+        scrollTo({ top: 0, behavior: 'instant' });
+        if (name === 'tasarla' && !studio) { studio = true; openStudio(); } // ağır 3B önizleme yalnız gerekince yüklenir
+        if (window.Neon) Neon.sayfa(PAGES[name].map($), from < 0 ? 0 : Math.sign(order.indexOf(name) - from));
+    }
+    function go(name) {
+        if (name !== page) { const h = [rest(), name !== 'ana' || shared ? name : ''].filter(Boolean).join('&'); history.pushState(null, '', location.pathname + location.search + (h && '#' + h)); }
+        show(name);
+    }
+    document.querySelectorAll('[data-git]').forEach(b => { b.onclick = () => {
+        go(b.dataset.git);
+        const mode = b.dataset.tur && $('ds-modes').querySelector(`[data-mode="${b.dataset.tur}"]`); if (mode) mode.click();
+    }; });
+    show(asked());
 
     const dialog = $('mu-dialog'), fail = msg => { $('mu-error').textContent = msg; $('mu-error').classList.toggle('hidden', !msg); };
     $('mu-ask').onclick = () => {
@@ -111,7 +138,7 @@ async function status(token, number) {
     const URUN = { neon: 'Neon tabela', kutu: 'Kutu harf', folyo: 'Cam folyo' }, ADIM = [['Tasarım', 'Tasarım hazırlanıyor'], ['Sakarya Üretim', 'Üretimde'], ['Hazır/Montaj', 'Montaja hazır'], ['Teslim Edildi', 'Teslim edildi']];
     const day = v => new Date(typeof v === 'number' ? v : `${v}T00:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
     const talk = text => `<a href="${esc(Teklif.whatsapp(number, text))}" target="_blank" rel="noopener" class="block w-full text-center bg-[#0d0f14] border border-emerald-500/40 text-emerald-400 text-sm font-bold py-3 rounded-xl">WhatsApp'tan Yazın</a>`;
-    ['mu-intro', 'mu-samples', 'mu-bar', 'ds-modes', 'ds-controls', 'ds-help'].forEach(id => $(id).classList.add('hidden'));
+    ['mu-intro', 'mu-kartlar', 'mu-alt', 'mu-bar', 'ds-modes', 'ds-controls', 'ds-help'].forEach(id => $(id).classList.add('hidden')); $('mu-studio').classList.remove('hidden');
     box.classList.remove('hidden'); document.body.classList.add('durum');
     let shown = '', design = '', pick = null;
     const KEYS = 'atlas_onay', spaced = s => String(s || '').replace(/(.{4})(?=.)/g, '$1 ');

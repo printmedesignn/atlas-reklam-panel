@@ -11,9 +11,7 @@ button, summary, label:has(input), select { cursor: pointer; }
 [data-page=musteri] > div:first-child { max-width: none; }
 [data-page=musteri] header { height: 72px; padding: 0 max(32px, calc(50vw - 608px)); }
 [data-page=musteri] main { display: flex; flex-direction: column; max-width: 1280px; margin: 0 auto; padding: 48px 32px 72px; }
-[data-page=musteri] main > * { margin: 0 0 64px !important; scroll-margin-top: 96px; }
-#mu-works { order: 1; } #mu-iletisim { order: 2; } /* önce tasarım, sonra fotoğraflar */
-[data-page=musteri] main h2 { font-size: 22px; line-height: 1.3; letter-spacing: 0; text-transform: none; margin-bottom: 20px; }
+[data-page=musteri] main > * { margin: 0 0 40px !important; }
 #neon-cizgi { top: 64px; }
 [data-page=musteri] ~ #neon-cizgi { top: 71px; }
 .durum .site-menu { display: none !important; }
@@ -21,18 +19,21 @@ button, summary, label:has(input), select { cursor: pointer; }
 #mu-intro.acilis { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }
 .acilis h1 { font-size: 52px; line-height: 1.08; letter-spacing: -.02em; }
 .acilis p { font-size: 18px; line-height: 1.6; margin-top: 18px; max-width: 30em; }
-.acilis .resimler { display: grid; grid-template-columns: 1.55fr 1fr; grid-template-rows: 1fr 1fr; gap: 14px; }
-.resimler img { width: 100%; height: 100%; object-fit: cover; border-radius: 20px; aspect-ratio: 1; }
-.resimler img:first-child { grid-row: 1 / 3; aspect-ratio: auto; }
-
-#mu-gallery, #mu-works-list { display: grid; overflow: visible; margin: 0; padding: 0; gap: 20px; }
-#mu-gallery { grid-template-columns: repeat(4, 1fr); }
-#mu-works-list { grid-template-columns: repeat(3, 1fr); }
-#mu-gallery > *, #mu-works-list > * { width: auto; transition: transform .2s, border-color .2s; }
-#mu-gallery > :hover { transform: translateY(-4px); border-color: #f59e0b; }
+.acilis .resimler { gap: 14px; margin: 0; }
+.resimler img { border-radius: 20px; }
+#mu-kartlar { display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; }
+#mu-kartlar > * { margin: 0; flex-direction: column; align-items: flex-start; padding: 22px; transition: transform .2s, border-color .2s; }
+#mu-kartlar > :hover { transform: translateY(-4px); border-color: #f59e0b; }
+main .neon-baslik { font-size: 36px; }
+#mu-works-list, #mu-gallery:not(.hidden) { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.mu-devam { width: auto; padding-left: 32px; padding-right: 32px; }
+#mu-iletisim:not(.hidden) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 56px; grid-template-rows: auto auto 1fr; }
+#mu-iletisim > div { padding: 28px; align-self: start; }
+#mu-iletisim > img { grid-column: 2; grid-row: 1 / 4; width: 100%; height: min(560px, calc(100vh - 200px)); object-fit: cover; border-radius: 20px; }
+#mu-alt { display: none; }
 
 /* Tasarım: solda büyük önizleme yerinde durur, sağda ayarlar kayar */
-#mu-studio { display: grid; grid-template-columns: minmax(0, 1fr) 420px; column-gap: 32px; align-items: start; scroll-margin-top: 96px; }
+#mu-studio { display: grid; grid-template-columns: minmax(0, 1fr) 420px; column-gap: 32px; align-items: start }
 #mu-studio > * { grid-column: 2; }
 #mu-studio > .sticky { grid-column: 1; grid-row: 1 / span 9; top: 88px; margin: 0; padding: 0; background: none; }
 #mu-studio #ds-canvas { max-height: calc(100vh - 210px); }
@@ -47,7 +48,6 @@ button, summary, label:has(input), select { cursor: pointer; }
 .durum main > #mu-studio.hidden { display: none; }
 .durum main > #mu-status { grid-column: 1; grid-row: 1; }
 .durum main > #mu-studio { grid-column: 2; grid-row: 1; position: sticky; top: 96px; }
-.durum main > #mu-works, .durum main > footer { grid-column: 1 / -1; }
 .durum main:not(:has(#mu-studio:not(.hidden))) > #mu-status { max-width: 560px; margin: 0 auto; }
 #mu-status .sm\:grid-cols-3 { grid-template-columns: 1fr; }
 
@@ -104,6 +104,8 @@ body:not([data-page]) { padding: 0; }
     [data-page=musteri] main { padding-top: 40px; }
     #mu-intro.acilis { gap: 36px; }
     .acilis h1 { font-size: 44px; }
+    #mu-kartlar { gap: 12px; }
+    #mu-kartlar > * { padding: 16px; }
     #mu-studio { grid-template-columns: minmax(0, 1fr) 360px; column-gap: 24px; }
     .durum main:has(#mu-studio:not(.hidden)) { grid-template-columns: 380px minmax(0, 1fr); column-gap: 28px; }
     #app-shell > header { padding: 0 20px; }

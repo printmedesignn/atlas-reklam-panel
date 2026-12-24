@@ -37,6 +37,10 @@
     const when = (ctl, test) => ({ ...ctl, when: test });
     const isMetal = s => s.material !== 'Normal (boyalı)';
 
+    // Kutu harfin dükkanları gerçek fotoğraftır. Eskiden kaydedilmiş tasarımlar çizim dükkanlarıyla açılmaya devam eder; dikey tabela da cepheye onlarla konur.
+    const REAL_SHOPS = ['Cadde Mağazası', 'Köşe Dükkan'], OLD_SHOPS = ['Cam Cepheli Mağaza', 'Tenteli Kafe', 'Taş Cephe', 'Modern Siyah Cephe'];
+    const onRealShop = s => REAL_SHOPS.includes(s.bg) && s.layout !== 'Dikey';
+
     const MODES = {
         neon: {
             label: 'Neon', orderType: 'Neon LED',
@@ -68,10 +72,11 @@
                 chips('layout', 'Duruş', ['Ortada', 'Sola Yaslı', 'Sağa Yaslı', 'Dikey'], 'Ortada'),
                 chips('mount', 'Montaj', ['Doğrudan Duvara', 'Kompozit Panel Üstü', 'Taşıyıcı Kasa'], 'Kompozit Panel Üstü'),
                 when(color('panel', 'Panel rengi', PAINTS, 'Siyah'), s => s.mount === 'Kompozit Panel Üstü'),
-                chips('bg', 'Dükkan önü', ['Cam Cepheli Mağaza', 'Tenteli Kafe', 'Taş Cephe', 'Modern Siyah Cephe', PHOTO], 'Cam Cepheli Mağaza'),
+                { ...chips('bg', 'Dükkan önü', [...REAL_SHOPS, PHOTO], REAL_SHOPS[0]), old: OLD_SHOPS },
                 chips('ambient', 'Zaman', ['Aydınlık', 'Loş', 'Karanlık'], 'Loş'),
-                range('angle', 'Bakış açısı', '°', -45, 45, -16),
-                range('view', 'Görünen cephe genişliği', 'cm', 300, 2000, 560, 10)
+                when(range('angle', 'Bakış açısı', '°', -45, 45, -16), s => !onRealShop(s)), // fotoğrafın açısı sabittir
+                when(range('view', 'Görünen cephe genişliği', 'cm', 300, 2000, 660, 10), s => !onRealShop(s)),
+                when({ ...range('view', 'Tabela yerinin genişliği', 'cm', 300, 2000, 660, 10) }, s => onRealShop(s))
             ]
         },
         folyo: {
@@ -236,29 +241,31 @@
         const k = Math.min(300 / b.cap, 3600 / b.w, 3000 / b.h), w = wc / 100, h = hc / 100, glowW = w + 1.4, glowH = h + 1.4, px = 360 / Math.max(glowW, glowH), gm = makeCanvas(glowW * px, glowH * px), g = gm.getContext('2d', { willReadFrequently: true });
         drawBlock(g, b, gm.width / 2, gm.height / 2, cmPer / 100 * px, (t, x, y) => g.fillText(t, x, y));
         const sign = { mask: blockCanvas(b, k, 6), metersPerPx: cmPer / 100 / k, depth: s.depth / 100, material: s.material, color: PAINTS[s.paint], light: LIGHTS[s.light], lit: { 'Önden Işıklı': 'front', 'Arkadan Işıklı': 'back' }[s.lit] || '', night: s.ambient !== 'Aydınlık', glowMask: gm, glowW, glowH };
+        if (onRealShop(s)) Object.assign(sign, { satin: true, night: true });
         if (s.mount === 'Kompozit Panel Üstü') sign.panel = { w: w + pad / 50, h: h + pad / 50, color: PAINTS[s.panel] };
         if (s.mount === 'Taşıyıcı Kasa') sign.rails = s.layout === 'Dikey' ? [[0, 0, 0.1, h]] : b.lines.map(l => [0, -(l.y - b.cap / 2) * cmPer / 100, w, 0.1]);
         return { sign, w, h };
     }
     let signCache = { key: '' };
     function currentSign() { // yalnızca tabelanın kendisi değişince yeniden kurulur
-        const { bg, view, angle, pos, waste, margin, vat, ledManual, quad, ambient, cutGap, cutCap, cutWhat, cutSide, cutPlate, cutMargin, cutScrew, cutCable, cutInset, cutLed, cutLedEdge, ...own } = state[mode], key = JSON.stringify([mode, own, ambient !== 'Aydınlık']);
+        const { bg, view, angle, pos, waste, margin, vat, ledManual, quad, ambient, cutGap, cutCap, cutWhat, cutSide, cutPlate, cutMargin, cutScrew, cutCable, cutInset, cutLed, cutLedEdge, ...own } = state[mode], key = JSON.stringify([mode, own, mode === 'kutu' && onRealShop(state.kutu) ? 'foto' : ambient !== 'Aydınlık']);
         if (signCache.key !== key) signCache = { key, ...(mode === 'neon' ? neonSign() : kutuSign()) };
         return signCache;
     }
     // Uzun yazıda cephe kendiliğinden genişler. Kendi fotoğrafında ölçek kullanıcınındır, değişmez.
-    const viewOf = c => Math.max(state[mode].view / 100, mode === 'kutu' && !usesPhoto() && c.w ? Math.max(c.w * 1.25 + 0.2, (c.h + 1.9) * canvas.width / canvas.height) : 0);
+    const shopName = () => mode === 'kutu' && onRealShop(state.kutu) ? state.kutu.bg : '';
+    const viewOf = c => shopName() ? Math.max(state.kutu.view / 100, (c.w || 0) + 0.7, ((c.h || 0) + 0.16) / engine().shopRatio(shopName())) : Math.max(state[mode].view / 100, mode === 'kutu' && !usesPhoto() && c.w ? Math.max(c.w * 1.25 + 0.2, (c.h + 1.9) * canvas.width / canvas.height) : 0);
     function drawSign(clean) {
-        const s = state[mode], W = canvas.width, H = canvas.height, photo = usesPhoto(), c = currentSign(), v = viewOf(c), vh = v * H / W, auto = s.pos[1] === null;
-        const place = s.bg === PHOTO ? MODES[mode].controls.find(x => x.key === 'bg').def : s.bg;
-        ctx.drawImage(engine().render({ mode, place, photo, photoId: photo ? photo.id : 0, view: v, ambient: s.ambient, angle: s.angle, sign: c.sign, signKey: c.key, signW: c.w, signH: c.h, vertical: s.layout === 'Dikey', align: { 'Sola Yaslı': 'left', 'Dikey': 'left', 'Sağa Yaslı': 'right' }[s.layout], auto, x: (s.pos[0] - 0.5) * v, y: (0.5 - (auto ? 0.35 : s.pos[1])) * vh }, W, H), 0, 0);
+        const s = state[mode], W = canvas.width, H = canvas.height, photo = usesPhoto(), c = currentSign(), v = viewOf(c), vh = v * H / W, auto = s.pos[1] === null, shop = shopName();
+        const place = mode === 'kutu' && !OLD_SHOPS.includes(s.bg) ? OLD_SHOPS[3] : s.bg === PHOTO ? MODES[mode].controls.find(x => x.key === 'bg').def : s.bg;
+        ctx.drawImage(engine().render({ mode, place, shop, ...(shop ? shopMoment(clean) : {}), panel: s.mount === 'Kompozit Panel Üstü' && s.panel !== 'Siyah' ? PAINTS[s.panel] : '', photo, photoId: photo ? photo.id : 0, view: v, ambient: s.ambient, angle: s.angle, sign: c.sign, signKey: c.key + shop.length, signW: c.w, signH: c.h, vertical: s.layout === 'Dikey', align: { 'Sola Yaslı': 'left', 'Dikey': 'left', 'Sağa Yaslı': 'right' }[s.layout], auto, x: (s.pos[0] - 0.5) * v, y: (0.5 - (auto ? 0.35 : s.pos[1])) * vh }, W, H), 0, 0);
         hit = null; if (!c.sign) return;
         const [x, y, z] = engine().signCenter(), hw = c.w / 2, hh = c.h / 2, pts = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].map(([a, b]) => engine().project(x + a, y + b, z, W, H));
         const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]), l = Math.min(...xs), t = Math.min(...ys), rr = Math.max(...xs), bt = Math.max(...ys);
         hit = [l - 30, t - 30, rr - l + 60, bt - t + 60];
-        const extra = mode === 'neon' ? (c.sign.plate ? 0.055 : 0.02) : c.sign.panel ? (c.sign.panel.h - c.h) / 2 : 0.05, low = engine().project(x, y - hh - extra, z, W, H)[1];
+        const extra = mode === 'neon' ? (c.sign.plate ? 0.055 : 0.02) : c.sign.panel ? (c.sign.panel.h - c.h) / 2 : 0.05, low = engine().project(x, y - hh - extra, z, W, H)[1], under = shop ? Math.max(low, bt) : low;
         const size = `${Math.round(c.w * 100)} × ${Math.round(c.h * 100)} cm`;
-        dimension(pts[0][0], pts[1][0], low + 34, mode === 'neon' ? size : `${size} • harf ${s.height} cm`);
+        dimension(pts[0][0], pts[1][0], under + 34, mode === 'neon' ? size : `${size} • harf ${s.height} cm`);
         if (!clean && c.w > v) hintText('Tabela kadraja sığmıyor: görünen genişliği artırın');
     }
     // ---------- Folyo ----------
@@ -428,6 +435,7 @@
             if (c.kind === 'color') body = `<div class="flex gap-2.5 overflow-x-auto no-scrollbar mt-1.5 p-1">${c.options.map(o => `<button data-pick="${c.key}" data-value="${o}" aria-pressed="${s[c.key] === o}" aria-label="${o}" style="background:${c.map[o]}" class="shrink-0 w-9 h-9 rounded-full border border-white/20 ${s[c.key] === o ? 'ring-2 ring-amber-500 ring-offset-2 ring-offset-[#161a23]' : ''}"></button>`).join('')}</div>`;
             if (c.kind === 'image') body = `<div class="flex gap-2 mt-1.5"><button data-upload="design" class="flex-1 text-xs font-bold py-2.5 rounded-xl border border-cyan-500/40 text-cyan-400 bg-[#0d0f14]">${images.design ? 'Görseli Değiştir' : 'Logo / Görsel Yükle'}</button>${images.design ? '<button data-remove-design class="text-xs font-semibold px-3 rounded-xl text-rose-400 bg-rose-500/10">Kaldır</button>' : ''}</div>`;
             if (c.key === 'bg' && s.bg === PHOTO) body += `<button data-upload="photo" class="w-full mt-2 text-xs font-bold py-2.5 rounded-xl border border-cyan-500/40 text-cyan-400 bg-[#0d0f14]">${photos[mode] ? 'Fotoğrafı Değiştir' : 'Fotoğraf Seç veya Çek'}</button>`;
+            if (c.key === 'ambient' && mode === 'kutu' && onRealShop(s)) body += '<button data-play class="w-full mt-2 text-xs font-bold py-2.5 rounded-xl border border-amber-500/40 text-amber-400 bg-[#0d0f14]">▶ Gündüzden akşama izle</button>';
             const now = c.kind === 'color' ? `: <span class="text-slate-200">${s[c.key]}</span>` : '';
             return `<div><label class="${LABEL}" ${c.kind === 'text' || c.kind === 'range' ? `for="ds-${c.key}"` : ''}>${c.label}${now}</label>${body}</div>`;
         }).join('');
@@ -458,8 +466,26 @@
         $('ds-size').textContent = cost.size;
         planView(); cutSoon();
     }
+    // ---------- Gündüzden akşama gösteri ----------
+    // Dükkan ilk görününce ve Zaman değişince ışık yavaşça döner, tabelanın LED'i titreyip yanar. Hareket kapalıysa doğrudan son hali çizilir.
+    const HOURS = { 'Aydınlık': 0, 'Loş': 1, 'Karanlık': 2 }, still = matchMedia('(prefers-reduced-motion: reduce)');
+    let show = null, hour = null, shown = '';
+    function play(from, ms, intro) { show = still.matches ? null : { from, ms, intro, ready: false, start: 0, last: 0, run: 0 }; }
+    function shopMoment(clean) {
+        const target = HOURS[state.kutu.ambient], end = { level: target, on: 1, zoom: 1 };
+        if (clean) return end;
+        if (shown !== state.kutu.bg) { shown = state.kutu.bg; play(0, 2600, true); } else if (!show && hour !== null && hour !== target) play(hour, 1100, false);
+        if (!show) { hour = target; return end; }
+        if (engine().busy() || !show.ready) { show.ready = !engine().busy(); return { level: show.from, on: show.intro ? 0 : 1, zoom: show.intro ? 1.09 : 1 }; } // saat, ilk kare çizildikten sonra işler
+        const now = performance.now(); if (!show.start) show.start = show.last = now;
+        show.run += Math.min(90, now - show.last); show.last = now; // yavaş telefonda kareler atlanmaz, en çok üç katı sürer
+        const t = Math.max(show.run / show.ms, (now - show.start) / show.ms / 3); if (t >= 1) { show = null; hour = target; return end; }
+        const ease = x => x * x * (3 - 2 * x), dusk = ease(Math.min(1, show.intro ? t / 0.7 : t)); hour = show.from + (target - show.from) * dusk;
+        const spark = [[0.5, 0], [0.54, 0.7], [0.59, 0.05], [0.66, 0.85], [0.7, 0.3], [0.76, 0.9]].reduce((v, [at, b]) => t >= at ? b : v, 0);
+        return { level: hour, on: show.intro ? (t > 0.8 ? 1 : spark) : 1, zoom: show.intro ? 1 + 0.09 * (1 - ease(t)) : 1 };
+    }
     function paint(clean) {
-        const s = state[mode], photo = usesPhoto(), H = photo ? Math.round(CW * photo.height / photo.width) : CW * 0.75;
+        const s = state[mode], photo = usesPhoto(), H = photo ? Math.round(CW * photo.height / photo.width) : shopName() ? CW / 1.5 : CW * 0.75;
         if (canvas.width !== CW || canvas.height !== H) { canvas.width = CW; canvas.height = H; }
         ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, CW, H);
         (mode === 'folyo' ? drawFolyo : drawSign)(clean);
@@ -471,6 +497,7 @@
             frame = 0;
             try { paint(false); } catch (e) { console.error(e); showToast('Önizleme çizilemedi'); }
             $('ds-loading').classList.toggle('hidden', !engine().busy());
+            if (show && shopName() && !document.hidden) redraw(); // gösteri sürerken kare kare devam eder
         });
     }
     let later = 0; // yazarken ve kaydırırken harfler her tuşta yeniden kurulmasın
@@ -563,7 +590,7 @@
         return Math.max(room, mode === 'kutu' ? Math.round((s.cutCap || s.height * 10) * 0.3) : mode === 'neon' && plateShape() !== 'Yazıyı Saran' ? 50 : 40);
     }
     let cutter = null, cutDrawing = null, cutRun = 0, cutLater = 0, cutSeen = false;
-    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=29').catch(e => { cutter = null; throw e; }));
+    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=30').catch(e => { cutter = null; throw e; }));
     function autoCap() { // tasarımdaki ölçünün mm karşılığı
         const s = state[mode];
         if (mode === 'neon') return { width: s.width * 10 };
@@ -710,7 +737,7 @@
         const s = defaultsFor(m); if (!raw || typeof raw !== 'object') return s;
         MODES[m].controls.forEach(c => {
             const v = raw[c.key];
-            if (c.options && c.options.includes(v)) s[c.key] = v;
+            if (c.options && (c.options.includes(v) || (c.old && c.old.includes(v)))) s[c.key] = v;
             if (c.kind === 'range' && Number.isFinite(v)) s[c.key] = Math.min(c.max, Math.max(c.min, v));
             if (c.kind === 'text' && typeof v === 'string') s[c.key] = v.slice(0, c.max);
         });
@@ -838,6 +865,7 @@
             const b = e.target.closest('button'); if (!b) return;
             if (b.dataset.pick) setPick(b.dataset.pick, b.dataset.value);
             else if (b.dataset.upload) $(b.dataset.upload === 'design' ? 'ds-design-file' : 'ds-photo-file').click();
+            else if ('play' in b.dataset) { if (state.kutu.ambient === 'Aydınlık') setPick('ambient', 'Loş'); play(0, 2600, true); redraw(); canvas.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
             else if ('removeDesign' in b.dataset) { images.design = null; renderControls(); redraw(); }
         };
         box.oninput = e => {
@@ -865,10 +893,10 @@
         canvas.onpointerdown = startDrag; canvas.onpointermove = moveDrag; canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
         renderControls();
         await Promise.allSettled([...Object.entries(FONTS), ['Inter', 700]].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Aşğıİ')));
-        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=29'; j.onload = j.onerror = r; document.head.append(j); });
+        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=30'; j.onload = j.onerror = r; document.head.append(j); });
         if (window.Neon) await Neon.acilis; // ağır 3B hazırlık açılış animasyonunu takmasın
         if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor.' + (CUSTOMER ? ' Yazı ve ölçüyü seçip yine de teklif alabilirsiniz.' : ' Fiyat hesabını kullanabilirsiniz.') : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
         ready = true; renderSums(); redraw();
-        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=29', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
+        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=30', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
     };
 })();

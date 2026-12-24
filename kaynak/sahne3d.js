@@ -263,10 +263,28 @@ function sharpen(p) {
     }
     return q;
 }
+// Kısacık kenarlar pah kırılırken ters döner ve harfin boşluğu dolar: iki ucu tek noktada birleştirilir.
+function tidy(p, least = 2) {
+    const q = p.map(v => [...v]);
+    for (let i = 0; i < q.length && q.length > 4;) {
+        const j = (i + 1) % q.length; if (Math.hypot(q[i][0] - q[j][0], q[i][1] - q[j][1]) >= least) { i++; continue; }
+        const a = q[(i + q.length - 1) % q.length], b = q[i], c = q[j], d = q[(j + 1) % q.length], ux = b[0] - a[0], uy = b[1] - a[1], vx = d[0] - c[0], vy = d[1] - c[1], cr = ux * vy - uy * vx;
+        const t = Math.abs(cr) > 0.3 * Math.hypot(ux, uy) * Math.hypot(vx, vy) ? ((c[0] - b[0]) * vy - (c[1] - b[1]) * vx) / cr : 0, corner = [b[0] + ux * t, b[1] + uy * t];
+        q[i] = t && Math.hypot(corner[0] - b[0], corner[1] - b[1]) < 4 ? corner : [(b[0] + c[0]) / 2, (b[1] + c[1]) / 2]; q.splice(j, 1); if (j < i) i--; else i = Math.max(0, i - 1);
+    }
+    return q;
+}
+// Pahlı harf gövdesi. Yüzün alanı harfinkinden büyük çıkarsa boşluk dolmuş demektir: o harf pahsız çizilir.
+function letterBody(s, options) {
+    const g = new THREE.ExtrudeGeometry(s, options), p = g.attributes.position, cap = g.groups[0], ring = l => Math.abs(THREE.ShapeUtils.area(l)); let sum = 0;
+    for (let i = cap.start; i < cap.start + cap.count; i += 3) sum += Math.abs((p.getX(i + 1) - p.getX(i)) * (p.getY(i + 2) - p.getY(i)) - (p.getX(i + 2) - p.getX(i)) * (p.getY(i + 1) - p.getY(i))) / 4; // ön ve arka yüz
+    if (sum <= (ring(s.getPoints()) - s.holes.reduce((t, h) => t + ring(h.getPoints()), 0)) * 1.002) return g;
+    g.dispose(); return new THREE.ExtrudeGeometry(s, { depth: options.depth + options.bevelThickness, bevelEnabled: false });
+}
 const area = p => p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) / 2;
 const within = (pt, p) => p.reduce((c, a, i) => { const b = p[(i + p.length - 1) % p.length]; return (a[1] > pt[1]) !== (b[1] > pt[1]) && pt[0] < (b[0] - a[0]) * (pt[1] - a[1]) / (b[1] - a[1]) + a[0] ? !c : c; }, false);
 function shapes(mask, metersPerPx, eps = 0.16) {
-    const cx = mask.width / 2, cy = mask.height / 2, all = contours(mask).map(l => sharpen(simplify(l, eps))).filter(l => l.length > 2).map(l => ({ l, a: area(l) }));
+    const cx = mask.width / 2, cy = mask.height / 2, all = contours(mask).map(l => tidy(sharpen(simplify(l, eps)))).filter(l => l.length > 2).map(l => ({ l, a: area(l) }));
     const biggest = all.reduce((m, x) => Math.abs(x.a) > Math.abs(m) ? x.a : m, 0), vec = l => l.map(([x, y]) => new THREE.Vector2((x + 0.5 - cx) * metersPerPx, (cy - y - 0.5) * metersPerPx));
     const outer = all.filter(x => x.a * biggest > 0).map(x => ({ ...x, shape: new THREE.Shape(vec(x.l)) }));
     all.filter(x => x.a * biggest < 0).forEach(h => {
@@ -499,6 +517,60 @@ function photoWall(canvas, w, h, dim) {
     const sh = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShadowMaterial({ opacity: 0.4, depthWrite: false })); sh.position.z = 0.002; sh.receiveShadow = true; G.add(wall, sh); return G;
 }
 
+// ---------- Fotoğraf dükkanlar ----------
+// Gerçek cephe fotoğrafı, tabelası boş. kose: tabela yüzünün köşeleri (sol üst, sağ üst, sağ alt, sol alt; genişlik ve yüksekliğe oran), orta: merceğin baktığı x.
+// Saatler Aydınlık, Loş, Karanlık sırasıyla: dis = dışarının, ic = vitrin ve lambaların çarpanı, yer = kaldırıma düşen vitrin ışığı. koyu: tabelanın fotoğraftaki parlaklığı.
+const PHOTO_SHOPS = {
+    'Cadde Mağazası': { file: 'dukkan_cadde', kose: [[0.01484, -0.00222], [0.95905, 0.11627], [0.95988, 0.36498], [0.01513, 0.30898]], orta: 0.4711, koyu: 0.03,
+        dis: [[2.7, 2.6, 2.45], [1, 1, 1], [0.3, 0.35, 0.47]], ic: [[1.05, 1.05, 1.05], [1, 1, 1], [0.95, 0.88, 0.78]], yer: [0, 0.1, 0.9], renk: [0.8, 0.3, 0.1] },
+    'Köşe Dükkan': { file: 'dukkan_kose', kose: [[0.03477, 0.07333], [0.89482, 0.18089], [0.89808, 0.36356], [0.0318, 0.31067]], orta: 0.5037, koyu: 0.045,
+        dis: [[1, 1, 1], [0.27, 0.32, 0.44], [0.07, 0.09, 0.15]], ic: [[1, 1, 1], [1.45, 1.22, 0.95], [1.3, 1.05, 0.78]], yer: [0, 0.45, 0.32], renk: [0.75, 0.24, 0.08] }
+};
+const at = (list, level) => { const i = Math.min(1, Math.floor(level)), k = level - i, a = [list[i]].flat(), b = [list[i + 1]].flat(); return a.map((v, n) => v + (b[n] - v) * k); };
+// Dört köşeden fotoğraf makinesinin yeri bulunur; harfler böylece cepheyle aynı açıda, gerçek derinlikle durur. Tabela genişliği 1 birimdir.
+function solveCamera(shop, aspect) {
+    if (shop.cam) return shop.cam;
+    const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = shop.kose.map(([x, y]) => [x * aspect, y]), f = 1.25, cx = shop.orta * aspect;
+    const dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3, det = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / det, h = (dx1 * sy - sx * dy1) / det;
+    const U = [x1 - x0 + g * x1, y1 - y0 + g * y1, g], V = [x3 - x0 + h * x3, y3 - y0 + h * y3, h], O = [x0, y0, 1], M = [0, 1, 2].map(i => O[i] + U[i] / 2 + V[i] / 2);
+    const ray = (c, cy) => new THREE.Vector3((c[0] - cx * c[2]) / f, -(c[1] - cy * c[2]) / f, -c[2]), dot = cy => ray(U, cy).dot(ray(V, cy));
+    let a = 0.3, b = 0.7; for (let i = 0; i < 30 && Math.abs(dot(b)) > 1e-9; i++) { const n = b - dot(b) * (b - a) / (dot(b) - dot(a) || 1e-12); a = b; b = n; }
+    const r1 = ray(U, b), r2 = ray(V, b).negate(), t = ray(M, b), k = 1 / r1.length(), oran = r2.length() * k; r1.multiplyScalar(k); r2.addScaledVector(r1, -r2.dot(r1)).normalize();
+    return shop.cam = { f, cx, cy: b, oran, view: new THREE.Matrix4().makeBasis(r1, r2, new THREE.Vector3().crossVectors(r1, r2)).setPosition(t.multiplyScalar(k)) };
+}
+const shopZoom = { value: new THREE.Vector3(1, 0.5, 0.75) }; // açılışta hafif yaklaşmadan geri çekilme: büyütme, merkez x, merkez y
+function setShopCamera(shop, aspect, width, zoom) {
+    const c = solveCamera(shop, aspect), px = shop.kose.reduce((t, p) => t + p[0] / 4, 0), py = shop.kose.reduce((t, p) => t + p[1] / 4, 0), pose = c.view.clone(), n = width * 0.05, far = width * 40;
+    pose.setPosition(new THREE.Vector3().setFromMatrixPosition(c.view).multiplyScalar(width)).invert().decompose(camera.position, camera.quaternion, camera.scale);
+    camera.near = n; camera.far = far; camera.updateMatrixWorld(true); shopZoom.value.set(zoom, px, 1 - py);
+    const f = c.f * zoom, cx = px * aspect + (c.cx - px * aspect) * zoom, cy = py + (c.cy - py) * zoom;
+    camera.projectionMatrix.set(2 * f / aspect, 0, 1 - 2 * cx / aspect, 0, 0, 2 * f, 2 * cy - 1, 0, 0, 0, -(far + n) / (far - n), -2 * far * n / (far - n), 0, 0, -1, 0);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+}
+function photoShop(shop, aspect) {
+    const G = new THREE.Group(), { oran } = solveCamera(shop, aspect), v = () => ({ value: new THREE.Vector3(1, 1, 1) });
+    const u = { foto: { value: photoTexture(shop.file, true) }, isik: { value: photoTexture(shop.file + '_isik') }, dis: v(), ic: v(), yer: { value: 0 }, ekran: { value: new THREE.Vector2(1, 1) }, zoom: shopZoom, panel: v(), boya: { value: 0 }, koyu: { value: shop.koyu },
+        glowTex: glow.tex, glowOrigin: glow.origin, glowSize: glow.size, glowPower: glow.power, contactTex: contact.tex, contactPower: contact.power };
+    const material = board => new THREE.ShaderMaterial({ uniforms: u, depthWrite: false, depthTest: false, defines: board ? { TABELA: 1 } : {},
+        vertexShader: board ? 'varying vec2 p; void main(){ vec4 q = modelMatrix * vec4(position,1.); p = q.xy; gl_Position = projectionMatrix * viewMatrix * q; }' : 'void main(){ gl_Position = vec4(position.xy * 2., 0., 1.); }',
+        fragmentShader: `uniform sampler2D foto, isik, glowTex, contactTex; uniform vec3 dis, ic, zoom, panel; uniform float yer, boya, koyu, glowPower, contactPower; uniform vec2 ekran, glowOrigin, glowSize; varying vec2 p;
+            void main(){ vec2 s = (gl_FragCoord.xy / ekran - zoom.yz) / zoom.x + zoom.yz; vec3 c = texture2D(foto, s).rgb;
+            #ifdef TABELA
+                float y = dot(c, vec3(.2126, .7152, .0722)) / koyu; c = mix(c * dis, panel * clamp(y, .25, 1.7), boya); vec2 g = (p - glowOrigin) / glowSize + .5;
+                if (all(greaterThan(g, vec2(0.))) && all(lessThan(g, vec2(1.)))) {
+                    c *= 1. - contactPower * texture2D(contactTex, clamp(g + vec2(-.008, .014) / glowSize, 0., 1.)).r;
+                    vec2 e = smoothstep(vec2(0.), vec2(.04), g) * smoothstep(vec2(0.), vec2(.04), 1. - g); c += (mix(vec3(.2), panel * .9 + .06, boya)) * texture2D(glowTex, g).rgb * e.x * e.y * glowPower;
+                }
+            #else
+                vec3 m = texture2D(isik, s).rgb; c *= mix(dis, ic, m.r) + vec3(1., .72, .42) * m.g * yer;
+            #endif
+                // Çıkıştaki ton eşleme fotoğrafın rengini bozmasın diye tersi uygulanır
+                c = max(c, 0.); float t = max(max(c.r, c.g), c.b), d = min(min(c.r, c.g), c.b); c += d < .04 ? sqrt(d / 6.25) - d : .04; t = max(max(c.r, c.g), c.b); if (t > .8) { float k = min(t - .04, .92); c *= (.0576 / (1. - k) + .56) / t; }
+                gl_FragColor = vec4(c, 1.); }` });
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material(false)), board = new THREE.Mesh(new THREE.PlaneGeometry(1, oran), material(true)), shade = new THREE.Mesh(new THREE.PlaneGeometry(1, oran), new THREE.ShadowMaterial({ opacity: 0.35, depthWrite: false }));
+    back.frustumCulled = false; back.renderOrder = -4; board.renderOrder = -3; shade.renderOrder = -2; shade.position.z = 0.0005; shade.receiveShadow = true; G.add(back, board, shade); G.userData = { u, oran, shop }; return G;
+}
+
 // ---------- Tabelalar ----------
 function neonSign(o) {
     const G = new THREE.Group(), m = o.metersPerPx, z = 0.05, radius = 0.0058;
@@ -514,12 +586,13 @@ function neonSign(o) {
     }
     return G;
 }
+const SATIN = { 'Krom': '#e4d6cd', 'Altın Krom': '#f2a040', 'Bakır': '#d97e58', 'Siyah Krom': '#3d3f44' }; // fotoğraf dükkanda fırçalı metal
 const METAL = { 'Krom': ['#eef1f4', 0.07], 'Altın Krom': ['#f3b64a', 0.1], 'Bakır': ['#e08a62', 0.13], 'Siyah Krom': ['#4a4d53', 0.08] };
 function boxLetters(o) {
     const G = new THREE.Group(), gap = o.lit === 'back' ? 0.03 : 0.004, H = o.mask.height * o.metersPerPx / 2, W = o.mask.width * o.metersPerPx / 2, metal = METAL[o.material];
     const rim = Math.min(o.lit === 'front' ? 0.008 : 0.005, H * 0.02), options = { depth: Math.max(0.005, o.depth - rim), bevelEnabled: true, bevelThickness: rim, bevelSize: rim, bevelOffset: -rim, bevelSegments: 3 }; // kenardaki ince pah ışığı yakalar
     let face, side;
-    if (metal) face = side = new THREE.MeshPhysicalMaterial({ color: metal[0], metalness: 1, roughness: metal[1], envMap: streetEnv(o.night), envMapIntensity: o.night ? 0.85 : 1, normalMap: waves(), normalScale: new THREE.Vector2(0.035, 0.035) });
+    if (metal) face = side = new THREE.MeshPhysicalMaterial({ color: o.satin ? SATIN[o.material] : metal[0], metalness: 1, roughness: o.satin ? 0.26 : metal[1], envMap: streetEnv(o.night), envMapIntensity: o.night ? 0.85 : 1, normalMap: waves(), normalScale: new THREE.Vector2(0.035, 0.035) });
     else {
         const plain = (c, ro, x) => new THREE.MeshPhysicalMaterial({ color: c, roughness: ro, ...x });
         side = plain(lin(o.color).multiplyScalar(o.lit === 'front' ? 0.55 : 0.85), 0.34, { clearcoat: 0.6, clearcoatRoughness: 0.2 });
@@ -527,13 +600,13 @@ function boxLetters(o) {
     }
     let seed = 13; const r = () => (seed = seed * 16807 % 2147483647) / 2147483647 - 0.5;
     for (const s of shapes(o.mask, o.metersPerPx)) {
-        const raw = new THREE.ExtrudeGeometry(s, options), g = toCreasedNormals(raw, 0.62), pos = g.attributes.position, nor = g.attributes.normal, v = new THREE.Vector3(), tx = r() * 0.05, ty = r() * 0.07, cap = g.groups[0]; if (raw !== g) raw.dispose();
+        const raw = letterBody(s, options), g = toCreasedNormals(raw, 0.62), pos = g.attributes.position, nor = g.attributes.normal, v = new THREE.Vector3(), tx = r() * 0.05, ty = r() * 0.07, cap = g.groups[0]; if (raw !== g) raw.dispose();
         for (let i = cap.start; i < cap.start + cap.count; i++) { // ön yüz çok hafif bombeli; her harf elle takıldığı için yansıması biraz farklı
-            const front = pos.getZ(i) > o.depth / 2; if (metal && front) v.set(pos.getX(i) / W * 0.1 + tx, pos.getY(i) / H * 0.26 + ty, 1).normalize(); else v.set(0, 0, front ? 1 : -1); nor.setXYZ(i, v.x, v.y, v.z);
+            const front = pos.getZ(i) > o.depth / 2; if (metal && front) v.set(pos.getX(i) / W * 0.1 + tx, pos.getY(i) / H * (o.satin ? 0.09 : 0.26) + ty, 1).normalize(); else v.set(0, 0, front ? 1 : -1); nor.setXYZ(i, v.x, v.y, v.z);
         }
         const mesh = new THREE.Mesh(g, [face, side]); mesh.position.z = gap; mesh.castShadow = mesh.receiveShadow = true; G.add(mesh);
     }
-    return { group: G };
+    G.userData.face = face; return { group: G };
 }
 
 // ---------- Ana çizim ----------
@@ -557,27 +630,34 @@ function aimSun(view, y, room) {
 }
 function render(p, width, height) {
     const night = p.ambient !== 'Aydınlık', dark = p.ambient === 'Karanlık', aspect = width / height, view = p.view, viewH = view / aspect, room = p.mode === 'neon' || (p.mode === 'folyo' && p.inside);
-    const day = dark ? 0.02 : night ? 0.13 : 1;
-    const env = environment(room ? 'isik_mekan' : dark ? 'isik_gece' : 'isik_gunduz');
-    grade.enabled = p.mode !== 'neon' && !p.photo;
+    const shop = PHOTO_SHOPS[p.shop], level2 = shop ? p.level : 0, on = shop ? p.on : 1; // fotoğraf dükkanda saat 0 (gündüz) ile 2 (gece) arasında kayar
+    const day = shop ? at([0.8, 0.1, 0.02], level2)[0] : dark ? 0.02 : night ? 0.13 : 1;
+    const env = environment(room ? 'isik_mekan' : dark && !shop ? 'isik_gece' : 'isik_gunduz');
+    grade.enabled = p.mode !== 'neon' && !p.photo && !shop;
     scene.environment = env; scene.environmentIntensity = room ? (dark ? 0.07 : night ? 0.28 : 1.1) : dark ? 0.2 : night ? 0.26 : 1.15;
     scene.environmentRotation.y = room ? 0 : dark ? 2.1 : 0.6;
+    if (shop) { scene.environment = environment('isik_gunduz'); scene.environmentIntensity = at([1.1, 0.3, 0.12], level2)[0]; scene.environmentRotation.y = 0.6; }
     light(day, room);
 
-    const pk = JSON.stringify([p.mode, p.place, view, aspect, night, dark, p.inside, p.w, p.h, p.photoId]);
+    const pk = shop ? p.shop : JSON.stringify([p.mode, p.place, view, aspect, night, dark, p.inside, p.w, p.h, p.photoId]);
     if (pk !== placeKey) {
         if (place) disposeTree(place);
         placeKey = pk;
-        if (p.photo) place = photoWall(p.photo, view, viewH, dark ? 0.16 : night ? 0.42 : 1);
+        if (shop) place = photoShop(shop, aspect);
+        else if (p.photo) place = photoWall(p.photo, view, viewH, dark ? 0.16 : night ? 0.42 : 1);
         else if (p.mode === 'neon') place = p.place === 'Yeşil Bitki' ? plantWall(view * 1.5, viewH * 1.4) : wallPlane(p.place, view * 2.2, viewH * 2);
         else if (p.mode === 'kutu') place = shopFront(p.place, view, viewH, night);
         else place = windowScene(p.w, p.h, p.inside, night, view, viewH);
         world.add(place);
     }
     let level = null, y = 0;
-    if (p.mode === 'kutu' && !p.photo) { level = viewH / 2 - Math.min(0.45, viewH * 0.1); if (!p.vertical) level = Math.max(level, place.userData.bandY + p.signH / 2 + 0.38 - viewH / 2); } // yakın bakışta tabela kadrajda kalır
+    if (p.mode === 'kutu' && !p.photo && !shop) { level = viewH / 2 - Math.min(0.45, viewH * 0.1); if (!p.vertical) level = Math.max(level, place.userData.bandY + p.signH / 2 + 0.38 - viewH / 2); } // yakın bakışta tabela kadrajda kalır
     if (p.mode === 'folyo') level = place.userData.y0 + p.h / 2 - viewH * (p.inside ? 0.02 : 0.05);
-    lastLevel = level || 0; setCamera(view, aspect, p.photo ? 0 : p.angle, level); aimSun(view, level || 0, room);
+    lastLevel = level || 0; if (shop) {
+        const u = place.userData.u; setShopCamera(shop, aspect, view, p.zoom); place.scale.set(view, view, 1);
+        u.dis.value.fromArray(at(shop.dis, level2)); u.ic.value.fromArray(at(shop.ic, level2)); u.yer.value = at(shop.yer, level2)[0]; u.ekran.value.set(width, height);
+        u.boya.value = p.panel ? 1 : 0; if (p.panel) { const c = lin(p.panel); u.panel.value.set(c.r, c.g, c.b).multiplyScalar(at(shop.renk, level2)[0]); }
+    } else setCamera(view, aspect, p.photo ? 0 : p.angle, level); aimSun(view, level || 0, room);
 
     if (p.mode === 'folyo') {
         if (sign) { disposeTree(sign); sign = null; signKey = ''; }
@@ -592,10 +672,10 @@ function render(p, width, height) {
                 if (p.mode === 'neon') { sign = neonSign(p.sign); if (p.sign.on) setGlow(p.sign.glowMask, p.sign.glowW, p.sign.glowH, p.sign.color, [[0.022, 2], [0.07, 3.4], [0.2, 5], [0.5, 6]], 1); else glow.power.value = 0; }
                 else {
                     const o = p.sign, r = boxLetters(o); sign = r.group;
-                    if (o.panel) { const b = box(o.panel.w, o.panel.h, 0.04, lit(new THREE.MeshPhysicalMaterial({ color: lin(o.panel.color), roughness: 0.38, metalness: 0.1, clearcoat: 0.35, clearcoatRoughness: 0.25 }), 0.17), 0, 0, -0.02, 0.003); sign.add(b);
+                    if (o.panel && !shop) { const b = box(o.panel.w, o.panel.h, 0.04, lit(new THREE.MeshPhysicalMaterial({ color: lin(o.panel.color), roughness: 0.38, metalness: 0.1, clearcoat: 0.35, clearcoatRoughness: 0.25 }), 0.17), 0, 0, -0.02, 0.003); sign.add(b);
                         const cnt = Math.ceil(o.panel.w / 1.5), gapMat = new THREE.MeshStandardMaterial({ color: '#050506', roughness: 1 }); for (let i = 1; i < cnt; i++) { const j = new THREE.Mesh(new THREE.PlaneGeometry(0.005, o.panel.h - 0.004), gapMat); j.position.set(-o.panel.w / 2 + o.panel.w * i / cnt, 0, 0.0008); sign.add(j); } /* levha derzleri */ sign.userData.lift = 0.05; }
                     if (o.rails) o.rails.forEach(([x, ry, w, h]) => sign.add(box(w, h, 0.07, paint('#75797f', 0.45, 0.6), x, ry, -0.037))), sign.userData.lift = 0.075;
-                    if (o.lit === 'back') setGlow(o.glowMask, o.glowW, o.glowH, o.light, [[0.02, 6], [0.06, 5], [0.16, 3.4], [0.42, 1.8]], 1);
+                    if (o.lit === 'back') setGlow(o.glowMask, o.glowW, o.glowH, o.light, o.satin ? [[0.014, 9], [0.045, 5.5], [0.12, 2.6], [0.34, 1]] : [[0.02, 6], [0.06, 5], [0.16, 3.4], [0.42, 1.8]], 1);
                     else if (o.lit === 'front') setGlow(o.glowMask, o.glowW, o.glowH, o.color, [[0.05, 0.7], [0.16, 0.8], [0.45, 0.7]], 1);
                     else glow.power.value = 0;
                     setContact(o.glowMask, o.glowW, o.lit && o.night ? 0.25 : 0.6);
@@ -605,14 +685,20 @@ function render(p, width, height) {
         }
         if (sign) {
             const u = place.userData, lift = sign.userData.lift || 0;
-            const x = p.auto && u.half ? (p.align === 'left' ? -u.half + p.signW / 2 + 0.08 : p.align === 'right' ? u.half - p.signW / 2 - 0.08 : 0) : p.x;
+            let x = p.auto && u.half ? (p.align === 'left' ? -u.half + p.signW / 2 + 0.08 : p.align === 'right' ? u.half - p.signW / 2 - 0.08 : 0) : p.x;
             y = p.auto && u.half ? (p.vertical ? Math.max(0.3 + p.signH / 2, lastLevel + viewH * 0.42 - p.signH / 2 - 0.25) : u.bandY) : p.y + (level || 0);
+            if (shop) { // tabela yüzünden taşmaz
+                const fx = Math.max(0, (view - p.signW) / 2 - 0.2), fy = Math.max(0, (view * u.oran - p.signH) / 2 - 0.04);
+                x = p.auto ? (p.align === 'left' ? -fx : p.align === 'right' ? fx : 0) : THREE.MathUtils.clamp(p.x, -fx, fx); y = p.auto ? 0 : THREE.MathUtils.clamp(p.y, -fy, fy);
+                const face = sign.userData.face; if (face) { if (p.sign.lit === 'front') face.emissiveIntensity = on * at([0.35, 1, 1.12], level2)[0]; else if (face.metalness) { face.envMapIntensity = at([0.95, 0.42, 0.24], level2)[0]; face.envMap = streetEnv(false); } }
+            }
             sign.position.set(x, y, (u.bandZ || 0) + lift); sign.rotation.y = p.photo ? THREE.MathUtils.degToRad(p.angle) : 0; glow.origin.value.set(x, y);
         }
-        if (glow.power.value > 0) glow.power.value = (p.mode === 'neon' ? 0.85 : 1.0) * (dark ? 1 : night ? 0.9 : 0.4) * (p.photo && p.mode === 'kutu' ? 0.5 : 1);
+        if (shop) glow.power.value = p.sign && p.sign.lit ? on * at([0.14, 0.95, 1], level2)[0] : 0;
+        else if (glow.power.value > 0) glow.power.value = (p.mode === 'neon' ? 0.85 : 1.0) * (dark ? 1 : night ? 0.9 : 0.4) * (p.photo && p.mode === 'kutu' ? 0.5 : 1);
     }
     const hasLight = p.sign && (p.sign.on || p.sign.lit === 'back' || p.sign.lit === 'front');
-    bloom.enabled = Boolean(hasLight); bloom.strength = p.mode === 'neon' ? (night ? 0.38 : 0.16) : night ? 0.2 : 0.06; bloom.radius = 0.75; bloom.threshold = p.mode === 'neon' ? 1 : 1.05;
+    bloom.enabled = Boolean(hasLight); bloom.strength = p.mode === 'neon' ? (night ? 0.38 : 0.16) : night ? 0.2 : 0.06; bloom.radius = 0.75; bloom.threshold = p.mode === 'neon' ? 1 : 1.05; if (shop) bloom.strength = 0.16 * on * Math.min(1, level2);
     if (renderer.domElement.width !== width || renderer.domElement.height !== height) { renderer.setPixelRatio(1); renderer.setSize(width, height, false); composer.setPixelRatio(1); composer.setSize(width, height); }
     // Gölge yalnız sahne değişince yeniden çizilir; bakış açısı değişirken telefon yorulmaz
     const sk = [placeKey, signKey, day, sign && [...sign.position, sign.rotation.y]].join(); if (sk !== shadowKey) { shadowKey = sk; renderer.shadowMap.needsUpdate = true; }
@@ -627,5 +713,5 @@ function unproject(px, py, W, H) { // z=0 düzleminde nokta
 const signCenter = () => sign ? [sign.position.x, sign.position.y, sign.position.z] : [0, 0, 0];
 const windowRect = () => [place.userData.film.position.y, place.userData.film.position.z];
 const files = [...new Set(Object.values(WALLS).map(w => w[0]))].flatMap(f => ['renk', 'normal', 'puruz'].map(k => `${DIR}${f}_${k}.webp`))
-    .concat(['ic_kafe', 'ic_magaza', 'ic_butik', 'sokak_gunduz', 'sokak_gece'].map(f => `${DIR}${f}.webp`), ['isik_gunduz', 'isik_gece', 'isik_mekan'].map(f => `${DIR}${f}.hdr`));
-window.Sahne3D = { files, level: () => lastLevel, init, render, project, unproject, signCenter, windowRect, neonPaths, pathLength, busy: () => waiting > 0, failed: () => failed };
+    .concat(['ic_kafe', 'ic_magaza', 'ic_butik', 'sokak_gunduz', 'sokak_gece', ...Object.values(PHOTO_SHOPS).flatMap(s => [s.file, s.file + '_isik'])].map(f => `${DIR}${f}.webp`), ['isik_gunduz', 'isik_gece', 'isik_mekan'].map(f => `${DIR}${f}.hdr`));
+window.Sahne3D = { files, shopRatio: name => solveCamera(PHOTO_SHOPS[name], 1.5).oran, level: () => lastLevel, init, render, project, unproject, signCenter, windowRect, neonPaths, pathLength, busy: () => waiting > 0, failed: () => failed };

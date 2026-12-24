@@ -73,6 +73,6 @@
         $('pay-setup-missing').textContent = missing.length ? `${missing.join(' ve ')} yazılmadı` : '';
         karListesi();
     }
-    window.Hesap = { ayar, kapora, karKutusu, masrafEkle, kaporaIste, iban };
+    window.Hesap = { kar, ayar, kapora, karKutusu, masrafEkle, kaporaIste, iban };
     const old = window.renderAll; window.renderAll = () => { old(); render(); }; render();
 })();

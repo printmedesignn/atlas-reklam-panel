@@ -43,7 +43,7 @@
     }
     async function video(p, urun, odak, say) {
         const cv = tuval(1080, 1920); let ayar = await kodek(cv.width, cv.height); if (!ayar) { cv.width = 720; cv.height = 1280; ayar = await kodek(720, 1280); } if (!ayar) return null;
-        const { Muxer, ArrayBufferTarget } = await import('./motor/mp4.js?v=34'), hedef = new ArrayBufferTarget(), kap = new Muxer({ target: hedef, fastStart: 'in-memory', video: { codec: ayar.codec.startsWith('avc') ? 'avc' : 'vp9', width: cv.width, height: cv.height, frameRate: FPS } });
+        const { Muxer, ArrayBufferTarget } = await import('./motor/mp4.js?v=35'), hedef = new ArrayBufferTarget(), kap = new Muxer({ target: hedef, fastStart: 'in-memory', video: { codec: ayar.codec.startsWith('avc') ? 'avc' : 'vp9', width: cv.width, height: cv.height, frameRate: FPS } });
         let hata = null; const enc = new VideoEncoder({ output: (parca, ek) => kap.addVideoChunk(parca, ek), error: e => { hata = e; } }); enc.configure(ayar);
         const n = Math.round(FPS * SURE), hareket = Math.round(FPS * 3.6);
         for (let i = 0; i < n; i++) {

@@ -2,7 +2,7 @@
 // Her sipariş/müşteri/kasa kaydı ayrı belgedir (kayit/<liste>-<id>), böylece iki telefon birbirinin işini ezmez.
 (() => {
     const ZORUNLU = true; // true: giriş yapmayan kimse paneli açamaz
-    const LISTS = ['orders', 'leads', 'transactions', 'savedCosts', 'savedDesigns', 'quotes'], SETTINGS = ['whatsapp', 'cutBeds', 'designPrices', 'odeme', 'paketler', 'neonPlan'];
+    const LISTS = ['orders', 'leads', 'transactions', 'savedCosts', 'savedDesigns', 'quotes'], SETTINGS = ['whatsapp', 'cutBeds', 'designPrices', 'odeme', 'paketler', 'neonPlan', 'stok'];
     const KEY = 'atlas_ortak', $ = id => document.getElementById(id);
     // base: sunucudaki son hâlin özeti; telefondaki kayıt bundan farklıysa gönderilecek demektir.
     let state = { email: '', uid: '', joined: false, last: 0, base: {}, pub: {}, rules: null };
@@ -31,7 +31,7 @@
     let F = null, auth = null, db = null, stops = [], live = false, sending = false, started = false, problem = '', timer = 0;
     async function engine() {
         if (F) return F;
-        const m = await import('./motor/veri.js?v=34'), app = m.initializeApp(Teklif.FIREBASE);
+        const m = await import('./motor/veri.js?v=35'), app = m.initializeApp(Teklif.FIREBASE);
         auth = m.initializeAuth(app, { persistence: [m.indexedDBLocalPersistence, m.browserLocalPersistence] }); db = m.getFirestore(app);
         if (Teklif.DENEME) { m.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); m.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
         F = m;

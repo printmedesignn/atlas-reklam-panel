@@ -72,7 +72,7 @@
 
     function toOrder(q, pick, link) { // pick: müşterinin seçtiği paket, link: müşteri linkten onayladı. Numarası istekle aynıdır: iki telefon aynı anda çevirse de tek sipariş olur
         const total = pick ? pick.fiyat : q.price, paket = pick ? { ad: pick.ad, icerik: pick.icerik } : null;
-        if (!appData.orders.some(o => o.id === q.id)) appData.orders.unshift({ id: q.id, customer: q.name, type: TYPE[q.mode], location: /sakarya|adapazar/i.test(q.city) ? 'Sakarya' : 'Düzce', size: `${q.size} • ${q.text}`, due: localDate(new Date(Date.now() + 3 * 86400000)), total, deposit: 0, status: 'Tasarım',
+        if (!appData.orders.some(o => o.id === q.id)) appData.orders.unshift({ id: q.id, customer: q.name, type: TYPE[q.mode], location: /sakarya|adapazar/i.test(q.city) ? 'Sakarya' : 'Düzce', size: `${q.size} • ${q.text}`, due: localDate(new Date(Date.now() + 3 * 86400000)), total, deposit: 0, status: 'Tasarım', alindi: localDate(),
             kapora: Hesap.kapora(total), maliyet: q.maliyet || 0, kdv: q.vat || '', ...(paket ? { paket } : {}), ...(link ? { onay: { tarih: localDate(), yazi: q.text || '', fiyat: total } } : {}),
             phone: q.phone || '', note: [paket && `Paket: ${paket.ad}${paket.icerik ? ` (${paket.icerik})` : ''}`, q.note].filter(Boolean).join('\n'), token: q.token || '', foto: Boolean(q.foto), design: { mode: q.mode, params: { ...q.params, ...q.cut } }, materials: q.materials || [] });
         q.status = 'Siparişe Döndü'; persistData();

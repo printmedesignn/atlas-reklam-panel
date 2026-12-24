@@ -754,7 +754,7 @@
         return Math.max(room, mode === 'kutu' ? Math.round((s.cutCap || s.height * 10) * 0.3) : mode === 'neon' && plateShape() !== 'Yazıyı Saran' ? 50 : 40);
     }
     let cutter = null, cutDrawing = null, cutRun = 0, cutLater = 0, cutSeen = false;
-    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=34').catch(e => { cutter = null; throw e; }));
+    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=35').catch(e => { cutter = null; throw e; }));
     function autoCap() { // tasarımdaki ölçünün mm karşılığı
         const s = state[mode];
         if (mode === 'neon') return { width: s.width * 10 };
@@ -963,7 +963,7 @@
     const picture = async u => { if (!/^data:image\/(jpeg|webp|png);base64,/.test(u || '')) return null; const im = new Image(); im.src = u; await im.decode(); const c = makeCanvas(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); return c; };
     function toOrder() {
         const m = MODES[mode];
-        appData.orders.unshift({ id: Date.now(), customer: title(), type: m.orderType, location: 'Düzce', size: `${cost.size} • ${cost.detail}`, due: localDate(new Date(Date.now() + 3 * 86400000)), total: cost.final, deposit: 0, status: 'Tasarım', maliyet: Math.round(cost.total), kdv: state[mode].vat ? 'KDV dahil' : 'KDV hariç', design: { mode, params: { ...Tasarim.get().params, ...cutParams() } }, materials: materials() });
+        appData.orders.unshift({ id: Date.now(), customer: title(), type: m.orderType, location: 'Düzce', size: `${cost.size} • ${cost.detail}`, due: localDate(new Date(Date.now() + 3 * 86400000)), total: cost.final, deposit: 0, status: 'Tasarım', alindi: localDate(), maliyet: Math.round(cost.total), kdv: state[mode].vat ? 'KDV dahil' : 'KDV hariç', design: { mode, params: { ...Tasarim.get().params, ...cutParams() } }, materials: materials() });
         const o = appData.orders[0]; if (Tasarim.get().photo && window.Ortak && Ortak.photoSave) Ortak.photoSave(o.id, Tasarim.images()).then(ok => { if (ok) { o.foto = true; persistData(); } }); // usta da logoyu görsün
         persistData(); switchTab('orders'); showToast('Siparişlere aktarıldı');
     }
@@ -1033,6 +1033,7 @@
             paint(true); const c = makeCanvas(canvas.width, canvas.height); c.getContext('2d').drawImage(canvas, 0, 0); redraw(); return c;
         },
         title: () => projectName.trim(),
+        malzemeler: () => [['Neon LED', 'm'], ...Object.keys(LIGHTS).map(l => [`Neon LED, ${l}`, 'm']), ['Şerit LED', 'm'], ['Pleksi', 'm²'], ['Pleksi, Şeffaf Kontur', 'm²'], ['Pleksi, Şeffaf Dikdörtgen', 'm²'], ['Pleksi, Siyah Dikdörtgen', 'm²'], ['Trafo', 'adet'], ['Adaptör', 'adet'], ['Kutu harf', 'adet'], ['Kompozit panel', 'm²'], ...FILMS.map(f => [f, 'm²'])], // stokta önerilen adlar
         promo: () => (!ready || engine().busy() ? null : promo()), size: () => cost.size, label: () => MODES[mode].label,
         mode(m) { if (!MODES[m] || m === mode) return; mode = m; if (opened) { renderControls(); redraw(); } }, // öbür ürünlerin ayarları kalır
         get() {
@@ -1096,10 +1097,10 @@
         canvas.onpointerdown = startDrag; canvas.onpointermove = moveDrag; canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
         renderControls();
         await Promise.allSettled([...Object.entries(FONTS), ['Inter', 700]].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Aşğıİ')));
-        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=34'; j.onload = j.onerror = r; document.head.append(j); });
+        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=35'; j.onload = j.onerror = r; document.head.append(j); });
         if (window.Neon) await Neon.acilis; // ağır 3B hazırlık açılış animasyonunu takmasın
         if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor.' + (CUSTOMER ? ' Yazı ve ölçüyü seçip yine de teklif alabilirsiniz.' : ' Fiyat hesabını kullanabilirsiniz.') : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
         ready = true; if (realScene() !== drawnScene) renderControls(); else renderSums(); redraw();
-        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=34', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
+        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=35', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
     };
 })();

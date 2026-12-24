@@ -14,6 +14,8 @@ button, summary, label:has(input), select { cursor: pointer; }
 [data-page=musteri] main > * { margin: 0 0 64px !important; scroll-margin-top: 96px; }
 #mu-works { order: 1; } #mu-iletisim { order: 2; } /* önce tasarım, sonra fotoğraflar */
 [data-page=musteri] main h2 { font-size: 22px; line-height: 1.3; letter-spacing: 0; text-transform: none; margin-bottom: 20px; }
+#neon-cizgi { top: 64px; }
+[data-page=musteri] ~ #neon-cizgi { top: 71px; }
 .durum .site-menu { display: none !important; }
 
 #mu-intro.acilis { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: center; }

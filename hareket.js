@@ -31,6 +31,7 @@
         window.scrollTo({ top: 0, behavior: 'instant' });
         pill.style.transform = `translateX(${to * 100}%)`;
         pop(nav[to].querySelector('svg'), 1.28);
+        if (window.Neon) Neon.cizgi(Math.sign(to - from));
         enter(name, Math.sign(to - from));
         glowNew(name);
     });

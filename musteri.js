@@ -24,7 +24,12 @@ const ORNEKLER = [
 
 // Gerçek iş fotoğrafları: resmi isler/ klasörüne koyup buraya ekleyin. Liste boşken bölüm görünmez.
 const ISLER = [
-    // { resim: 'aura-kafe.jpg', ad: 'Aura Kafe, neon' },
+    { resim: 'be-your-best.jpg', ad: 'Be Your Best', yer: 'Neon tabela • Kadın spor salonu' },
+    { resim: 'strong-body.jpg', ad: 'Strong Body Strong Mind', yer: 'Neon tabela • Kadın spor salonu' },
+    { resim: 'keep-going.jpg', ad: 'Keep Going', yer: 'Neon tabela • Kadın spor salonu' },
+    { resim: 'breath-move-glow.jpg', ad: 'Breath Move Glow', yer: 'Neon tabela • Kadın spor salonu' },
+    { resim: 'break-through.jpg', ad: 'Break Through Your Limits', yer: 'Neon tabela • Kadın spor salonu' },
+    { resim: 'strong-women.jpg', ad: 'Strong Women', yer: 'Neon tabela • Kadın spor salonu' },
 ];
 
 function baslat() {
@@ -43,7 +48,7 @@ function baslat() {
 
     $('mu-gallery').innerHTML = ORNEKLER.map(o => `<button data-sample="${o.id}" class="snap-start shrink-0 w-44 text-left bg-[#161a23] border border-[#262c3a] rounded-2xl overflow-hidden"><img src="./galeri/${o.id}.jpg" alt="" width="480" height="360" loading="lazy" class="w-full aspect-[4/3] object-cover"><span class="block px-3 py-2.5 text-xs font-bold text-slate-100">${o.ad}</span></button>`).join('');
     $('mu-works').classList.toggle('hidden', !ISLER.length);
-    $('mu-works-list').innerHTML = ISLER.map(i => `<figure class="snap-start shrink-0 w-64 bg-[#161a23] border border-[#262c3a] rounded-2xl overflow-hidden"><img src="./isler/${esc(i.resim)}" alt="${esc(i.ad)}" loading="lazy" class="w-full aspect-[4/3] object-cover"><figcaption class="px-3 py-2.5 text-xs font-bold text-slate-100">${esc(i.ad)}</figcaption></figure>`).join('');
+    $('mu-works-list').innerHTML = ISLER.map(i => `<figure class="snap-start shrink-0 w-64 bg-[#161a23] border border-[#262c3a] rounded-2xl overflow-hidden"><img src="./isler/${esc(i.resim)}" alt="${esc(i.ad)}" loading="lazy" width="800" height="800" class="w-full aspect-square object-cover"><figcaption class="px-3 py-2.5 text-xs font-bold text-slate-100">${esc(i.ad)}<span class="block text-[11px] font-medium text-slate-400 mt-0.5">${esc(i.yer)}</span></figcaption></figure>`).join('');
     $('mu-gallery').onclick = e => {
         const b = e.target.closest('[data-sample]'); if (!b) return;
         const o = ORNEKLER.find(x => x.id === b.dataset.sample);

@@ -31,7 +31,7 @@
     let F = null, auth = null, db = null, stops = [], live = false, sending = false, started = false, problem = '', timer = 0;
     async function engine() {
         if (F) return F;
-        const m = await import('./motor/veri.js?v=21'), app = m.initializeApp(Teklif.FIREBASE);
+        const m = await import('./motor/veri.js?v=22'), app = m.initializeApp(Teklif.FIREBASE);
         auth = m.initializeAuth(app, { persistence: [m.indexedDBLocalPersistence, m.browserLocalPersistence] }); db = m.getFirestore(app);
         if (Teklif.DENEME) { m.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); m.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
         F = m;

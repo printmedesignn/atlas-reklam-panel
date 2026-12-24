@@ -504,7 +504,7 @@ function windowScene(w, h, inside, night, view, viewH) {
             #include <opaque_fragment>`);
     };
     film.position.set(0, y0 + h / 2, z + 0.006); film.renderOrder = 2; film.receiveShadow = true; G.add(film);
-    G.userData = { film, ghost, y0 }; return G;
+    const led = ledPane(w, h); led.position.set(0, y0 + h / 2, z + 0.02); G.add(led); G.userData = { film, ghost, y0, led }; return G;
 }
 function photoWall(canvas, w, h, dim) {
     const t = new THREE.CanvasTexture(canvas); t.colorSpace = THREE.SRGBColorSpace;
@@ -526,6 +526,8 @@ const PHOTO_SHOPS = {
     'Köşe Dükkan': { file: 'dukkan_kose', kose: [[0.03477, 0.07333], [0.89482, 0.18089], [0.89808, 0.36356], [0.0318, 0.31067]], orta: 0.5037, koyu: 0.045,
         dis: [[1, 1, 1], [0.27, 0.32, 0.44], [0.07, 0.09, 0.15]], ic: [[1, 1, 1], [1.45, 1.22, 0.95], [1.3, 1.05, 0.78]], yer: [0, 0.45, 0.32], renk: [0.75, 0.24, 0.08] }
 };
+// Çıkıştaki ton eşlemenin tersi
+const TONE = 'c = max(c, 0.); float t = max(max(c.r, c.g), c.b), d = min(min(c.r, c.g), c.b); c += d < .04 ? sqrt(d / 6.25) - d : .04; t = max(max(c.r, c.g), c.b); if (t > .8) { float k = min(t - .04, .92); c *= (.0576 / (1. - k) + .56) / t; }';
 const at = (list, level) => { const i = Math.min(1, Math.floor(level)), k = level - i, a = [list[i]].flat(), b = [list[i + 1]].flat(); return a.map((v, n) => v + (b[n] - v) * k); };
 // Dört köşeden fotoğraf makinesinin yeri bulunur; harfler böylece cepheyle aynı açıda, gerçek derinlikle durur. Tabela genişliği 1 birimdir.
 function solveCamera(shop, aspect) {
@@ -565,10 +567,61 @@ function photoShop(shop, aspect) {
                 vec3 m = texture2D(isik, s).rgb; c *= mix(dis, ic, m.r) + vec3(1., .72, .42) * m.g * yer;
             #endif
                 // Çıkıştaki ton eşleme fotoğrafın rengini bozmasın diye tersi uygulanır
-                c = max(c, 0.); float t = max(max(c.r, c.g), c.b), d = min(min(c.r, c.g), c.b); c += d < .04 ? sqrt(d / 6.25) - d : .04; t = max(max(c.r, c.g), c.b); if (t > .8) { float k = min(t - .04, .92); c *= (.0576 / (1. - k) + .56) / t; }
+                ${TONE}
                 gl_FragColor = vec4(c, 1.); }` });
     const back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), material(false)), board = new THREE.Mesh(new THREE.PlaneGeometry(1, oran), material(true)), shade = new THREE.Mesh(new THREE.PlaneGeometry(1, oran), new THREE.ShadowMaterial({ opacity: 0.35, depthWrite: false }));
     back.frustumCulled = false; back.renderOrder = -4; board.renderOrder = -3; shade.renderOrder = -2; shade.position.z = 0.0005; shade.receiveShadow = true; G.add(back, board, shade); G.userData = { u, oran, shop }; return G;
+}
+
+// Folyonun vitrini: fotoğrafın cam alanında yalnız sokağın yansıması durur; folyo, dükkanın içi ve kenar LED'i üstüne hesaplanır.
+// _isik dosyası: yeşil = denizlik ve kaldırım, mavi = pencere kasası. yansi = camdaki yansıma, icgain = dükkanın içi, arka = folyodan sızan iç ışık.
+const VITRIN = { file: 'vitrin', kose: [[0.17498, 0.08978], [0.82639, 0.176], [0.81987, 0.75778], [0.18832, 0.87467]], orta: 0.5404,
+    dis: [[1, 1, 1], [0.27, 0.32, 0.44], [0.065, 0.085, 0.14]], yansi: [0.45, 0.13, 0.03], icgain: [0.14, 0.36, 0.34], arka: [0, 0.22, 0.24] };
+// Camın içinden kenarı dolanan LED. at: sol üstten cm değil metre; dön: 0-1, şeridin ne kadarı yandı. Dönen: x şerit, y yakın ışık, z yayılan ışık
+const LED = `vec3 kenarLed(vec2 at, vec2 boy, float don){ float cevre = 2. * (boy.x + boy.y), s = don * cevre * 1.04, r = min(min(boy.x, boy.y) * .3, .3); vec3 sum = vec3(0.);
+    vec4 uzak = vec4(at.y, boy.x - at.x, boy.y - at.y, at.x), yol = vec4(at.x, boy.x + at.y, boy.x + boy.y + boy.x - at.x, 2. * boy.x + boy.y + boy.y - at.y);
+    for (int i = 0; i < 4; i++) { float d = uzak[i], on = clamp((s - yol[i]) / (cevre * .04), 0., 1.), k = abs(d - .014) / .009; sum += on * vec3(exp(-k * k), exp(-d / (r * .22)), exp(-d / r)); } return sum; }`;
+const lerpQuad = (q, kx, ky) => { // pencere düzleminde kx, ky kadar büyütülmüş köşeler ve bunu fotoğrafa geri çeviren matris (sol alt köşe 0,0)
+    const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q, dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3, det = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / det, h = (dx1 * sy - sx * dy1) / det;
+    const H = new THREE.Matrix3().set(x1 - x0 + g * x1, x3 - x0 + h * x3, x0, y1 - y0 + g * y1, y3 - y0 + h * y3, y0, g, h, 1), S = new THREE.Matrix3().set(kx, 0, 0.5 - kx / 2, 0, ky, 0.5 - ky / 2, 0, 0, 1), flip = new THREE.Matrix3().set(1, 0, 0, 0, -1, 1, 0, 0, 1);
+    const kose = [[0, 0], [1, 0], [1, 1], [0, 1]].map(([u, v]) => { const p = new THREE.Vector3(u, v, 1).applyMatrix3(S).applyMatrix3(H); return [p.x / p.z, p.y / p.z]; });
+    return { kose, geri: flip.clone().multiply(H).multiply(S.invert()).multiply(H.clone().invert()).multiply(flip) };
+};
+let vitrinOran = 0;
+// Camın en/boy oranı fotoğraftakine yakınsa duvarla birlikte hafifçe gerilir; çok farklıysa (kapı camı, uzun şerit) null döner ve çizim vitrin kullanılır
+function fitWindow(w, h) {
+    vitrinOran = vitrinOran || solveCamera({ ...VITRIN }, 1.5).oran; const k = w / h * vitrinOran; return k > 1.42 || k < 0.84 ? null : [Math.max(1, k), Math.max(1, 1 / k)];
+}
+function photoWindow() {
+    const v = () => ({ value: new THREE.Vector3(1, 1, 1) }), n = x => ({ value: x }), G = new THREE.Group();
+    const u = { foto: n(photoTexture(VITRIN.file, true)), isik: n(photoTexture(VITRIN.file + '_isik')), ic: n(photoTexture('ic_butik', true)), film: n(null), ekran: n(new THREE.Vector2(1, 1)), zoom: shopZoom, geri: n(new THREE.Matrix3()), boy: n(new THREE.Vector2(1, 1)),
+        dis: v(), yansi: n(0), icgain: n(0), arka: n(0), yer: v(), led: v(), don: n(0), sar: n(1), buzlu: n(0), gecir: n(0) };
+    const head = `uniform sampler2D foto, isik, ic, film; uniform vec3 dis, zoom, yer, led; uniform mat3 geri; uniform vec2 ekran, boy; uniform float yansi, icgain, arka, don, sar, buzlu, gecir; varying vec3 yerde;
+        vec2 yeri(){ vec2 s = (gl_FragCoord.xy / ekran - zoom.yz) / zoom.x + zoom.yz; vec3 q = geri * vec3(s, 1.); return q.xy / q.z; }`;
+    const back = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: u, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 yerde; void main(){ yerde = vec3(0.); gl_Position = vec4(position.xy * 2., 0., 1.); }',
+        fragmentShader: `${head} void main(){ vec2 s = yeri(); vec3 c = texture2D(foto, s).rgb, m = texture2D(isik, s).rgb; c = c * dis + c * m.g * yer + (c + .02) * m.b * yer * .8; ${TONE} gl_FragColor = vec4(c, 1.); }` }));
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: u, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 yerde; void main(){ vec4 q = modelMatrix * vec4(position, 1.); yerde = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }',
+        fragmentShader: `${head} ${LED}
+            vec3 dukkan(vec2 u, float lod){ return textureLod(ic, clamp(u, .01, .99), lod).rgb; }
+            void main(){ vec2 at = vec2(yerde.x + boy.x / 2., boy.y / 2. - yerde.y), uv = vec2(at.x / boy.x, 1. - at.y / boy.y); vec3 ray = normalize(yerde - cameraPosition);
+                float en = max(boy.x * 1.5, boy.y * 2.4) , derin = en * .42; vec2 k = (yerde + ray * (derin / -ray.z)).xy / vec2(en * 1.25, en * .7) + vec2(.5, .53);
+                vec3 oda = dukkan(k, 0.) * vec3(1.05, .95, .8) * icgain; vec4 f = texture2D(film, uv);
+                float kenar = uv.x + .012 * sin(uv.y * 5.), acik = smoothstep(sar * 1.08, sar * 1.08 - .004, kenar), kivrim = sar < 1. ? smoothstep(.06, 0., abs(kenar - sar * 1.08)) : 0.; f.a *= acik;
+                if (buzlu > 0.) { vec3 sum = vec3(0.); float turn = fract(sin(dot(gl_FragCoord.xy, vec2(41.3, 289.1))) * 4375.5) * 6.28; for (int i = 0; i < 16; i++) { float r = float(i) + .5, a = r * 2.4 + turn, d = sqrt(r / 16.) * .06; sum += dukkan(k + vec2(cos(a), sin(a) * 1.7) * d, 4.); }
+                    oda = mix(oda, sum / 16. * vec3(1.05, .95, .8) * icgain, smoothstep(0., .5, f.a)); }
+                vec3 l = kenarLed(at, boy, don), isigi = led * (l.y * 1.1 + l.z * .55);
+                // Işık içeriden vurur: açık camda şerit ve hafif hâlesi, folyolu yerde folyonun geçirdiği kadarı görünür
+                float sut = buzlu * smoothstep(.97, .84, f.a); // buzlu folyonun yazısız yeri
+                vec3 c = mix(oda + isigi * .22 * (1. - sut), f.rgb * (dis * mix(1., .62, sut) + arka * mix(gecir, .25, sut)), f.a) + isigi * f.rgb * gecir * f.a * mix(1., .85, sut) * (1. - .75 * buzlu * (1. - sut)) + (led + .25 * max(led.r, max(led.g, led.b))) * l.x * mix(2.2, .5 + gecir, f.a);
+                c += texture2D(foto, yeri()).rgb * yansi + kivrim * .16 * dis; ${TONE} gl_FragColor = vec4(c, 1.); }` }));
+    back.frustumCulled = false; back.renderOrder = -4; pane.renderOrder = -3; G.add(back, pane); G.userData = { u, pane }; return G;
+}
+// Çizim vitrinde ve içeriden bakışta aynı LED, camın önüne eklenen ışık olarak çizilir
+function ledPane(w, h) {
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { led: { value: new THREE.Vector3() }, don: { value: 1 }, boy: { value: new THREE.Vector2(w, h) }, gecir: { value: 1 } },
+        vertexShader: 'varying vec2 at; uniform vec2 boy; void main(){ at = vec2(uv.x, 1. - uv.y) * boy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
+        fragmentShader: `varying vec2 at; uniform vec3 led; uniform vec2 boy; uniform float don, gecir; ${LED} void main(){ vec3 l = kenarLed(at, boy, don); gl_FragColor = vec4(led * ((l.y * .9 + l.z * .4) * gecir + l.x * 1.8) + l.x * .3 * max(led.r, max(led.g, led.b)), 1.); }` }));
+    m.renderOrder = 6; m.visible = false; return m;
 }
 
 // ---------- Tabelalar ----------
@@ -628,7 +681,21 @@ function aimSun(view, y, room) {
     sun.position.set(-view * 0.45, y + view * (room ? 0.8 : 0.75), view * (room ? 0.75 : 0.8)); sun.target.position.set(0, y, 0); sun.target.updateMatrixWorld();
     const c = sun.shadow.camera, s = view * 0.75; c.left = c.bottom = -s; c.right = c.top = s; c.near = 0.01; c.far = view * 4; c.updateProjectionMatrix();
 }
+function renderWindow(p, width, height) {
+    if (placeKey !== 'vitrin') { if (place) disposeTree(place); place = photoWindow(); placeKey = 'vitrin'; world.add(place); }
+    if (sign) { disposeTree(sign); sign = null; signKey = ''; }
+    grade.enabled = false; lastLevel = 0; glow.power.value = contact.power.value = 0;
+    const { u, pane } = place.userData, L = p.level, shop = { ...VITRIN }, bent = lerpQuad(VITRIN.kose, ...p.shop), led = p.led ? lin(p.led) : new THREE.Color(0); shop.kose = bent.kose;
+    setShopCamera(shop, width / height, p.w, p.zoom); pane.scale.set(p.w, p.h, 1); u.geri.value.copy(bent.geri); u.boy.value.set(p.w, p.h); u.ekran.value.set(width, height);
+    if (u.film.value?.image !== p.film) { u.film.value?.dispose(); const t = u.film.value = new THREE.CanvasTexture(p.film); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
+    u.dis.value.fromArray(at(VITRIN.dis, L)); for (const k of ['yansi', 'icgain', 'arka']) u[k].value = at(VITRIN[k], L)[0];
+    const guc = p.on * at([0.5, 1, 1], L)[0], ac = Math.min(1, L); u.led.value.set(led.r, led.g, led.b).multiplyScalar(guc); u.don.value = p.run; u.sar.value = p.wipe; u.buzlu.value = p.matte ? 1 : 0; u.gecir.value = p.gecir;
+    u.yer.value.set(1, 0.72, 0.42).multiplyScalar(0.3 * ac * p.acik).add(new THREE.Vector3(led.r, led.g, led.b).multiplyScalar(0.45 * ac * p.on * p.run * (0.25 + 0.75 * p.gecir)));
+    bloom.enabled = Boolean(p.led); bloom.strength = 0.22 * p.on * p.run * Math.min(1, 0.3 + L); bloom.radius = 0.75; bloom.threshold = 1.05;
+}
+function fitCanvas(width, height) { if (renderer.domElement.width !== width || renderer.domElement.height !== height) { renderer.setPixelRatio(1); renderer.setSize(width, height, false); composer.setPixelRatio(1); composer.setSize(width, height); } }
 function render(p, width, height) {
+    if (p.mode === 'folyo' && p.shop) { renderWindow(p, width, height); fitCanvas(width, height); composer.render(); return renderer.domElement; }
     const night = p.ambient !== 'Aydınlık', dark = p.ambient === 'Karanlık', aspect = width / height, view = p.view, viewH = view / aspect, room = p.mode === 'neon' || (p.mode === 'folyo' && p.inside);
     const shop = PHOTO_SHOPS[p.shop], level2 = shop ? p.level : 0, on = shop ? p.on : 1; // fotoğraf dükkanda saat 0 (gündüz) ile 2 (gece) arasında kayar
     const day = shop ? at([0.8, 0.1, 0.02], level2)[0] : dark ? 0.02 : night ? 0.13 : 1;
@@ -664,6 +731,7 @@ function render(p, width, height) {
         const f = place.userData.film, m = f.material; if (m.map) m.map.dispose();
         const t = new THREE.CanvasTexture(p.film); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; m.map = t; m.emissiveMap = t; const gh = place.userData.ghost; gh.material.map = t; gh.visible = !p.matte; gh.material.needsUpdate = true; place.userData.film.userData.frost.value = p.matte && !p.inside ? 1 : 0; contact.power.value = 0; m.clearcoat = p.matte || p.inside ? 0 : 0.35; m.roughness = p.matte ? 0.8 : 0.3;
         m.emissiveIntensity = p.inside ? (night ? 0.05 : p.backlight) : night ? (p.matte ? 0.55 : p.clear ? 0.4 : 0.1) : 0; m.needsUpdate = true; glow.power.value = 0;
+        const e = place.userData.led; e.visible = Boolean(p.led); if (p.led) { const c = lin(p.led), g = dark ? 1 : night ? 0.8 : 0.35; e.material.uniforms.led.value.set(c.r, c.g, c.b).multiplyScalar(g); e.material.uniforms.gecir.value = p.inside ? 0.5 : p.gecir; }
     } else {
         if (p.signKey !== signKey) {
             if (sign) disposeTree(sign);
@@ -697,9 +765,9 @@ function render(p, width, height) {
         if (shop) glow.power.value = p.sign && p.sign.lit ? on * at([0.14, 0.95, 1], level2)[0] : 0;
         else if (glow.power.value > 0) glow.power.value = (p.mode === 'neon' ? 0.85 : 1.0) * (dark ? 1 : night ? 0.9 : 0.4) * (p.photo && p.mode === 'kutu' ? 0.5 : 1);
     }
-    const hasLight = p.sign && (p.sign.on || p.sign.lit === 'back' || p.sign.lit === 'front');
+    const hasLight = p.led || p.sign && (p.sign.on || p.sign.lit === 'back' || p.sign.lit === 'front');
     bloom.enabled = Boolean(hasLight); bloom.strength = p.mode === 'neon' ? (night ? 0.38 : 0.16) : night ? 0.2 : 0.06; bloom.radius = 0.75; bloom.threshold = p.mode === 'neon' ? 1 : 1.05; if (shop) bloom.strength = 0.16 * on * Math.min(1, level2);
-    if (renderer.domElement.width !== width || renderer.domElement.height !== height) { renderer.setPixelRatio(1); renderer.setSize(width, height, false); composer.setPixelRatio(1); composer.setSize(width, height); }
+    fitCanvas(width, height);
     // Gölge yalnız sahne değişince yeniden çizilir; bakış açısı değişirken telefon yorulmaz
     const sk = [placeKey, signKey, day, sign && [...sign.position, sign.rotation.y]].join(); if (sk !== shadowKey) { shadowKey = sk; renderer.shadowMap.needsUpdate = true; }
     composer.render();
@@ -711,7 +779,7 @@ function unproject(px, py, W, H) { // z=0 düzleminde nokta
     v3.set(px / W * 2 - 1, 1 - py / H * 2, 0.5).unproject(camera).sub(camera.position); const t = -camera.position.z / v3.z; return [camera.position.x + v3.x * t, camera.position.y + v3.y * t];
 }
 const signCenter = () => sign ? [sign.position.x, sign.position.y, sign.position.z] : [0, 0, 0];
-const windowRect = () => [place.userData.film.position.y, place.userData.film.position.z];
+const windowRect = () => place.userData.pane ? [0, 0] : [place.userData.film.position.y, place.userData.film.position.z];
 const files = [...new Set(Object.values(WALLS).map(w => w[0]))].flatMap(f => ['renk', 'normal', 'puruz'].map(k => `${DIR}${f}_${k}.webp`))
-    .concat(['ic_kafe', 'ic_magaza', 'ic_butik', 'sokak_gunduz', 'sokak_gece', ...Object.values(PHOTO_SHOPS).flatMap(s => [s.file, s.file + '_isik'])].map(f => `${DIR}${f}.webp`), ['isik_gunduz', 'isik_gece', 'isik_mekan'].map(f => `${DIR}${f}.hdr`));
-window.Sahne3D = { files, shopRatio: name => solveCamera(PHOTO_SHOPS[name], 1.5).oran, level: () => lastLevel, init, render, project, unproject, signCenter, windowRect, neonPaths, pathLength, busy: () => waiting > 0, failed: () => failed };
+    .concat(['ic_kafe', 'ic_magaza', 'ic_butik', 'sokak_gunduz', 'sokak_gece', ...[...Object.values(PHOTO_SHOPS), VITRIN].flatMap(s => [s.file, s.file + '_isik'])].map(f => `${DIR}${f}.webp`), ['isik_gunduz', 'isik_gece', 'isik_mekan'].map(f => `${DIR}${f}.hdr`));
+window.Sahne3D = { files, fitWindow, shopRatio: name => solveCamera(PHOTO_SHOPS[name], 1.5).oran, level: () => lastLevel, init, render, project, unproject, signCenter, windowRect, neonPaths, pathLength, busy: () => waiting > 0, failed: () => failed };

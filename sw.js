@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "atlas-reklam-";
 // Yeni sürümde bu numarayı ve panel.html / tasarim.js içindeki ?v= numaralarını birlikte artır.
-const CACHE_NAME = CACHE_PREFIX + "v26";
+const CACHE_NAME = CACHE_PREFIX + "v27";
 const ASSETS = [
   "./panel.html",
   "./manifest.json",

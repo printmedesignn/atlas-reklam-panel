@@ -1,4 +1,4 @@
-/* Geniş ekran (bilgisayar) düzeni. Yalnız 1024 pikselden geniş ekranda yüklenir, telefon görünümüne dokunmaz.
+/* Geniş ekran (bilgisayar) düzeni. Yalnız 900 pikselden geniş ekranda (telefondaki "Masaüstü sitesi" 980 pikseldir) yüklenir, telefon görünümüne dokunmaz.
    Burada yalnız yerleşim vardır; renkler tailwind.css'tedir. */
 
 /* Ortak: fareyle kaydırılamayan yan şeritler alt satıra geçer */
@@ -96,3 +96,18 @@ body:not([data-page]) { padding: 0; }
 #tab-design > :nth-child(3) > * { grid-column: 2; }
 #tab-design > :nth-child(3) > .sticky { grid-column: 1; grid-row: 1 / span 6; top: 80px; margin: 0; padding: 0; background: none; }
 #tab-design #ds-canvas { max-height: calc(100vh - 110px); }
+
+/* Dar masaüstü: telefondaki "Masaüstü sitesi" görünümü, tablet, küçük pencere */
+@media (max-width: 1199px) {
+    [data-page=musteri] main { padding-top: 40px; }
+    #mu-intro.acilis { gap: 36px; }
+    .acilis h1 { font-size: 44px; }
+    #mu-studio { grid-template-columns: minmax(0, 1fr) 360px; column-gap: 24px; }
+    .durum main:has(#mu-studio:not(.hidden)) { grid-template-columns: 380px minmax(0, 1fr); column-gap: 28px; }
+    #app-shell > header { padding: 0 20px; }
+    #app-shell > nav { width: 176px; padding: 16px 8px; }
+    #app-shell > main { padding: 24px 20px 48px 196px; }
+    .tab-panel:not(.hidden) { gap: 16px; }
+    #orders-list, #leads-list { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+    #tab-design > :nth-child(3) { grid-template-columns: minmax(0, 1fr) 340px; column-gap: 20px; }
+}

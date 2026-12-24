@@ -47,7 +47,7 @@ function baslat() {
     const number = Teklif.phone(linkNumber) || Teklif.FIRMA; // panelde başka numara yazılıysa linkte gelir
 
     // Geniş ekran: üst menü, açılış fotoğrafları ve iletişim. Teklif düğmesi önizlemenin altına geçer.
-    const wide = matchMedia('(min-width: 1024px)'), bar = $('mu-bar'), barHome = bar.parentElement;
+    const wide = matchMedia('(min-width: 900px)'), bar = $('mu-bar'), barHome = bar.parentElement;
     const arrange = () => {
         if (wide.matches) $('ds-canvas').parentElement.after(bar); else barHome.append(bar);
         if (wide.matches && $('mu-hero') && !$('mu-hero').children.length) $('mu-hero').innerHTML = ['be-your-best', 'strong-body', 'keep-going'].map(r => `<img src="./isler/${r}.jpg" alt="Yaptığımız neon tabela" width="800" height="800">`).join('');

@@ -5,7 +5,7 @@
     BADGE['Olmadı'] = 'bg-rose-500/15 text-rose-400 border-rose-500/40';
     const list = () => (Array.isArray(appData.quotes) ? appData.quotes : (appData.quotes = []));
     const find = id => list().find(q => q.id === Number(id));
-    const page = () => new URL('./', location.href.split('#')[0]).href;
+    const page = Teklif.site;
     const suffix = () => (appData.whatsapp && appData.whatsapp !== Teklif.FIRMA ? `?w=${appData.whatsapp}` : ''); // sabit numaradan farklıysa linke eklenir
     const customerLink = () => page() + suffix();
     let active = 0; // Tasarım sekmesinde fiyatlanan istek

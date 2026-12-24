@@ -60,5 +60,7 @@
     }
     const whatsapp = (to, text) => `https://wa.me/${to}?text=${encodeURIComponent(text)}`;
     function go(url) { if (!window.open(url, '_blank')) location.href = url; }
-    window.Teklif = { FIRMA, FIREBASE, DENEME, drop, token, follow, approve, phone, clean, pack, unpack, whatsapp, go };
+    // Müşteriye giden linkler hep asıl adresle gider; panel eski adresten veya uygulamadan açılmış olsa da.
+    const site = () => (/(^|\.)atlasreklam\.pages\.dev$|\.github\.io$|^www\.atlasreklamtabela\.com\.tr$/.test(location.hostname) ? 'https://atlasreklamtabela.com.tr/' : new URL('./', location.href.split('#')[0]).href);
+    window.Teklif = { site, FIRMA, FIREBASE, DENEME, drop, token, follow, approve, phone, clean, pack, unpack, whatsapp, go };
 })();

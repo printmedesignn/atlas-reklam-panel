@@ -10,9 +10,9 @@
     <link rel="apple-touch-icon" href="./simge/simge-180.png">
     <meta name="theme-color" content="#f59e0b">
     <!-- Tailwind ve Inter yerel dosyalardan yüklenir (çevrimdışı çalışması için) -->
-    <script src="./tema.js?v=23"></script>
-    <link rel="stylesheet" href="./tailwind.css?v=23">
-    <link rel="stylesheet" href="./fonts.css?v=23">
+    <script src="./tema.js?v=24"></script>
+    <link rel="stylesheet" href="./tailwind.css?v=24">
+    <link rel="stylesheet" href="./fonts.css?v=24">
     <style>
         @font-face {
             font-family: 'Inter';
@@ -188,6 +188,17 @@
                         <span id="quote-count" class="text-[11px] font-bold text-amber-400"></span>
                     </div>
                     <div id="quote-list" class="space-y-2.5"></div>
+                    <details id="pay-setup" class="bg-[#161a23] border border-[#262c3a] rounded-2xl p-3.5">
+                        <summary class="text-xs font-bold text-slate-200 cursor-pointer">Kapora, IBAN ve Google yorumu <span id="pay-setup-missing" class="text-amber-400 font-semibold"></span></summary>
+                        <form id="pay-setup-form" class="space-y-3 mt-3">
+                            <p class="text-[11px] text-slate-400">IBAN ve kapora, müşteri teklifi onaylayınca kendi linkinde görünür.</p>
+                            <div><label for="set-iban" class="text-[11px] font-semibold text-slate-400">IBAN</label><input id="set-iban" autocomplete="off" autocapitalize="characters" maxlength="40" placeholder="TR00 0000 0000 0000 0000 0000 00" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"></div>
+                            <div class="grid grid-cols-3 gap-3"><div class="col-span-2"><label for="set-holder" class="text-[11px] font-semibold text-slate-400">Hesap sahibi</label><input id="set-holder" autocomplete="off" maxlength="80" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"></div>
+                            <div><label for="set-rate" class="text-[11px] font-semibold text-slate-400">Kapora (%)</label><input id="set-rate" type="number" inputmode="numeric" min="0" max="100" step="1" required class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"></div></div>
+                            <div><label for="set-review" class="text-[11px] font-semibold text-slate-400">Google yorum linki</label><input id="set-review" inputmode="url" autocomplete="off" maxlength="400" placeholder="https://g.page/r/..." class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"></div>
+                            <button type="submit" class="w-full bg-amber-500 text-[#0d0f14] text-xs font-bold py-2.5 rounded-xl">Kaydet</button>
+                        </form>
+                    </details>
                     <details id="quote-setup" class="bg-[#161a23] border border-[#262c3a] rounded-2xl p-3.5">
                         <summary class="text-xs font-bold text-slate-200 cursor-pointer">Müşteri sayfası</summary>
                         <div class="space-y-3 mt-3">
@@ -292,6 +303,7 @@
                 </div>
 
                 <div id="debt-box" class="hidden space-y-2.5"></div>
+                <div id="profit-box" class="hidden"></div>
 
                 <!-- İşlem Listesi -->
                 <div id="tx-list" class="space-y-2.5">
@@ -569,6 +581,19 @@
 
                 </div>
 
+                <!-- Neon şerit planı -->
+                <div id="ds-plan" class="hidden bg-[#161a23] border border-[#262c3a] rounded-2xl p-4 space-y-3.5">
+                    <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">Neon Şerit Planı</h3>
+                    <div class="grid grid-cols-3 gap-3">
+                        <div><label for="ds-plan-watt" class="text-[11px] font-semibold text-slate-400">Watt / metre</label><input id="ds-plan-watt" data-plan="watt" type="number" inputmode="decimal" min="1" max="60" step="0.1" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"></div>
+                        <div><label for="ds-plan-step" class="text-[11px] font-semibold text-slate-400">Kesim (cm)</label><input id="ds-plan-step" data-plan="kesim" type="number" inputmode="decimal" min="0.5" max="50" step="0.1" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"></div>
+                        <div><label for="ds-plan-volt" class="text-[11px] font-semibold text-slate-400">Voltaj</label><select id="ds-plan-volt" data-plan="volt" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"><option value="12">12 V</option><option value="24">24 V</option></select></div>
+                    </div>
+                    <p class="text-[11px] text-slate-400">Bu üç değer şerit makarasının etiketinde yazar. Bir kere girin, hatırlanır.</p>
+                    <div id="ds-plan-rows" class="space-y-2 pt-3 border-t border-[#262c3a] text-xs"></div>
+                    <button id="ds-plan-send" class="w-full bg-[#0d0f14] border border-emerald-500/40 text-emerald-400 text-xs font-bold py-3 rounded-xl">Planı WhatsApp'tan Gönder</button>
+                </div>
+
                 <!-- Lazer kesim çizimi -->
                 <div id="ds-cut" class="bg-[#161a23] border border-cyan-500/30 rounded-2xl p-4 space-y-3.5">
                     <div>
@@ -722,6 +747,13 @@
                     <div class="grid grid-cols-2 gap-3"><div><label for="job-due" class="text-[11px] font-semibold text-slate-400">Teslim tarihi</label><input id="job-due" type="date" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"></div><div><label for="job-mount" class="text-[11px] font-semibold text-slate-400">Montaj günü</label><input id="job-mount" type="date" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"></div></div>
                     <div><label for="job-address" class="text-[11px] font-semibold text-slate-400">Montaj adresi</label><input id="job-address" maxlength="200" placeholder="Mahalle, sokak, no, ilçe" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"></div>
                     <div><label for="job-note" class="text-[11px] font-semibold text-slate-400">İş notu (usta da görür, fiyat yazmayın)</label><textarea id="job-note" rows="2" maxlength="500" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500 resize-none"></textarea></div>
+                    <p id="job-ok" class="hidden text-[11px] font-semibold text-emerald-400"></p>
+                    <div><label for="job-kapora" class="text-[11px] font-semibold text-slate-400">İstenen kapora (₺)</label><div class="flex gap-2 mt-1"><input id="job-kapora" type="number" inputmode="numeric" min="0" step="1" placeholder="Yok" class="flex-1 min-w-0 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"><button type="button" id="job-ask" class="bg-[#0d0f14] border border-emerald-500/40 text-emerald-400 text-xs font-bold px-4 rounded-xl">WhatsApp'tan İste</button></div></div>
+                    <div class="bg-[#0d0f14] border border-[#262c3a] rounded-xl p-3 space-y-2.5 text-xs">
+                        <p class="font-bold text-slate-200">Masraf ve kâr</p>
+                        <div id="job-costs" class="space-y-2"></div>
+                        <div class="flex gap-2"><input id="job-cost-name" aria-label="Masraf adı" maxlength="60" placeholder="Örn: Pleksi" class="flex-1 min-w-0 bg-[#161a23] border border-[#262c3a] rounded-lg px-2.5 py-2 text-white outline-none focus:border-amber-500"><input id="job-cost-sum" aria-label="Masraf tutarı" type="number" inputmode="decimal" min="0" step="0.01" placeholder="₺" class="w-24 bg-[#161a23] border border-[#262c3a] rounded-lg px-2.5 py-2 text-white outline-none focus:border-amber-500"><button type="button" id="job-cost-add" class="bg-amber-500 text-[#0d0f14] font-bold px-3 rounded-lg">Ekle</button></div>
+                    </div>
                     <div class="grid grid-cols-2 gap-2.5"><button type="button" id="job-design" class="bg-[#0d0f14] border border-cyan-500/40 text-cyan-400 text-xs font-bold py-3 rounded-xl">Tasarımı Aç</button><button type="button" id="job-map" class="bg-[#0d0f14] border border-cyan-500/40 text-cyan-400 text-xs font-bold py-3 rounded-xl">Haritada Aç</button></div>
                     <button type="button" id="job-track" class="w-full bg-emerald-500 text-[#0d0f14] text-sm font-bold py-3 rounded-xl">Takip Linkini Gönder</button>
                     <button type="submit" class="w-full bg-amber-500 text-[#0d0f14] text-sm font-bold py-3 rounded-xl">Kaydet</button>
@@ -839,7 +871,7 @@
 
             <!-- Ortak Onay Modalı (silme, sıfırlama, geri yükleme) -->
             <!-- Müşteriye teklif gönder -->
-            <div id="modal-quote" class="modal-box hidden w-full max-w-md bg-[#161a23] border-t sm:border border-[#262c3a] rounded-t-3xl sm:rounded-3xl p-5" onclick="event.stopPropagation()">
+            <div id="modal-quote" class="modal-box hidden w-full max-w-md bg-[#161a23] border-t sm:border border-[#262c3a] rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto no-scrollbar" onclick="event.stopPropagation()">
                 <div class="flex items-center justify-between mb-3">
                     <h3 class="text-base font-bold text-white">Müşteriye Teklif Gönder</h3>
                     <button onclick="closeAllModals()" class="text-slate-400 p-1">✕</button>
@@ -848,11 +880,13 @@
                 <form id="quote-form" class="space-y-3">
                     <div><label for="quote-name" class="text-[11px] font-semibold text-slate-400">Müşteri adı</label><input id="quote-name" required maxlength="80" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"></div>
                     <div class="grid grid-cols-2 gap-3">
-                        <div><label for="quote-price" class="text-[11px] font-semibold text-slate-400">Teklif fiyatı (₺)</label>
+                        <div><label for="quote-price" id="quote-price-label" class="text-[11px] font-semibold text-slate-400">Teklif fiyatı (₺)</label>
                         <input id="quote-price" type="number" inputmode="numeric" min="1" step="1" required class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"></div>
                         <div><label for="quote-vat" class="text-[11px] font-semibold text-slate-400">KDV</label>
                         <select id="quote-vat" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"><option>KDV hariç</option><option>KDV dahil</option></select></div>
                     </div>
+                    <label class="flex items-center justify-between text-xs font-semibold text-slate-300">Üç seçenek sun (Ekonomik, Standart, Premium) <input id="quote-multi" type="checkbox" class="w-5 h-5 shrink-0 accent-amber-500"></label>
+                    <div id="quote-options" class="hidden space-y-3"></div>
                     <div><label for="quote-note" class="text-[11px] font-semibold text-slate-400">Müşteriye not (isteğe bağlı)</label>
                     <input id="quote-note" maxlength="200" placeholder="Örn: Montaj dahil, 5 iş günü" class="w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500"></div>
                     <div class="grid grid-cols-2 gap-2.5"><button type="button" id="quote-pdf" class="bg-amber-500 text-[#0d0f14] text-sm font-bold py-3 rounded-xl">PDF Teklif</button><button type="submit" class="bg-emerald-500 text-[#0d0f14] text-sm font-bold py-3 rounded-xl">WhatsApp Mesajı</button></div>
@@ -1096,8 +1130,9 @@
             if (!order) return;
             const remaining = Math.max(0, order.total - order.deposit);
             document.getElementById('pay-order-id').value = orderId;
-            document.getElementById('pay-order-info').textContent = `${order.customer} • Kalan Bakiye: ${formatTL(remaining)}`;
-            document.getElementById('pay-amount').value = remaining > 0 ? remaining : '';
+            const kapora = Math.min(remaining, Math.max(0, (order.kapora || 0) - order.deposit)); // kapora bekleniyorsa önce o önerilir
+            document.getElementById('pay-order-info').textContent = `${order.customer} • Kalan Bakiye: ${formatTL(remaining)}${kapora ? ` • Beklenen kapora: ${formatTL(kapora)}` : ''}`;
+            document.getElementById('pay-amount').value = kapora || (remaining > 0 ? remaining : '');
             openModal('modal-payment');
         }
 
@@ -1285,10 +1320,11 @@
                 savedCosts: clean(Array.isArray(raw.savedCosts) ? raw.savedCosts : [],
                     ['width', 'height', 'totalCost', 'profit', 'finalPrice'], ['title', 'type', 'date']),
                 savedDesigns: clean(Array.isArray(raw.savedDesigns) ? raw.savedDesigns : [], ['price'], ['title', 'mode', 'size', 'date']),
-                quotes: (Array.isArray(raw.quotes) ? raw.quotes : []).map(q => { const c = Teklif.clean(q); return c && { ...c, date: str(q.date), status: ['Teklif Verildi', 'Siparişe Döndü', 'Olmadı'].includes(q.status) ? q.status : 'Yeni', price: Math.max(0, num(q.price)), ...Object.fromEntries(['token', 'offeredAt', 'remindedAt', 'reminds', 'vat', 'offerNote', 'foto', 'cut', 'materials'].filter(k => q[k] !== undefined).map(k => [k, q[k]])) }; }).filter((q, i, a) => q && a.findIndex(x => x && x.id === q.id) === i),
+                quotes: (Array.isArray(raw.quotes) ? raw.quotes : []).map(q => { const c = Teklif.clean(q); return c && { ...c, date: str(q.date), status: ['Teklif Verildi', 'Siparişe Döndü', 'Olmadı'].includes(q.status) ? q.status : 'Yeni', price: Math.max(0, num(q.price)), ...Object.fromEntries(['token', 'offeredAt', 'remindedAt', 'reminds', 'vat', 'offerNote', 'foto', 'cut', 'materials', 'options', 'maliyet'].filter(k => q[k] !== undefined).map(k => [k, q[k]])) }; }).filter((q, i, a) => q && a.findIndex(x => x && x.id === q.id) === i),
                 whatsapp: Teklif.phone(raw.whatsapp),
                 cutBeds: (Array.isArray(raw.cutBeds) ? raw.cutBeds : []).slice(0, 20).map(b => ({ name: String(b?.name ?? '').slice(0, 30), w: num(b?.w), h: num(b?.h) })).filter(b => b.name && b.w >= 100 && b.w <= 10000 && b.h >= 100 && b.h <= 10000),
                 cutBed: Array.isArray(raw.cutBed) ? [0, 1].map(i => Math.min(10000, Math.max(0, num(raw.cutBed[i])))) : [0, 0],
+                ...Object.fromEntries(['odeme', 'paketler', 'neonPlan'].filter(k => raw[k] && typeof raw[k] === 'object').map(k => [k, raw[k]])),
                 designPrices: Object.fromEntries(Object.entries(raw.designPrices || {}).filter(([, v]) => Number.isFinite(v) && v >= 0))
             };
         }
@@ -1435,6 +1471,7 @@
                             <button onclick="deleteOrder(${o.id})" class="text-[11px] font-semibold text-rose-400 bg-rose-500/10 px-2 py-1 rounded-lg">Sil</button>
                         </div>
                     </div>
+                    ${o.status === 'Teslim Edildi' ? `<button data-review="${esc(o.id)}" class="w-full text-[11px] font-bold py-2 rounded-xl border ${o.yorumAt ? 'text-slate-400 bg-[#0d0f14] border-[#262c3a]' : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'}">${o.yorumAt ? 'Google yorumu istendi, yeniden iste' : 'Google Yorumu İste'}</button>` : ''}
                 </div>`;
             }).join('');
         }
@@ -1724,13 +1761,14 @@
             renderAll();
         };
     </script>
-    <script src="./tasarim.js?v=23"></script>
-    <script src="./hareket.js?v=23"></script>
-    <script src="./ortak.js?v=23"></script>
-    <script src="./pdf.js?v=23"></script>
-    <script src="./teklif.js?v=23"></script>
-    <script src="./takip.js?v=23"></script>
-    <script src="./kayit.js?v=23"></script>
+    <script src="./tasarim.js?v=24"></script>
+    <script src="./hareket.js?v=24"></script>
+    <script src="./ortak.js?v=24"></script>
+    <script src="./pdf.js?v=24"></script>
+    <script src="./teklif.js?v=24"></script>
+    <script src="./hesap.js?v=24"></script>
+    <script src="./takip.js?v=24"></script>
+    <script src="./kayit.js?v=24"></script>
     <script>
         if ('serviceWorker' in navigator) {
             navigator.serviceWorker.register('./sw.js');

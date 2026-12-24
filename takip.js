@@ -16,7 +16,7 @@
     function follow() {
         const list = waiting();
         show('follow-box', list.length ? head('Cevap bekleyen teklifler', list.length) + list.map(({ q, n }) => `
-            <div class="${CARD} space-y-2.5"><div><p class="text-sm font-bold text-white truncate">${esc(q.name)}</p><p class="text-[11px] text-slate-400 mt-0.5">${n} gün önce ${formatTL(q.price)} teklif verdiniz${q.reminds ? ` • ${Number(q.reminds)} kez hatırlatıldı` : ''}</p></div>
+            <div class="${CARD} space-y-2.5"><div><p class="text-sm font-bold text-white truncate">${esc(q.name)}</p><p class="text-[11px] text-slate-400 mt-0.5">${n} gün önce ${TeklifKutusu.fiyat(q)} teklif verdiniz${q.reminds ? ` • ${Number(q.reminds)} kez hatırlatıldı` : ''}</p></div>
             <div class="flex justify-end gap-2"><button data-lost="${Number(q.id)}" class="${GREY}">Olmadı</button><button data-remind="${Number(q.id)}" class="${GREEN}">WhatsApp'tan Hatırlat</button></div></div>`).join('') : '');
     }
     // --- Montaj takvimi
@@ -58,16 +58,19 @@
         const o = byId(id); if (!o) return; job = o.id;
         $('job-title').textContent = o.customer; $('job-info').textContent = `${o.type} • ${o.size}`;
         $('job-phone').value = o.phone ? (o.phone.startsWith('90') ? '0' + o.phone.slice(2) : '+' + o.phone) : ''; $('job-mount').value = o.mount || ''; $('job-due').value = o.due || ''; $('job-address').value = o.address || ''; $('job-note').value = o.note || '';
+        $('job-kapora').value = o.kapora || ''; $('job-cost-name').value = $('job-cost-sum').value = ''; Hesap.karKutusu(o);
+        $('job-ok').classList.toggle('hidden', !o.onay); $('job-ok').textContent = o.onay ? `Müşteri linkten onayladı: ${o.onay.tarih}${o.onay.yazi ? `, yazı "${o.onay.yazi}"` : ''}${o.paket ? `, ${o.paket.ad}` : ''}, ${formatTL(o.onay.fiyat)}` : '';
         $('job-design').classList.toggle('hidden', !o.design); $('job-map').classList.toggle('hidden', !o.address);
         openModal('modal-job');
     };
     function saveJob() {
         const o = byId(job); if (!o) return null;
         const raw = $('job-phone').value.trim(), phone = Teklif.phone(raw); if (raw && !phone) { showToast('Telefonu 05xx xxx xx xx gibi yazın'); return null; }
-        Object.assign(o, { phone, mount: $('job-mount').value, due: $('job-due').value || o.due, address: $('job-address').value.trim(), note: $('job-note').value.trim() });
+        Object.assign(o, { phone, mount: $('job-mount').value, due: $('job-due').value || o.due, address: $('job-address').value.trim(), note: $('job-note').value.trim(), kapora: Math.max(0, Math.round(Number($('job-kapora').value)) || 0) });
         persistData(); return o;
     }
-    $('job-form').onsubmit = e => { e.preventDefault(); if (saveJob()) { closeAllModals(); showToast('Sipariş kaydedildi'); } };
+    $('job-form').onsubmit = e => { e.preventDefault(); if (saveJob()) { Hesap.masrafEkle(); closeAllModals(); showToast('Sipariş kaydedildi'); } };
+    $('job-ask').onclick = () => { const o = saveJob(); if (!o) return; if (!(o.kapora > o.deposit)) { showToast(o.kapora ? 'Kapora zaten alınmış' : 'Önce kapora tutarını yazın'); return; } closeAllModals(); Hesap.kaporaIste(o); };
     $('job-map').onclick = () => window.open(map($('job-address').value.trim()), '_blank');
     $('job-design').onclick = () => { const o = byId(job); if (!o || !o.design) return; closeAllModals(); switchTab('design'); openStudio(); Tasarim.set(o.design.mode, o.design.params, o.customer, {}); loadPhoto(o); };
     $('job-track').onclick = () => {
@@ -94,7 +97,7 @@
         if (d.remind && q) {
             const link = q.token && Ortak.links() ? `\n\nTeklifiniz: ${page()}#s=${q.token}` : '';
             q.remindedAt = localDate(); q.reminds = (q.reminds || 0) + 1; persistData();
-            Teklif.go(Teklif.whatsapp(q.phone || '', `Merhaba ${q.name}, ATLAS REKLAM'dan yazıyoruz. Tabelanız için ${formatTL(q.price)} teklif vermiştik. Karar verebildiniz mi, sormak istediğiniz bir şey var mı?${link}`));
+            Teklif.go(Teklif.whatsapp(q.phone || '', `Merhaba ${q.name}, ATLAS REKLAM'dan yazıyoruz. Tabelanız için ${TeklifKutusu.fiyat(q)} teklif vermiştik. Karar verebildiniz mi, sormak istediğiniz bir şey var mı?${link}`));
         }
     });
     const all = () => { follow(); calendar(); debts(); materials(); };

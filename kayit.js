@@ -2,7 +2,7 @@
 // Her sipariş/müşteri/kasa kaydı ayrı belgedir (kayit/<liste>-<id>), böylece iki telefon birbirinin işini ezmez.
 (() => {
     const ZORUNLU = true; // true: giriş yapmayan kimse paneli açamaz
-    const LISTS = ['orders', 'leads', 'transactions', 'savedCosts', 'savedDesigns', 'quotes'], SETTINGS = ['whatsapp', 'cutBeds', 'designPrices'];
+    const LISTS = ['orders', 'leads', 'transactions', 'savedCosts', 'savedDesigns', 'quotes'], SETTINGS = ['whatsapp', 'cutBeds', 'designPrices', 'odeme', 'paketler', 'neonPlan'];
     const KEY = 'atlas_ortak', $ = id => document.getElementById(id);
     // base: sunucudaki son hâlin özeti; telefondaki kayıt bundan farklıysa gönderilecek demektir.
     let state = { email: '', uid: '', joined: false, last: 0, base: {}, pub: {}, rules: null };
@@ -26,12 +26,12 @@
         else { const x = JSON.parse(json), n = list.findIndex(o => Number(o.id) < Number(x.id)); list.splice(n < 0 ? list.length : n, 0, x); } // yeni kayıt üstte
         appData[l] = list;
     }
-    const pending = () => { const now = local(), out = []; for (const k in now) if (state.base[k] !== hash(now[k])) out.push([k, now[k]]); for (const k in state.base) if (!(k in now)) out.push([k, null]); return out; };
+    const pending = () => { const now = local(), out = []; for (const k in now) if (state.base[k] !== hash(now[k])) out.push([k, now[k]]); for (const k in state.base) if (!(k in now) && !(k.startsWith('ayar-') && !SETTINGS.includes(k.slice(5)))) out.push([k, null]); return out; };
 
     let F = null, auth = null, db = null, stops = [], live = false, sending = false, started = false, problem = '', timer = 0;
     async function engine() {
         if (F) return F;
-        const m = await import('./motor/veri.js?v=23'), app = m.initializeApp(Teklif.FIREBASE);
+        const m = await import('./motor/veri.js?v=24'), app = m.initializeApp(Teklif.FIREBASE);
         auth = m.initializeAuth(app, { persistence: [m.indexedDBLocalPersistence, m.browserLocalPersistence] }); db = m.getFirestore(app);
         if (Teklif.DENEME) { m.connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); m.connectFirestoreEmulator(db, '127.0.0.1', 8080); }
         F = m;
@@ -117,10 +117,17 @@
     function shared() {
         const out = {}, code = x => Teklif.pack({ id: 1, mode: x.mode, params: x.params });
         const open = p => { const { margin, waste, vat, ledManual, ...rest } = p || {}; return rest; };
-        for (const q of appData.quotes || []) if (q.token && q.status === 'Teklif Verildi') out[`takip/${q.token}`] = { tur: 'teklif', fiyat: q.price, son: new Date(`${q.offeredAt}T00:00:00`).getTime() + 16 * DAY, d: JSON.stringify({ ad: q.name, tur2: q.mode, yazi: q.text, olcu: q.size, kdv: q.vat || 'KDV hariç', not: q.offerNote || '', kod: code({ mode: q.mode, params: q.params }) }) };
+        const { iban, ad: alici, oran } = Hesap.ayar();
+        for (const q of appData.quotes || []) if (q.token && q.status === 'Teklif Verildi') {
+            const son = new Date(`${q.offeredAt}T00:00:00`).getTime() + 16 * DAY, base = { ad: q.name, tur2: q.mode, yazi: q.text, olcu: q.size, kdv: q.vat || 'KDV hariç', not: q.offerNote || '', kod: code({ mode: q.mode, params: q.params }), ...(oran ? { odeme: { oran, iban, alici } } : {}) };
+            const options = q.options || [];
+            out[`takip/${q.token}`] = { tur: 'teklif', fiyat: q.price, son, d: JSON.stringify(options.length ? { ...base, secenekler: options } : base) };
+            // Her seçeneğin kendi onay belgesi vardır; güvenlik kuralı onaylanan fiyatı bu belgeyle karşılaştırır.
+            for (const o of options) if (o.token !== q.token) out[`takip/${o.token}`] = { tur: 'teklif', fiyat: o.fiyat, son, d: JSON.stringify({ ...base, paket: o.ad, not: [o.icerik, base.not].filter(Boolean).join(' ') }) };
+        }
         for (const o of appData.orders || []) {
             const design = o.design && { mode: o.design.mode, params: open(o.design.params) };
-            if (o.token) out[`takip/${o.token}`] = { tur: 'siparis', fiyat: 0, son: 0, d: JSON.stringify({ ad: o.customer, urun: o.type, olcu: o.size, durum: o.status, teslim: o.due, montaj: o.mount || '', kod: design ? code({ ...design, params: Object.fromEntries(Object.entries(design.params).filter(([k]) => !k.startsWith('cut'))) }) : '' }) };
+            if (o.token) out[`takip/${o.token}`] = { tur: 'siparis', fiyat: 0, son: 0, d: JSON.stringify({ ad: o.customer, urun: o.type, olcu: o.size, durum: o.status, teslim: o.due, montaj: o.mount || '', ...(o.kapora > 0 && o.status !== 'Teslim Edildi' ? { odeme: { kapora: Math.max(0, o.kapora - o.deposit), iban, alici } } : {}), kod: design ? code({ ...design, params: Object.fromEntries(Object.entries(design.params).filter(([k]) => !k.startsWith('cut'))) }) : '' }) };
             if (o.status !== 'Teslim Edildi') out[`isler/${o.id}`] = { durum: o.status, usta: false, d: JSON.stringify({ ad: o.customer, tur: o.type, olcu: o.size, yer: o.location, teslim: o.due, montaj: o.mount || '', adres: o.address || '', tel: o.phone || '', not: o.note || '', foto: Boolean(o.foto), tasarim: design || null }) };
         }
         return out;
@@ -145,7 +152,7 @@
         const ready = () => { if (++heard === 2) { state.rules = true; saveState(); render(); share(); } }, denied = e => { state.rules = false; console.warn(e.code); render(); };
         const once = fn => { let first = true; return snap => { if (snap.metadata.fromCache) return; fn(snap); if (first) { first = false; ready(); } }; };
         stops.push(F.onSnapshot(F.collection(db, 'onaylar'), { includeMetadataChanges: true }, once(snap => {
-            for (const c of snap.docChanges()) if (c.type === 'added') approvals.set(c.doc.id, TeklifKutusu.approve(c.doc.id, c.doc.data().fiyat));
+            for (const c of snap.docChanges().filter(c => c.type === 'added').sort((a, b) => (a.doc.data().zaman?.toMillis() || 0) - (b.doc.data().zaman?.toMillis() || 0))) approvals.set(c.doc.id, TeklifKutusu.approve(c.doc.id, c.doc.data().fiyat));
             clearApprovals();
         }), denied));
         stops.push(F.onSnapshot(F.query(F.collection(db, 'isler'), F.where('usta', '==', true)), { includeMetadataChanges: true }, once(snap => {

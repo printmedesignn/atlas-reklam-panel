@@ -378,6 +378,35 @@
         const base = rows.reduce((t, r) => t + r.sum, 0), total = base * (1 + s.waste / 100), ex = total * (1 + s.margin / 100);
         return { rows, base, total, profit: ex - total, ex, final: Math.round(s.vat ? ex * 1.2 : ex), size, detail };
     }
+    // Neon şerit planı: parça boyları, güç ve trafo. Trafo, ihtiyacın %25 üstünde seçilir.
+    const TRAFO = [30, 60, 100, 150, 200, 250, 350, 400];
+    const planSet = () => { const p = appData.neonPlan || {}, ok = (v, a, b, d) => (Number(v) >= a && Number(v) <= b ? Number(v) : d); return { watt: ok(p.watt, 1, 60, 10), kesim: ok(p.kesim, 0.5, 50, 2.5), volt: Number(p.volt) === 24 ? 24 : 12 }; };
+    // Çizgiler harf birleşimlerinde bölünmüş gelir: kırıntılar atılır, düz devam eden iki uç tek şerit sayılır. Dönen: boylar (cm)
+    function strips(n, step) {
+        const NEAR = 5, far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), all = n.paths.map(p => ({ p, cm: engine().pathLength(p) * n.cm }));
+        const big = all.filter(x => x.cm >= step / 2), dots = all.filter(x => x.cm < step / 2 && !big.some(b => b.p.some(v => far(v, x.p[0]) < NEAR))); // ayrı duran kırıntı: harfin noktası
+        const ends = [], root = big.map((_, i) => i), find = i => (root[i] === i ? i : (root[i] = find(root[i])));
+        big.forEach(({ p }, i) => { if (far(p[0], p[p.length - 1]) < 1e-6) return; const k = Math.min(p.length - 1, 12); for (const [at, on] of [[p[0], p[k]], [p[p.length - 1], p[p.length - 1 - k]]]) { const d = far(at, on) || 1; ends.push({ i, at, dir: [(at[0] - on[0]) / d, (at[1] - on[1]) / d] }); } });
+        const pairs = []; ends.forEach((a, x) => ends.slice(x + 1).forEach(b => { if (a.i === b.i || far(a.at, b.at) > NEAR) return; const turn = a.dir[0] * b.dir[0] + a.dir[1] * b.dir[1]; if (turn < -0.77) pairs.push({ a, b, turn }); })); // 40 dereceden az dönüş
+        for (const { a, b } of pairs.sort((x, y) => x.turn - y.turn)) if (!a.used && !b.used && find(a.i) !== find(b.i)) { a.used = b.used = true; root[find(a.i)] = find(b.i); }
+        const sum = new Map(); big.forEach((x, i) => sum.set(find(i), (sum.get(find(i)) || 0) + x.cm));
+        const seen = []; for (const d of dots) if (!seen.some(v => far(v, d.p[0]) < NEAR * 2)) seen.push(d.p[0]);
+        return [...sum.values(), ...seen.map(() => step)];
+    }
+    function neonPlan() {
+        const n = neonGeometry(), { watt, kesim, volt } = planSet(); if (!n.paths.length) return null;
+        const steps = strips(n, kesim).map(v => Math.max(1, Math.round(v / kesim))).sort((a, b) => b - a);
+        const metre = state.neon.ledManual > 0 ? state.neon.ledManual : steps.reduce((t, v) => t + v, 0) * kesim / 100, guc = metre * watt, need = guc * 1.25;
+        const adet = Math.max(1, Math.ceil(need / 400)), trafo = TRAFO.find(w => w * adet >= need) || 400, groups = new Map(); steps.forEach(v => groups.set(v, (groups.get(v) || 0) + 1));
+        return { watt, kesim, volt, metre, guc, adet, trafo, amper: guc / volt, parca: steps.length, uclar: Math.ceil(metre / (volt === 24 ? 10 : 5) - 1e-9), hat: volt === 24 ? 10 : 5, boylar: [...groups].map(([v, k]) => `${k} × ${nf(v * kesim)} cm`) };
+    }
+    const planRows = p => [['Şerit', `${nf(p.metre)} m`], ['Fireyle alınacak', `${nf(Math.ceil(p.metre * (1 + state.neon.waste / 100) * 10) / 10)} m`], ['Çekeceği güç', `${nf(Math.ceil(p.guc))} W, ${nf(Math.ceil(p.amper * 10) / 10)} A`], ['Trafo', `${p.adet} adet ${p.volt} V ${p.trafo} W`], ['Trafodan ayrı besleme', `en az ${p.uclar} hat`]];
+    function planView() {
+        const box = $('ds-plan'); if (!box) return; const p = mode === 'neon' ? neonPlan() : null; box.classList.toggle('hidden', !p); if (!p) return;
+        for (const el of box.querySelectorAll('[data-plan]')) if (el !== document.activeElement) el.value = p[el.dataset.plan];
+        $('ds-plan-rows').innerHTML = planRows(p).map(([a, b]) => `<div class="flex justify-between gap-3"><span class="text-slate-400">${a}</span><strong class="text-white shrink-0">${b}</strong></div>`).join('')
+            + `<details><summary class="text-slate-300 font-semibold cursor-pointer">Kesim boyları (${p.parca} parça)</summary><p class="text-slate-400 mt-2 leading-relaxed">${p.boylar.join(' • ')}</p></details><p class="text-[11px] text-slate-500">Boylar yaklaşıktır, kesim noktasına yuvarlanır. Tek hatta ${p.hat} metreyi geçmeyin, ucu sönük yanar.</p>`;
+    }
     const nf = v => new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 }).format(v);
 
     // ---------- Arayüz ----------
@@ -426,7 +455,7 @@
         $('ds-final-label').textContent = s.vat ? 'Satış (KDV %20 dahil)' : 'Satış (KDV hariç)';
         $('ds-final').textContent = $('ds-badge').textContent = formatTL(cost.final);
         $('ds-size').textContent = cost.size;
-        cutSoon();
+        planView(); cutSoon();
     }
     function paint(clean) {
         const s = state[mode], photo = usesPhoto(), H = photo ? Math.round(CW * photo.height / photo.width) : CW * 0.75;
@@ -533,7 +562,7 @@
         return Math.max(room, mode === 'kutu' ? Math.round((s.cutCap || s.height * 10) * 0.3) : mode === 'neon' && plateShape() !== 'Yazıyı Saran' ? 50 : 40);
     }
     let cutter = null, cutDrawing = null, cutRun = 0, cutLater = 0, cutSeen = false;
-    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=23').catch(e => { cutter = null; throw e; }));
+    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=24').catch(e => { cutter = null; throw e; }));
     function autoCap() { // tasarımdaki ölçünün mm karşılığı
         const s = state[mode];
         if (mode === 'neon') return { width: s.width * 10 };
@@ -712,6 +741,7 @@
             if (/iscilik|montaj|uygulama/.test(r.key) || !r.qty) continue;
             if (r.key === 'kutu_krom' || r.key === 'kutu_normal') out.push({ label: `Kutu harf, ${s.material}, ${s.height} cm`, qty: kutuGeometry().b.letters, unit: 'adet' });
             else if (r.key === 'kutu_isik') out.push({ label: `Harf ışığı, ${s.lit}, ${s.height} cm`, qty: kutuGeometry().b.letters, unit: 'adet' });
+            else if (r.key === 'neon_adaptor' && neonPlan()) { const p = neonPlan(); out.push({ label: `Trafo, ${p.volt} V ${p.trafo} W`, qty: p.adet, unit: 'adet' }); }
             else out.push({ label: r.key === 'neon_led' ? `Neon LED, ${s.light}` : r.key === 'neon_pleksi' ? `Pleksi, ${s.plate}` : r.label, qty: Math.round(r.qty * (r.unit === 'adet' ? 1 : waste) * 1000) / 1000, unit: r.unit });
         }
         return out;
@@ -727,7 +757,7 @@
     const picture = async u => { if (!/^data:image\/(jpeg|webp|png);base64,/.test(u || '')) return null; const im = new Image(); im.src = u; await im.decode(); const c = makeCanvas(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); return c; };
     function toOrder() {
         const m = MODES[mode];
-        appData.orders.unshift({ id: Date.now(), customer: title(), type: m.orderType, location: 'Düzce', size: `${cost.size} • ${cost.detail}`, due: localDate(new Date(Date.now() + 3 * 86400000)), total: cost.final, deposit: 0, status: 'Tasarım', design: { mode, params: { ...Tasarim.get().params, ...cutParams() } }, materials: materials() });
+        appData.orders.unshift({ id: Date.now(), customer: title(), type: m.orderType, location: 'Düzce', size: `${cost.size} • ${cost.detail}`, due: localDate(new Date(Date.now() + 3 * 86400000)), total: cost.final, deposit: 0, status: 'Tasarım', maliyet: Math.round(cost.total), kdv: state[mode].vat ? 'KDV dahil' : 'KDV hariç', design: { mode, params: { ...Tasarim.get().params, ...cutParams() } }, materials: materials() });
         persistData(); switchTab('orders'); showToast('Siparişlere aktarıldı');
     }
     async function shareImage() {
@@ -782,7 +812,7 @@
             cost = calculate();
             const s = state[mode], d = defaultsFor(mode), params = {};
             for (const k of [...MODES[mode].controls.map(c => c.key), 'pos', 'quad']) if (s[k] !== undefined && JSON.stringify(s[k]) !== JSON.stringify(d[k])) params[k] = s[k];
-            return { mode, label: MODES[mode].label, params, size: cost.size, detail: cost.detail, text: s.text.replace(/\s+/g, ' ').trim(), photo: Boolean(usesPhoto() || (mode === 'folyo' && images.design)), price: cost.final, vat: s.vat, cut: cutParams(), materials: materials() };
+            return { mode, label: MODES[mode].label, params, size: cost.size, detail: cost.detail, text: s.text.replace(/\s+/g, ' ').trim(), photo: Boolean(usesPhoto() || (mode === 'folyo' && images.design)), price: cost.final, maliyet: Math.round(cost.total), vat: s.vat, cut: cutParams(), materials: materials() };
         },
         images: () => ({ foto: usesPhoto() ? small(photos[mode]) : '', gorsel: mode === 'folyo' && images.design ? small(images.design, true) : '' }),
         async set(m, raw, name = '', pics) { // pics verilirse eski fotoğraf bırakılır
@@ -819,6 +849,8 @@
         if (!CUSTOMER) bindCut();
         if (!PLAIN) {
         const setPrice = el => { appData.designPrices = { ...appData.designPrices, [el.dataset.price]: Math.max(0, Number(el.value) || 0) }; };
+        $('ds-plan').oninput = e => { const k = e.target.dataset.plan, v = Number(e.target.value); if (!k || !e.target.checkValidity() || !(v > 0)) return; appData.neonPlan = { ...planSet(), [k]: v }; saveData(); planView(); };
+        $('ds-plan-send').onclick = () => { const p = neonPlan(); if (p) Teklif.go(Teklif.whatsapp('', [`Neon planı: ${title()}, ${cost.size}`, ...planRows(p).map(([a, b]) => `- ${a}: ${b}`), `- Kesim boyları (${p.parca} parça): ${p.boylar.join(', ')}`].join('\n'))); };
         $('ds-prices').oninput = e => { if (e.target.dataset.price) setPrice(e.target); if ('led' in e.target.dataset) state.neon.ledManual = Math.max(0, Number(e.target.value) || 0); renderSums(); };
         $('ds-prices').onchange = e => { if (e.target.dataset.price) saveData(); };
         $('ds-waste').oninput = e => { state[mode].waste = Number(e.target.value); renderSums(); };
@@ -832,9 +864,9 @@
         canvas.onpointerdown = startDrag; canvas.onpointermove = moveDrag; canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
         renderControls();
         await Promise.allSettled([...Object.entries(FONTS), ['Inter', 700]].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Aşğıİ')));
-        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=23'; j.onload = j.onerror = r; document.head.append(j); });
+        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=24'; j.onload = j.onerror = r; document.head.append(j); });
         if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor.' + (CUSTOMER ? ' Yazı ve ölçüyü seçip yine de teklif alabilirsiniz.' : ' Fiyat hesabını kullanabilirsiniz.') : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
         ready = true; renderSums(); redraw();
-        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=23', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
+        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=24', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
     };
 })();

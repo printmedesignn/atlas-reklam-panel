@@ -102,7 +102,17 @@ async function status(token, number) {
     const talk = text => `<a href="${esc(Teklif.whatsapp(number, text))}" target="_blank" rel="noopener" class="block w-full text-center bg-[#0d0f14] border border-emerald-500/40 text-emerald-400 text-sm font-bold py-3 rounded-xl">WhatsApp'tan Yazın</a>`;
     ['mu-intro', 'mu-samples', 'mu-bar', 'ds-modes', 'ds-controls', 'ds-help'].forEach(id => $(id).classList.add('hidden'));
     box.classList.remove('hidden');
-    let shown = '', design = '';
+    let shown = '', design = '', pick = null;
+    const KEYS = 'atlas_onay', spaced = s => String(s || '').replace(/(.{4})(?=.)/g, '$1 ');
+    // Kapora kutusu: tutar, alıcı ve IBAN
+    const pay = (tutar, o, yazi) => `<div class="${CARD} border-emerald-500/40 space-y-3"><p class="text-sm text-slate-300">${yazi}</p><p class="text-2xl font-extrabold text-emerald-400">${formatTL(tutar)}</p>${o.iban ? `<div class="text-sm"><p class="text-slate-400">Alıcı</p><p class="font-bold text-white break-words">${esc(o.alici)}</p></div><div class="text-sm"><p class="text-slate-400">IBAN</p><p class="font-bold text-white break-words">${esc(spaced(o.iban))}</p></div><button data-iban="${esc(o.iban)}" class="w-full bg-emerald-500 text-[#0d0f14] text-sm font-extrabold py-3 rounded-xl">IBAN'ı Kopyala</button><p class="text-xs text-slate-400">Ödemeyi yaptıktan sonra dekontu WhatsApp'tan gönderin.</p>` : '<p class="text-xs text-slate-400">Hesap bilgisini size WhatsApp\'tan ileteceğiz.</p>'}</div>`;
+    box.onclick = async e => { const b = e.target.closest('[data-iban]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.iban); showToast('IBAN kopyalandı'); } catch (x) { prompt('IBAN\'ı kopyalayın:', b.dataset.iban); } };
+    // Onaylanan teklif bu telefonda hatırlanır: anahtar|fiyat|paket. Teklifin fiyatı sonradan değiştiyse yeniden sorulur.
+    function remembered(x) {
+        let v = ''; try { v = localStorage.getItem(KEYS) || ''; } catch (e) {}
+        const [id, fiyat, ad] = v.split('|'); if (id !== token) return null;
+        return (x.secenekler || [{ fiyat: x.fiyat, ad: '' }]).find(o => fiyat === undefined || (String(o.fiyat) === fiyat && (o.ad || '') === ad)) || null;
+    }
     async function load() {
         const x = await Teklif.follow(token || '');
         if (x === undefined) { if (!shown) { box.innerHTML = `<div class="${CARD} space-y-3 text-center"><p class="text-sm text-slate-300">Bağlantı kurulamadı, interneti kontrol edin.</p><button id="st-again" class="w-full bg-amber-500 text-[#0d0f14] text-sm font-bold py-3 rounded-xl">Tekrar Dene</button></div>`; $('st-again').onclick = load; $('mu-studio').classList.add('hidden'); } return; }
@@ -113,31 +123,39 @@ async function status(token, number) {
         if (q && x.kod !== design) { design = x.kod; if (q.params.bg === 'Kendi fotoğrafım') delete q.params.bg; /* fotoğraf linkte yok, örnek duvar gösterilir */ Tasarim.set(q.mode, q.params); openStudio(); }
     }
     function offer(x) {
-        const late = Date.now() > x.son, money = formatTL(x.fiyat);
+        const late = Date.now() > x.son, list = x.secenekler || [], many = list.length > 1;
+        pick = many ? list.find(o => pick && o.ad === pick.ad) || list.find(o => o.token === token) || list[0] : { fiyat: x.fiyat, token, ad: '' };
+        const say = () => { const k = x.odeme && Math.round(pick.fiyat * x.odeme.oran / 100); return k ? `Onaydan sonra %${Number(x.odeme.oran)} kapora alınır: ${formatTL(k)}` : ''; };
+        const check = x.yazi ? 'Tabeladaki yazıyı harf harf kontrol ettim, doğru.' : 'Tasarımı ve ölçüyü kontrol ettim, doğru.';
         box.innerHTML = `<div><p class="text-sm text-slate-400">Merhaba ${esc(x.ad)},</p><h1 class="text-2xl font-extrabold text-white leading-tight">Teklifiniz hazır</h1></div>
-            <div class="${CARD} space-y-3"><p class="text-sm text-slate-300">${esc(URUN[x.tur2] || 'Tabela')}${x.yazi ? ` "${esc(x.yazi)}"` : ''}, ${esc(x.olcu)}</p><p><span class="text-3xl font-extrabold text-amber-400">${money}</span> <span class="text-xs text-slate-400">${esc(x.kdv)}</span></p>
+            <div class="${CARD} space-y-3"><p class="text-sm text-slate-300">${esc(URUN[x.tur2] || 'Tabela')}${x.yazi ? ` "${esc(x.yazi)}"` : ''}, ${esc(x.olcu)}</p>${many ? `<fieldset class="space-y-2"><legend class="text-xs text-slate-400 mb-2">Birini seçin, fiyatlar ${esc(x.kdv)}</legend><div class="grid sm:grid-cols-3 gap-2">${list.map((o, i) => `<label class="flex items-start gap-3 bg-[#0d0f14] border border-[#262c3a] rounded-xl p-3 cursor-pointer has-[:checked]:border-amber-500"><input type="radio" name="st-pick" value="${i}" ${o === pick ? 'checked' : ''} class="mt-1 w-4 h-4 shrink-0 accent-amber-500"><span class="min-w-0"><span class="block text-sm font-bold text-white">${esc(o.ad)}</span><span class="block text-xl font-extrabold text-amber-400">${formatTL(o.fiyat)}</span><span class="block text-xs text-slate-400 mt-0.5">${esc(o.icerik)}</span></span></label>`).join('')}</div></fieldset>` : `<p><span class="text-3xl font-extrabold text-amber-400">${formatTL(x.fiyat)}</span> <span class="text-xs text-slate-400">${esc(x.kdv)}</span></p>`}
             ${x.not ? `<p class="text-sm text-slate-300">${esc(x.not)}</p>` : ''}<p class="text-xs text-slate-400">${late ? 'Bu teklifin süresi doldu, yenisi için bize yazın.' : `${day(x.son - 1)} gününe kadar geçerli`}</p>
-            ${late ? '' : '<button id="st-ok" class="w-full bg-emerald-500 text-[#0d0f14] text-base font-extrabold py-3.5 rounded-xl">Teklifi Onayla</button>'}<p id="st-msg" role="alert" class="hidden text-xs font-semibold text-rose-400"></p>${talk(`Merhaba, ${x.yazi ? `"${x.yazi}" ` : ''}teklifim hakkında bir sorum var.`)}</div>`;
+            ${late ? '' : `${x.yazi ? `<div class="bg-[#0d0f14] border border-amber-500/40 rounded-xl p-3 text-center"><p class="text-xs text-slate-400">Tabelada aynen bu yazacak</p><p id="st-text" class="text-xl font-extrabold text-white tracking-widest break-words mt-1">${esc(x.yazi)}</p></div>` : ''}<label class="flex items-start gap-3 text-sm font-semibold text-slate-200 cursor-pointer"><input id="st-check" type="checkbox" class="mt-0.5 w-5 h-5 shrink-0 accent-emerald-500"><span>${check}</span></label><p id="st-pay" class="text-xs text-slate-400">${say()}</p><button id="st-ok" class="w-full bg-emerald-500 text-[#0d0f14] text-base font-extrabold py-3.5 rounded-xl">Teklifi Onayla</button>`}<p id="st-msg" role="alert" class="hidden text-xs font-semibold text-rose-400"></p>${talk(`Merhaba, ${x.yazi ? `"${x.yazi}" ` : ''}teklifim hakkında bir sorum var.`)}</div>`;
         const b = $('st-ok'); if (!b) return; let sure = false;
+        const reset = () => { sure = false; b.textContent = 'Teklifi Onayla'; $('st-msg').classList.add('hidden'); };
+        box.querySelectorAll('[name=st-pick]').forEach(r => { r.onchange = () => { pick = list[Number(r.value)]; $('st-pay').textContent = say(); reset(); }; }); $('st-check').onchange = reset;
         b.onclick = async () => {
-            if (!sure) { sure = true; b.textContent = `${money} (${x.kdv}), onaylıyorum`; return; }
-            b.disabled = true; b.textContent = 'Gönderiliyor…';
-            if (await Teklif.approve(token, x.fiyat)) return done(x);
+            if (!$('st-check').checked) { $('st-msg').textContent = x.yazi ? 'Önce yazıyı kontrol edip kutuyu işaretleyin.' : 'Önce tasarımı kontrol edip kutuyu işaretleyin.'; $('st-msg').classList.remove('hidden'); $('st-check').focus(); return; }
+            if (!sure) { sure = true; b.textContent = `${pick.ad ? `${pick.ad}, ` : ''}${formatTL(pick.fiyat)} (${x.kdv}), onaylıyorum`; return; }
+            const chosen = pick; box.querySelectorAll('input').forEach(i => { i.disabled = true; }); b.disabled = true; b.textContent = 'Gönderiliyor…';
+            if (await Teklif.approve(chosen.token, chosen.fiyat)) return done(x, chosen);
             const y = await Teklif.follow(token); // teklif bu arada değişmiş olabilir
             if (y && JSON.stringify(y) !== shown) { shown = ''; load(); showToast('Teklif güncellendi, yeniden bakın'); return; }
-            if (y) { try { if (localStorage.getItem('atlas_onay') === token) return done(x); } catch (e) {} }
-            b.disabled = false; sure = false; b.textContent = 'Teklifi Onayla'; $('st-msg').textContent = 'Onay gönderilemedi. Tekrar deneyin ya da WhatsApp\'tan yazın.'; $('st-msg').classList.remove('hidden');
+            if (y && remembered(y)) return done(y, remembered(y));
+            box.querySelectorAll('input').forEach(i => { i.disabled = false; }); b.disabled = false; reset(); $('st-msg').textContent = 'Onay gönderilemedi. Tekrar deneyin ya da WhatsApp\'tan yazın.'; $('st-msg').classList.remove('hidden');
         };
-        try { if (localStorage.getItem('atlas_onay') === token && !late) done(x); } catch (e) {}
+        if (remembered(x)) done(x, remembered(x));
     }
-    function done(x) {
-        try { localStorage.setItem('atlas_onay', token); } catch (e) {}
-        box.innerHTML = `<div class="${CARD} space-y-3"><h1 class="text-2xl font-extrabold text-emerald-400">Onayınız alındı</h1><p class="text-sm text-slate-300">${esc(x.ad)}, teşekkür ederiz. Siparişiniz işleme alınınca durumunu bu linkten izleyebilirsiniz.</p>${talk(`Merhaba, ${x.yazi ? `"${x.yazi}" için ` : ''}${formatTL(x.fiyat)} teklifinizi onayladım.`)}</div>`;
+    function done(x, o) {
+        try { localStorage.setItem(KEYS, [token, o.fiyat, o.ad || ''].join('|')); } catch (e) {}
+        const kapora = x.odeme ? Math.round(o.fiyat * x.odeme.oran / 100) : 0;
+        box.innerHTML = `<div class="${CARD} space-y-3"><h1 class="text-2xl font-extrabold text-emerald-400">Onayınız alındı</h1><p class="text-sm text-slate-300">${esc(x.ad)}, teşekkür ederiz. Siparişiniz işleme alınınca durumunu bu linkten izleyebilirsiniz.</p><p class="text-sm font-bold text-white">${o.ad ? `${esc(o.ad)}, ` : ''}${formatTL(o.fiyat)} <span class="text-xs font-medium text-slate-400">${esc(x.kdv)}</span></p>${kapora ? '' : talk(`Merhaba, ${x.yazi ? `"${x.yazi}" için ` : ''}${o.ad ? `${o.ad} paketi, ` : ''}${formatTL(o.fiyat)} teklifinizi onayladım.`)}</div>${kapora ? pay(kapora, x.odeme, `İşe başlamamız için %${Number(x.odeme.oran)} kapora`) + talk(`Merhaba, ${x.yazi ? `"${x.yazi}" için ` : ''}${o.ad ? `${o.ad} paketi, ` : ''}${formatTL(o.fiyat)} teklifinizi onayladım. Kapora: ${formatTL(kapora)}`) : ''}`;
     }
     function order(x) {
         const at = ADIM.findIndex(a => a[0] === x.durum);
         box.innerHTML = `<div><p class="text-sm text-slate-400">Merhaba ${esc(x.ad)},</p><h1 class="text-2xl font-extrabold text-white leading-tight">${at === 3 ? 'Tabelanız teslim edildi' : 'Siparişiniz sürüyor'}</h1><p class="text-sm text-slate-400 mt-1">${esc(x.urun)} • ${esc(x.olcu)}</p></div>
             <ol class="${CARD} space-y-3.5">${ADIM.map((a, i) => `<li class="flex items-center gap-3" ${i === at ? 'aria-current="step"' : ''}><span class="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-extrabold ${i <= at ? 'bg-amber-500 text-[#0d0f14]' : 'bg-[#0d0f14] border border-[#262c3a] text-slate-500'}">${i < at || at === 3 ? '✓' : i + 1}</span><span class="text-sm ${i === at ? 'font-bold text-white' : 'text-slate-400'}">${a[1]}</span></li>`).join('')}</ol>
+            ${x.odeme ? x.odeme.kapora > 0 ? pay(x.odeme.kapora, x.odeme, 'Beklenen kapora') : `<p class="${CARD} text-sm font-bold text-emerald-400">Kaporanız alındı, teşekkür ederiz.</p>` : ''}
             <div class="${CARD} space-y-3">${at < 3 ? `<p class="text-sm text-slate-300">${x.montaj ? `Montaj günü: <strong class="text-white">${day(x.montaj)}</strong>` : `Tahmini teslim: <strong class="text-white">${day(x.teslim)}</strong>`}</p>` : ''}${talk(`Merhaba, ${x.urun} siparişim hakkında yazıyorum.`)}</div>`;
     }
     await load();

@@ -37,9 +37,13 @@
         }
         const row = (a, b) => { c.font = '600 23px Inter, sans-serif'; const lines = wrap(c, b, 760); write(a, M, y, 23, 500, '#6b7280'); lines.slice(0, 4).forEach((l, i) => write(l, M + 300, y + i * 32, 23, 600)); y += Math.min(4, lines.length) * 32 + 12; c.fillStyle = '#e5e7eb'; c.fillRect(M, y - 26, W - M * 2, 1); y += 14; };
         row('Ürün', d.label + (d.text ? ` "${d.text}"` : '')); row('Ölçü', d.size.replace('x', ' × ')); row('Özellikler', d.detail); if (d.note) row('Not', d.note);
-        y += 8; const box = d.vat ? 120 : 200;
+        const picks = d.options || [], many = picks.length > 1;
+        y += 8; const box = many ? 30 + picks.length * 74 : d.vat ? 120 : 200;
         c.fillStyle = '#fff7e6'; c.fillRect(M, y, W - M * 2, box); c.fillStyle = '#f59e0b'; c.fillRect(M, y, 8, box);
-        if (d.vat) { write('Toplam (KDV dahil)', M + 40, y + 73, 28, 700); write(money(d.price), W - M - 36, y + 78, 46, 800, '#111827', 'right'); }
+        if (many) { // seçenekli teklif
+            picks.forEach((o, i) => { const at = y + 52 + i * 74; write(o.ad, M + 40, at, 28, 700); write(fit(o.icerik || '', 700, 19, 400), M + 40, at + 28, 19, 400, '#374151'); write(money(o.fiyat), W - M - 36, at + 10, 36, 800, '#111827', 'right'); });
+            write(d.vat ? 'Fiyatlara KDV dahildir.' : 'Fiyatlara KDV (%20) dahil değildir.', M, y + box + 34, 19, 500, '#374151');
+        } else if (d.vat) { write('Toplam (KDV dahil)', M + 40, y + 73, 28, 700); write(money(d.price), W - M - 36, y + 78, 46, 800, '#111827', 'right'); }
         else {
             const tax = Math.round(d.price * 20) / 100;
             write('Tutar (KDV hariç)', M + 40, y + 46, 23, 500, '#374151'); write(money(d.price), W - M - 36, y + 46, 25, 700, '#111827', 'right');

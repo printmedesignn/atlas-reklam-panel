@@ -46,6 +46,17 @@ function baslat() {
     }
     const number = Teklif.phone(linkNumber) || Teklif.FIRMA; // panelde başka numara yazılıysa linkte gelir
 
+    // Geniş ekran: üst menü, açılış fotoğrafları ve iletişim. Teklif düğmesi önizlemenin altına geçer.
+    const wide = matchMedia('(min-width: 1024px)'), bar = $('mu-bar'), barHome = bar.parentElement;
+    const arrange = () => {
+        if (wide.matches) $('ds-canvas').parentElement.after(bar); else barHome.append(bar);
+        if (wide.matches && $('mu-hero') && !$('mu-hero').children.length) $('mu-hero').innerHTML = ['be-your-best', 'strong-body', 'keep-going'].map(r => `<img src="./isler/${r}.jpg" alt="Yaptığımız neon tabela" width="800" height="800">`).join('');
+    };
+    arrange(); wide.addEventListener('change', arrange);
+    document.querySelectorAll('[data-wa]').forEach(a => { a.href = Teklif.whatsapp(number, 'Merhaba, tabela yaptırmak istiyorum.'); });
+    document.querySelectorAll('[data-tel]').forEach(a => { a.href = `tel:+${number}`; a.textContent = number.startsWith('90') ? `0${number.slice(2)}`.replace(/(\d{4})(\d{3})(\d{2})(\d{2})/, '$1 $2 $3 $4') : `+${number}`; });
+    document.querySelectorAll('[data-git]').forEach(b => { b.onclick = () => $(b.dataset.git).scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' }); });
+
     $('mu-gallery').innerHTML = ORNEKLER.map(o => `<button data-sample="${o.id}" class="snap-start shrink-0 w-44 text-left bg-[#161a23] border border-[#262c3a] rounded-2xl overflow-hidden"><img src="./galeri/${o.id}.jpg" alt="" width="480" height="360" loading="lazy" class="w-full aspect-[4/3] object-cover"><span class="block px-3 py-2.5 text-xs font-bold text-slate-100">${o.ad}</span></button>`).join('');
     $('mu-works').classList.toggle('hidden', !ISLER.length);
     $('mu-works-list').innerHTML = ISLER.map(i => `<figure class="snap-start shrink-0 w-64 bg-[#161a23] border border-[#262c3a] rounded-2xl overflow-hidden"><img src="./isler/${esc(i.resim)}" alt="${esc(i.ad)}" loading="lazy" width="800" height="800" class="w-full aspect-square object-cover"><figcaption class="px-3 py-2.5 text-xs font-bold text-slate-100">${esc(i.ad)}<span class="block text-[11px] font-medium text-slate-400 mt-0.5">${esc(i.yer)}</span></figcaption></figure>`).join('');
@@ -101,7 +112,7 @@ async function status(token, number) {
     const day = v => new Date(typeof v === 'number' ? v : `${v}T00:00:00`).toLocaleDateString('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
     const talk = text => `<a href="${esc(Teklif.whatsapp(number, text))}" target="_blank" rel="noopener" class="block w-full text-center bg-[#0d0f14] border border-emerald-500/40 text-emerald-400 text-sm font-bold py-3 rounded-xl">WhatsApp'tan Yazın</a>`;
     ['mu-intro', 'mu-samples', 'mu-bar', 'ds-modes', 'ds-controls', 'ds-help'].forEach(id => $(id).classList.add('hidden'));
-    box.classList.remove('hidden');
+    box.classList.remove('hidden'); document.body.classList.add('durum');
     let shown = '', design = '', pick = null;
     const KEYS = 'atlas_onay', spaced = s => String(s || '').replace(/(.{4})(?=.)/g, '$1 ');
     // Kapora kutusu: tutar, alıcı ve IBAN

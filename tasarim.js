@@ -415,6 +415,7 @@
     const FIELD = 'w-full mt-1 bg-[#0d0f14] border border-[#262c3a] rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-amber-500';
     const LABEL = 'text-[11px] font-semibold text-slate-400';
 
+    const EL = matchMedia('(hover: hover) and (pointer: fine)').matches ? 'farenizle' : 'parmağınızla';
     function renderControls() {
         const s = state[mode];
         $('ds-modes').innerHTML = Object.entries(MODES).map(([k, m]) => `<button data-mode="${k}" aria-pressed="${k === mode}" class="text-xs font-bold py-2.5 rounded-xl transition ${k === mode ? 'bg-amber-500 text-[#0d0f14]' : 'text-slate-400'}">${m.label}</button>`).join('');
@@ -431,8 +432,8 @@
             return `<div><label class="${LABEL}" ${c.kind === 'text' || c.kind === 'range' ? `for="ds-${c.key}"` : ''}>${c.label}${now}</label>${body}</div>`;
         }).join('');
         $('ds-help').textContent = usesPhoto()
-            ? (mode === 'folyo' ? 'Turuncu 4 noktayı camın köşelerine sürükleyin.' : 'Yazıyı parmağınızla sürükleyin. Gerçek boyut için görünen genişliği fotoğrafa göre ayarlayın.')
-            : (mode === 'folyo' ? 'Kendi dükkanınızda görmek için "Kendi fotoğrafım"ı seçin.' : 'Yazıyı parmağınızla sürükleyerek taşıyabilirsiniz.');
+            ? (mode === 'folyo' ? 'Turuncu 4 noktayı camın köşelerine sürükleyin.' : `Yazıyı ${EL} sürükleyin. Gerçek boyut için görünen genişliği fotoğrafa göre ayarlayın.`)
+            : (mode === 'folyo' ? 'Kendi dükkanınızda görmek için "Kendi fotoğrafım"ı seçin.' : `Yazıyı ${EL} sürükleyerek taşıyabilirsiniz.`);
         renderPrices(); renderCutOptions();
     }
     function renderPrices() {
@@ -562,7 +563,7 @@
         return Math.max(room, mode === 'kutu' ? Math.round((s.cutCap || s.height * 10) * 0.3) : mode === 'neon' && plateShape() !== 'Yazıyı Saran' ? 50 : 40);
     }
     let cutter = null, cutDrawing = null, cutRun = 0, cutLater = 0, cutSeen = false;
-    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=24').catch(e => { cutter = null; throw e; }));
+    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=25').catch(e => { cutter = null; throw e; }));
     function autoCap() { // tasarımdaki ölçünün mm karşılığı
         const s = state[mode];
         if (mode === 'neon') return { width: s.width * 10 };
@@ -864,9 +865,9 @@
         canvas.onpointerdown = startDrag; canvas.onpointermove = moveDrag; canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
         renderControls();
         await Promise.allSettled([...Object.entries(FONTS), ['Inter', 700]].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Aşğıİ')));
-        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=24'; j.onload = j.onerror = r; document.head.append(j); });
+        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=25'; j.onload = j.onerror = r; document.head.append(j); });
         if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor.' + (CUSTOMER ? ' Yazı ve ölçüyü seçip yine de teklif alabilirsiniz.' : ' Fiyat hesabını kullanabilirsiniz.') : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
         ready = true; renderSums(); redraw();
-        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=24', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
+        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=25', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
     };
 })();

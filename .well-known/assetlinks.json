@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.atlasreklam.panel",
+      "sha256_cert_fingerprints": [
+        "33:37:74:E0:B2:7A:B2:52:9F:A6:3C:E0:D0:63:D0:01:35:F3:A7:4B:BD:C8:14:54:86:DD:51:8D:71:D9:5C:59"
+      ]
+    }
+  }
+]

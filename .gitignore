@@ -3,3 +3,12 @@
 *.zip
 
 node_modules/
+
+# Android imza anahtarı ve derleme çıktıları
+*.jks
+*.keystore
+*.apk
+*.aab
+kaynak/android/.gradle/
+kaynak/android/build/
+kaynak/android/app/build/

@@ -1,0 +1,12 @@
+// Atlas Reklam Panel: sitedeki paneli tam ekran açan Android uygulaması (Trusted Web Activity).
+// Derleme: ANAHTAR=/yol/atlas.jks ANAHTAR_SIFRE=... gradle assembleRelease
+// İmza anahtarı depoya KONMAZ. Aynı anahtar olmadan yeni sürüm eskisinin üstüne kurulamaz.
+plugins { id 'com.android.application' version '8.13.2' }
+android {
+    namespace 'com.atlasreklam.panel'
+    compileSdk 36
+    defaultConfig { applicationId 'com.atlasreklam.panel'; minSdk 24; targetSdk 35; versionCode 1; versionName '1.0' }
+    signingConfigs { release { storeFile file(System.getenv('ANAHTAR') ?: 'yok.jks'); storePassword System.getenv('ANAHTAR_SIFRE'); keyAlias 'atlas'; keyPassword System.getenv('ANAHTAR_SIFRE') } }
+    buildTypes { release { minifyEnabled true; shrinkResources true; proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'); signingConfig signingConfigs.release } }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0' }

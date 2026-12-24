@@ -28,7 +28,7 @@ const ISLER = [
     { resim: 'strong-body.jpg', ad: 'Strong Body Strong Mind', yer: 'Neon tabela • Kadın spor salonu' },
     { resim: 'keep-going.jpg', ad: 'Keep Going', yer: 'Neon tabela • Kadın spor salonu' },
     { resim: 'breath-move-glow.jpg', ad: 'Breath Move Glow', yer: 'Neon tabela • Kadın spor salonu' },
-    { resim: 'break-through.jpg', ad: 'Break Through Your Limits', yer: 'Neon tabela • Kadın spor salonu' },
+    { resim: 'break-through-tam.jpg', ad: 'Break Through Your Limits', yer: 'Neon tabela • Kadın spor salonu' },
     { resim: 'strong-women.jpg', ad: 'Strong Women', yer: 'Neon tabela • Kadın spor salonu' },
 ];
 

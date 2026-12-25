@@ -43,7 +43,7 @@
     }
     async function video(p, urun, odak, say) {
         const cv = tuval(1080, 1920); let ayar = await kodek(cv.width, cv.height); if (!ayar) { cv.width = 720; cv.height = 1280; ayar = await kodek(720, 1280); } if (!ayar) return null;
-        const { Muxer, ArrayBufferTarget } = await import('./motor/mp4.js?v=36'), hedef = new ArrayBufferTarget(), kap = new Muxer({ target: hedef, fastStart: 'in-memory', video: { codec: ayar.codec.startsWith('avc') ? 'avc' : 'vp9', width: cv.width, height: cv.height, frameRate: FPS } });
+        const { Muxer, ArrayBufferTarget } = await import('./motor/mp4.js?v=37'), hedef = new ArrayBufferTarget(), kap = new Muxer({ target: hedef, fastStart: 'in-memory', video: { codec: ayar.codec.startsWith('avc') ? 'avc' : 'vp9', width: cv.width, height: cv.height, frameRate: FPS } });
         let hata = null; const enc = new VideoEncoder({ output: (parca, ek) => kap.addVideoChunk(parca, ek), error: e => { hata = e; } }); enc.configure(ayar);
         const n = Math.round(FPS * SURE), hareket = Math.round(FPS * 3.6);
         for (let i = 0; i < n; i++) {
@@ -58,7 +58,7 @@
         if (mesgul) return; const d = Tasarim.get(), iptal = Tasarim.promo(); if (!iptal) { showToast('Önizleme henüz hazırlanıyor'); return; }
         mesgul = true; const eski = b.textContent; b.textContent = 'Hazırlanıyor…'; let p = null;
         try {
-            p = await iptal; await logoYukle(); const urun = LAFLAR[d.mode], W = p.lit.width, H = p.lit.height, odak = d.mode === 'totem' ? null : d.mode === 'arac' ? [0.57, 0.47, 0.6] : p.box ? [(p.box[0] + p.box[2] / 2) / W, (p.box[1] + p.box[3] / 2) / H, p.box[2] / W] : [0.5, 0.45, 0.9], ad = `atlas-${d.mode}-${tur}-${localDate()}`;
+            p = await iptal; await logoYukle(); const urun = LAFLAR[d.mode], W = p.lit.width, H = p.lit.height, odak = d.mode === 'totem' ? null : d.mode === 'arac' && !p.box ? [0.57, 0.47, 0.6] : p.box ? [(p.box[0] + p.box[2] / 2) / W, (p.box[1] + p.box[3] / 2) / H, p.box[2] / W] : [0.5, 0.45, 0.9], ad = `atlas-${d.mode}-${tur}-${localDate()}`;
             if (tur === 'video') {
                 const v = await video(p, urun, odak, y => { b.textContent = `Video %${y}`; }); p.wake(); p = null;
                 if (!v) { showToast('Bu tarayıcı video yapamıyor. Chrome ile deneyin ya da "Hikaye"yi seçin.'); return; } hazir(v, `${ad}.mp4`, 'video/mp4'); return;

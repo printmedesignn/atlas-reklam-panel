@@ -55,6 +55,9 @@
     const SHAPES = { 'Dikdörtgen': 'rect', 'Yuvarlak Köşe': 'round', 'Oval': 'oval' }, CASES = { 'Gri': '#85898f', 'Siyah': '#17181b', 'Beyaz': '#eceded', 'Antrasit': '#35383d', 'Altın': '#b98b3a' }, SUS = ['Düz', 'Alt Şerit', 'Dalga', 'Çapraz', 'Geçişli'];
     // Araçların yan yüzü (sahne3d.js ile aynı ölçüler): alan yazının yeri, tam = tam giydirmede kaplanan toplam m²
     const ARAC = { 'Panelvan': { boy: 5.4, alan: [-0.42, 1.02, 2.42, 2.2], tam: 23 }, 'Hafif Ticari': { boy: 4.4, alan: [-0.02, 0.78, 1.98, 1.62], tam: 15 }, 'Kamyonet': { boy: 6, alan: [-0.86, 0.98, 2.96, 3.02], tam: 26 } };
+    // Gerçek araç fotoğrafı. maske: kırmızı gölge, yeşil parlama, mavi boyalı sac. kacis: çizgilerin birleştiği nokta, on: ön tekerleğin yeri ve modeldeki yeri,
+    // olcek: x noktasında bir metrenin boyu ve zemin, yatik: sacın yukarı doğru içe yatışı [y, kayma] (hepsi fotoğraf pikseli)
+    const GERCEK = { 'Hafif Ticari': { file: 'arac_hafif', kacis: [2700, 180], on: [470, -1.38, 28563], olcek: [700, 240, 498], yatik: [[60, -41], [100, -28], [150, -14], [233, -6], [262, 0], [548, 0]], alan: [0.13, 1.04, 1.86, 1.72], kasa: [0.15, 0.3, 2.3, 2.2], far: [345, 318], stop: [924, 268] } };
     const baski = (label, def, base, ink, zemin = () => true) => [
         { kind: 'image', key: 'design', label: 'Logo veya görsel (isteğe bağlı)' }, when(chips('fit', 'Görsel yerleşimi', ['Logo', 'Tüm Yüzey'], 'Logo'), () => Boolean(prints[mode])),
         text('text', `${label} (alt satır için Enter)`, def), fontCtl('Montserrat'), color('ink', 'Yazı rengi', PAINTS, ink), when(color('base', 'Zemin rengi', PAINTS, base), zemin),
@@ -170,7 +173,7 @@
             label: 'Araç', orderType: 'Araç Giydirme',
             controls: [
                 { kind: 'ready', key: 'hazir', label: 'Hazır tasarımlar' },
-                chips('arac', 'Araç', Object.keys(ARAC), 'Panelvan'),
+                chips('arac', 'Araç', ['Hafif Ticari', 'Panelvan', 'Kamyonet'], 'Panelvan'),
                 color('boya', 'Aracın rengi', PAINTS, 'Beyaz'),
                 chips('cover', 'Giydirme', ['Yalnız Yazı', 'Arka Kısım', 'Tam Giydirme'], 'Arka Kısım'),
                 ...baski('Araçtaki yazı', 'ATLAS REKLAM', 'Kırmızı', 'Beyaz', s => s.cover !== 'Yalnız Yazı'),
@@ -178,7 +181,7 @@
                 when(range('width', 'Kaplanan yerin eni', 'cm', 50, 1300, 280, 5), s => s.bg === PHOTO),
                 when(range('height', 'Kaplanan yerin boyu', 'cm', 30, 400, 120, 5), s => s.bg === PHOTO),
                 chips('ambient', 'Zaman', ['Aydınlık', 'Loş', 'Karanlık'], 'Aydınlık'),
-                when(range('angle', 'Bakış açısı', '°', -45, 45, -26), s => s.bg !== PHOTO)
+                when(range('angle', 'Bakış açısı', '°', -45, 45, -26), s => s.bg !== PHOTO && !GERCEK[s.arac])
             ]
         }
     };
@@ -213,6 +216,7 @@
     };
     const state = { neon: defaultsFor('neon'), kutu: defaultsFor('kutu'), folyo: defaultsFor('folyo'), isikli: defaultsFor('isikli'), totem: defaultsFor('totem'), arac: defaultsFor('arac') };
     if (CUSTOMER) { state.neon.text = 'Dükkanım'; state.kutu.text = 'DÜKKAN'; state.folyo.text = 'DÜKKANIM'; state.isikli.text = state.arac.text = 'DÜKKANIM'; state.totem.text = 'DÜKKANIM'; }
+    state.arac.arac = 'Hafif Ticari'; // sayfa gerçek araç fotoğrafıyla açılır; kayıtlı tasarımlar bozulmasın diye varsayılan değişmez
     let mode = 'neon', projectName = '', opened = false, ready = false, frame = 0;
     let canvas, ctx, hit = null, cost = null;
 
@@ -418,12 +422,13 @@
         return { sign: { totem: true, w, h, boxH, direk, depth: s.depth / 100, shape: 'rect', edge: CASES[s.edge], ...yuzler(s, w, boxH), lit: s.lit === 'Işıksız' ? '' : 'yazi', color: PAINTS[s.base] }, w, h };
     }
     function aracSign() { // yan yüzün boyası: araç rengi, kaplama, yazı ve sac ek yerleri
-        const s = state.arac, A = engine().araclar[s.arac], W = 2048, k = W / A.boy, H = Math.round(3.2 * k), yuz = makeCanvas(W, H), c = yuz.getContext('2d'), X = x => (x + A.boy / 2) * k, Y = y => H - y * k, [x0, y0, x1, y1] = A.alan, R = [X(x0), Y(y1), (x1 - x0) * k, (y1 - y0) * k], tam = s.cover === 'Tam Giydirme', [t0, u0, t1, u1] = A.kasa || [-A.boy / 2, 0, A.boy / 2, A.yuk], T = [X(t0), Y(u1), (t1 - t0) * k, (u1 - u0) * k]; // T: süsün yayıldığı yüz
+        const s = state.arac, G = GERCEK[s.arac], A = engine().araclar[s.arac], W = 2048, k = W / A.boy, H = Math.round(3.2 * k), yuz = makeCanvas(W, H), c = yuz.getContext('2d'), X = x => (x + A.boy / 2) * k, Y = y => H - y * k, [x0, y0, x1, y1] = G ? G.alan : A.alan, R = [X(x0), Y(y1), (x1 - x0) * k, (y1 - y0) * k], tam = s.cover === 'Tam Giydirme', [t0, u0, t1, u1] = A.kasa || [-A.boy / 2, G ? 0.24 : 0, A.boy / 2 + (G ? 0.3 : 0), A.yuk], T = [X(t0), Y(u1), (t1 - t0) * k, (u1 - u0) * k]; // T: süsün yayıldığı yüz
         if (s.sus === 'Çapraz' && s.cover !== 'Yalnız Yazı') R[2] = (tam ? T[0] + T[2] : X(x1)) - egik(...(tam ? [T[2], T[3]] : [R[2], R[3]])) * 0.95 - R[0];
         c.fillStyle = PAINTS[s.boya]; c.fillRect(0, 0, W, H);
         if (tam) { const yaz = { ...s, text: '', altText: '' }, im = prints.arac; if (im && s.fit !== 'Tüm Yüzey') prints.arac = null; c.fillStyle = PAINTS[s.base]; c.fillRect(0, 0, W, H); yuzey(c, yaz, T); prints.arac = im; }
-        else if (s.cover === 'Arka Kısım') { const pay = A.kasa ? 0.06 : 0.1; yuzey(c, { ...s, text: '', altText: '', fit: prints.arac && s.fit === 'Tüm Yüzey' ? s.fit : 'x' }, [X(x0 - pay), Y(y1 + pay), (x1 - x0 + pay * 2) * k, (y1 - y0 + pay * 2) * k]); }
+        else if (s.cover === 'Arka Kısım') { const pay = A.kasa ? 0.06 : 0.1, [a, b, d, e] = G ? G.kasa : [x0 - pay, y0 - pay, x1 + pay, y1 + pay], im = prints.arac; if (s.fit !== 'Tüm Yüzey') prints.arac = null; yuzey(c, { ...s, text: '', altText: '' }, [X(a), Y(e), (d - a) * k, (e - b) * k]); prints.arac = im; } // logo zeminde değil, yazının yanında çizilir
         const ust = prints.arac && s.fit === 'Tüm Yüzey' ? prints.arac : null; if (ust) prints.arac = null; yuzey(c, { ...s, sus: s.cover === 'Yalnız Yazı' ? 'Düz' : s.sus }, R, { zemin: false }); if (ust) prints.arac = ust;
+        if (G) return { sign: { arac: s.arac, yuz }, w: A.boy, h: A.yuk }; // fotoğrafta kapı çizgileri zaten var
         const cizgi = (pts, w = 0.009, a = 0.6) => { c.strokeStyle = `rgba(8,9,11,${a})`; c.lineWidth = w * k; c.lineJoin = 'round'; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)))); c.stroke(); }, kol = (x, y) => { c.fillStyle = 'rgba(10,11,13,.85)'; roundRect(c, X(x), Y(y), 0.17 * k, 0.045 * k, 0.02 * k); c.fill(); };
         const bel = A.yuk * 0.52, dip = 0.42, tepe = A.cam[2][1] + 0.07, [k0, k1] = A.kapi;
         cizgi([[k1, tepe], [k1, dip], [A.teker[0] + 0.44, dip]]); cizgi([[k1, tepe], [A.cam[3][0] - 0.02, tepe], [k0 + 0.1, A.cam[0][1] - 0.02], [k0 + 0.12, A.teker[0] < k0 ? dip : 0.86]]); kol(k1 - 0.25, bel - 0.02);
@@ -442,6 +447,39 @@
         yuzey(cv.getContext('2d', { willReadFrequently: true }), s, [0, 0, cv.width, cv.height], { zemin: s.cover !== 'Yalnız Yazı' }); ctx.drawImage(photos.arac, 0, 0, W, H); warp(cv, quad);
         if (dark) { ctx.fillStyle = `rgba(5,8,22,${dark})`; ctx.fillRect(0, 0, W, H); }
         dimension(quad[3][0], quad[2][0], Math.max(quad[2][1], quad[3][1]) + 34, `${s.width} × ${s.height} cm`); hit = quad; if (!clean) corners(quad);
+    }
+    // Gerçek araç fotoğrafına kaplama: yan yüzün düz çizimi sacın eğimine oturtulur, fotoğraftaki gölge ve parlamalar üstünde kalır
+    const aracFoto = {}; let sacOnbellek = { key: '' }, surulen = 1; // surulen: videoda kaplamanın arabaya geçişi
+    const gercekArac = () => mode === 'arac' && !usesPhoto() && GERCEK[state.arac.arac] || null;
+    function aracYukle(G) {
+        const o = aracFoto[G.file]; if (o && !o.hata) return o.hazir ? o : null;
+        const y = aracFoto[G.file] = {}, al = ad => new Promise((ok, no) => { const im = new Image(); im.onload = () => ok(im); im.onerror = no; im.src = `./doku/${ad}.webp`; });
+        Promise.all([al(G.file), al(G.file + '_maske')]).then(([foto, maske]) => { Object.assign(y, { foto, maske, hazir: true }); redraw(); }, () => { y.hata = true; showToast('Araç fotoğrafı yüklenemedi, internetinizi kontrol edin'); });
+        return null;
+    }
+    const mesgul = () => { const G = gercekArac(), o = G && aracFoto[G.file]; return G ? Boolean(!o || (!o.hazir && !o.hata)) : engine().busy(); };
+    function sacBoya(G, f, duz) { // duz: aracSign'ın yan yüz çizimi
+        const W = canvas.width, H = canvas.height, k = f.foto.width / W, mc = makeCanvas(W, H), m = mc.getContext('2d', { willReadFrequently: true }); m.drawImage(f.maske, 0, 0, W, H);
+        const im = m.getImageData(0, 0, W, H), O = im.data, tw = duz.width, th = duz.height, S = duz.getContext('2d').getImageData(0, 0, tw, th).data, A = engine().araclar[state.arac.arac], tk = tw / A.boy, [vx, vy] = G.kacis, [ox, om, oz] = G.on, t0 = 1 / (vx - ox), [qx, qs, qy] = G.olcek;
+        for (let y = 0, o = 0; y < H; y++) {
+            const py = (y + 0.5) * k; let i = 1; while (i < G.yatik.length - 1 && G.yatik[i][0] < py) i++; const [a, b] = [G.yatik[i - 1], G.yatik[i]], kay = a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (py - a[0]) / (b[0] - a[0])));
+            for (let x = 0; x < W; x++, o += 4) {
+                const al = O[o + 2]; if (al < 2) { O[o + 3] = 0; continue; }
+                const d = vx - ((x + 0.5) * k - kay), ol = d / (vx - qx), X = om + (1 / d - t0) * oz, Y = (vy + (qy - vy) * ol - py) / (qs * ol);
+                const u = Math.max(0, Math.min(tw - 1.01, (X + A.boy / 2) * tk - 0.5)), v = Math.max(0, Math.min(th - 1.01, th - Y * tk - 0.5)), ix = u | 0, iy = v | 0, fx = u - ix, fy = v - iy, p = (iy * tw + ix) * 4, g = O[o] / 255, h = O[o + 1];
+                for (let c = 0; c < 3; c++) { const q = p + c, z = (S[q] * (1 - fx) + S[q + 4] * fx) * (1 - fy) + (S[q + tw * 4] * (1 - fx) + S[q + tw * 4 + 4] * fx) * fy; O[o + c] = z * g + (255 - z * g) * h / 255 + 20 * g * g * (1 - z / 255); }
+                O[o + 3] = al;
+            }
+        }
+        m.putImageData(im, 0, 0); return mc;
+    }
+    function drawRealVehicle(G) {
+        const s = state.arac, W = canvas.width, H = canvas.height, f = aracYukle(G); hit = null; ctx.fillStyle = '#20242c'; ctx.fillRect(0, 0, W, H); if (!f) return;
+        const c = currentSign(); if (sacOnbellek.key !== c.key + W) sacOnbellek = { key: c.key + W, sac: sacBoya(G, f, c.sign.yuz) };
+        ctx.drawImage(f.foto, 0, 0, W, H); if (surulen >= 1) ctx.drawImage(sacOnbellek.sac, 0, 0); else if (surulen > 0) { const w = Math.max(1, Math.round(W * surulen)); ctx.drawImage(sacOnbellek.sac, W - w, 0, w, H, W - w, 0, w, H); }
+        const tint = { 'Loş': '#7f8fb4', 'Karanlık': '#363f5e' }[s.ambient]; if (!tint) return;
+        ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = tint; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'lighter';
+        const k = W / f.foto.width; for (const [[x, y], r, renk] of [[G.far, 70, '255,240,205'], [G.stop, 34, '255,40,25']]) { const g = ctx.createRadialGradient(x * k, y * k, 0, x * k, y * k, r * k); g.addColorStop(0, `rgba(${renk},.85)`); g.addColorStop(0.18, `rgba(${renk},.4)`); g.addColorStop(1, `rgba(${renk},0)`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); } ctx.restore();
     }
     let signCache = { key: '' };
     function currentSign() { // yalnızca tabelanın kendisi değişince yeniden kurulur
@@ -770,7 +808,7 @@
         else if (ring !== edge) { if (edge === 'Yok' && ring !== 'Yok') play(hour, 1500, false, true); edge = ring; }
         else if (!show && hour !== null && hour !== target) play(hour, 1100, false);
         if (!show) { hour = target; return end; }
-        if (engine().busy() || !show.ready) { show.ready = !engine().busy(); return { level: show.from, on: show.intro ? 0 : 1, zoom: show.intro ? 1.09 : 1, wipe: show.intro ? 0 : 1, run: show.intro || show.ring ? 0 : 1 }; } // saat, ilk kare çizildikten sonra işler
+        if (engine().busy() || !show.ready) { show.ready = !mesgul(); return { level: show.from, on: show.intro ? 0 : 1, zoom: show.intro ? 1.09 : 1, wipe: show.intro ? 0 : 1, run: show.intro || show.ring ? 0 : 1 }; } // saat, ilk kare çizildikten sonra işler
         const now = performance.now(); if (!show.start) show.start = show.last = now;
         show.run += Math.min(90, now - show.last); show.last = now; // yavaş telefonda kareler atlanmaz, en çok üç katı sürer
         const t = Math.max(show.run / show.ms, (now - show.start) / show.ms / 3); if (t >= 1) { show = null; hour = target; return end; }
@@ -781,10 +819,10 @@
         return { level: hour, on: show.intro ? (t > 0.8 ? 1 : spark) : 1, zoom: show.intro ? 1 + 0.09 * (1 - ease(t)) : 1 };
     }
     function paint(clean) {
-        const s = state[mode], photo = usesPhoto(), H = photo ? Math.round(CW * photo.height / photo.width) : realScene() ? CW / 1.5 : CW * 0.75;
+        const s = state[mode], photo = usesPhoto(), H = photo ? Math.round(CW * photo.height / photo.width) : gercekArac() ? Math.round(CW * 548 / 970) : realScene() ? CW / 1.5 : CW * 0.75;
         if (canvas.width !== CW || canvas.height !== H) { canvas.width = CW; canvas.height = H; }
         ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, CW, H);
-        (mode === 'folyo' ? drawFolyo : fotoArac() ? drawVehiclePhoto : mode === 'arac' || (mode === 'totem' && !photo) ? drawOpen : drawSign)(clean);
+        (mode === 'folyo' ? drawFolyo : fotoArac() ? drawVehiclePhoto : gercekArac() ? () => drawRealVehicle(gercekArac()) : mode === 'arac' || (mode === 'totem' && !photo) ? drawOpen : drawSign)(clean);
         if (!clean && s.bg === PHOTO && !photo) hintText('Aşağıdan fotoğraf seçin');
         else if (!clean && byLogo(s) && !(mode === 'neon' ? neonGeometry() : kutuGeometry()).w) hintText(logos[mode] ? 'Logoda şekil bulunamadı, "Tersi"ni deneyin' : 'Aşağıdan logonuzu yükleyin');
     }
@@ -793,7 +831,7 @@
         frame = requestAnimationFrame(() => {
             frame = 0;
             try { paint(false); } catch (e) { console.error(e); showToast('Önizleme çizilemedi'); }
-            $('ds-loading').classList.toggle('hidden', !engine().busy());
+            $('ds-loading').classList.toggle('hidden', !mesgul());
             if (show && realScene() && !document.hidden) redraw(); // gösteri sürerken kare kare devam eder
         });
     }
@@ -899,12 +937,12 @@
         return Math.max(room, mode === 'kutu' ? Math.round((s.cutCap || s.height * 10) * 0.3) : mode === 'neon' && plateShape() !== 'Yazıyı Saran' ? 50 : 40);
     }
     let cutter = null, cutDrawing = null, cutRun = 0, cutLater = 0, cutSeen = false;
-    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=36').catch(e => { cutter = null; throw e; }));
+    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=37').catch(e => { cutter = null; throw e; }));
     function autoCap() { // tasarımdaki ölçünün mm karşılığı
         const s = state[mode];
         if (mode === 'neon') return { width: s.width * 10 };
         if (mode === 'kutu') return { cap: s.height * 10 };
-        if (YENI.includes(mode)) { const [w, h] = mode === 'arac' && s.bg !== PHOTO ? (([a, c, d, e]) => [d - a, e - c])(ARAC[s.arac].alan) : [s.width / 100, mode === 'totem' ? (s.govde === 'Direkli' ? Math.min(s.height - 40, s.kutuBoy) : Math.max(s.height * 0.8, s.height - 30)) / 100 : s.height / 100], k = 400 / Math.max(w, h); return { cap: Math.max(3, yuzey(makeCanvas(8, 8).getContext('2d'), s, [0, 0, w * k, h * k], { zemin: mode !== 'arac' || s.bg === PHOTO, oval: s.shape === 'Oval' }) / k * 1000) }; }
+        if (YENI.includes(mode)) { const [w, h] = mode === 'arac' && s.bg !== PHOTO ? (([a, c, d, e]) => [d - a, e - c])((GERCEK[s.arac] || ARAC[s.arac]).alan) : [s.width / 100, mode === 'totem' ? (s.govde === 'Direkli' ? Math.min(s.height - 40, s.kutuBoy) : Math.max(s.height * 0.8, s.height - 30)) / 100 : s.height / 100], k = 400 / Math.max(w, h); return { cap: Math.max(3, yuzey(makeCanvas(8, 8).getContext('2d'), s, [0, 0, w * k, h * k], { zemin: mode !== 'arac' || s.bg === PHOTO, oval: s.shape === 'Oval' }) / k * 1000) }; }
         const b = makeBlock(s.text, s.font, 'center', false);
         return { cap: b.w ? b.cap * Math.min(s.width * 9.2 / b.w, s.height * COVERAGE[s.cover][1] * 10 * textFit(s) / b.h) * s.textSize / 100 : 100 };
     }
@@ -1114,7 +1152,7 @@
         persistData(); switchTab('orders'); showToast('Siparişlere aktarıldı');
     }
     async function shareImage() {
-        if (!ready || engine().busy()) { showToast('Önizleme henüz hazırlanıyor'); return; }
+        if (!ready || mesgul()) { showToast('Önizleme henüz hazırlanıyor'); return; }
         paint(true);
         const out = makeCanvas(canvas.width, canvas.height + 64), c = out.getContext('2d');
         c.fillStyle = '#0d0f14'; c.fillRect(0, 0, out.width, out.height); c.drawImage(canvas, 0, 0);
@@ -1158,10 +1196,11 @@
     // Tanıtım görseli ve videosu (sosyal.js): sahnenin istenen anı, ölçü yazısı olmadan. an: 0-1; Neon ve çizim sahnelerde sönük ve yanık iki hal arasında geçilir
     async function promo() {
         const m = mode, s = state[m], old = { ...s }, keep = c => { const o = makeCanvas(c.width, c.height); o.getContext('2d').drawImage(c, 0, 0); return o; };
-        const settle = async () => { for (let i = 0; i < 200; i++) { paint(true); if (!engine().busy()) break; await new Promise(r => setTimeout(r, 60)); } paint(true); return canvas; };
+        const settle = async () => { for (let i = 0; i < 200; i++) { paint(true); if (!mesgul()) break; await new Promise(r => setTimeout(r, 60)); } paint(true); return canvas; };
         const wake = () => { bare = false; forced = null; Object.assign(s, old); redraw(); };
         bare = true;
         try {
+            if (gercekArac()) { const lit = keep(await settle()); return { lit, box: [canvas.width * 0.62, canvas.height * 0.1, canvas.width * 0.36, canvas.height * 0.46], wake: () => { surulen = 1; wake(); }, draw(t) { const q = Math.min(1, Math.max(0, (t - 0.12) / 0.6)); surulen = q * q * (3 - 2 * q); paint(true); return canvas; } }; } // önce boş araç, sonra kaplama arkadan öne geçer
             if (m === 'arac') { const lit = keep(await settle()), son = s.angle, doner = !usesPhoto(); let sure = 0, sira = 0; return { lit, box: null, wake, draw(t) { if (doner && (sure < 150 || t >= 1 || sira++ % 3 === 0)) { const bas = performance.now(); /* yavaş telefonda üç karede bir çizilir, video uzamaz */ const q = Math.min(1, t * 1.02); s.angle = son + (son > 0 ? -1 : 1) * 40 * (1 - q * q * (3 - 2 * q)); paint(true); sure = performance.now() - bas; } return doner ? canvas : lit; } }; }
             const real = Boolean(realScene()); if (s.ambient === 'Aydınlık') s.ambient = 'Loş'; if (m === 'neon') s.power = 'Açık';
             const target = HOURS[s.ambient], ease = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, spark = t => t >= 0.8 ? 1 : [[0.5, 0], [0.54, 0.7], [0.59, 0.05], [0.66, 0.85], [0.7, 0.3], [0.76, 0.9]].reduce((v, [a, b]) => t >= a ? b : v, 0);
@@ -1176,12 +1215,12 @@
     // Teklif istekleri ve müşteri sayfası için dışarı açılan kısım
     window.Tasarim = {
         snapshot() { // PDF için ölçülü, işaretsiz görüntü
-            if (!ready || engine().busy()) return null;
+            if (!ready || mesgul()) return null;
             paint(true); const c = makeCanvas(canvas.width, canvas.height); c.getContext('2d').drawImage(canvas, 0, 0); redraw(); return c;
         },
         title: () => projectName.trim(),
         malzemeler: () => [['Neon LED', 'm'], ...Object.keys(LIGHTS).map(l => [`Neon LED, ${l}`, 'm']), ['Şerit LED', 'm'], ['Pleksi', 'm²'], ['Pleksi, Şeffaf Kontur', 'm²'], ['Pleksi, Şeffaf Dikdörtgen', 'm²'], ['Pleksi, Siyah Dikdörtgen', 'm²'], ['Trafo', 'adet'], ['Adaptör', 'adet'], ['Kutu harf', 'adet'], ['Kompozit panel', 'm²'], ...FILMS.map(f => [f, 'm²']), ['Baskılı araç folyosu', 'm²'], ['Kasa profili', 'm'], ['İç aydınlatma', 'm²'], ['Baskılı yüz', 'm²']], // stokta önerilen adlar
-        promo: () => (!ready || engine().busy() ? null : promo()), size: () => cost.size, label: () => MODES[mode].label,
+        promo: () => (!ready || mesgul() ? null : promo()), size: () => cost.size, label: () => MODES[mode].label,
         mode(m) { if (!MODES[m] || m === mode) return; mode = m; if (opened) { renderControls(); redraw(); } }, // öbür ürünlerin ayarları kalır
         get() {
             cost = calculate();
@@ -1244,10 +1283,10 @@
         canvas.onpointerdown = startDrag; canvas.onpointermove = moveDrag; canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
         renderControls();
         await Promise.allSettled([...Object.entries(FONTS), ['Inter', 700]].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Aşğıİ')));
-        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=36'; j.onload = j.onerror = r; document.head.append(j); });
+        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=37'; j.onload = j.onerror = r; document.head.append(j); });
         if (window.Neon) await Neon.acilis; // ağır 3B hazırlık açılış animasyonunu takmasın
         if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor.' + (CUSTOMER ? ' Yazı ve ölçüyü seçip yine de teklif alabilirsiniz.' : ' Fiyat hesabını kullanabilirsiniz.') : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
         ready = true; if (realScene() !== drawnScene) renderControls(); else renderSums(); redraw();
-        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=36', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
+        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=37', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
     };
 })();

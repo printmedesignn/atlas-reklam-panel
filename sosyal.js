@@ -19,15 +19,16 @@
     }
     const yazi = (c, t, x, y, boy, kalin, renk, en) => { c.fillStyle = renk; do c.font = `${kalin} ${boy}px Inter, sans-serif`; while (c.measureText(t).width > en && --boy > 14); c.fillText(t, x, y); };
     function marka(c, x, y, k) { if (logo) { c.save(); kose(c, x, y, 84 * k, 84 * k, 20 * k); c.clip(); c.drawImage(logo, x, y, 84 * k, 84 * k); c.restore(); } c.textAlign = 'left'; yazi(c, 'ATLAS REKLAM', x + 104 * k, y + 40 * k, 38 * k, 800, '#fff', 600 * k); yazi(c, 'Düzce • Sakarya', x + 104 * k, y + 76 * k, 26 * k, 500, '#cbd5e1', 600 * k); }
-    function kare(im, urun) {
+    function kare(im, urun, odak) {
         const W = 1080, H = 1080, cv = tuval(W, H), c = cv.getContext('2d'); zemin(c, W, H, im);
-        marka(c, 48, 44, 1); doldur(c, im, 48, 172, 984, 700, 28);
+        marka(c, 48, 44, 1); doldur(c, im, 48, 172, 984, 700, 28, ...orta(odak));
         c.textAlign = 'left'; yazi(c, urun, 48, 956, 50, 800, '#f59e0b', 984); yazi(c, `Kendi tabelanı tasarla: ${SITE}`, 48, 1016, 32, 600, '#e2e8f0', 984); return cv;
     }
     // Hikaye: Instagram'ın üst ve alt düğmeleri için 250 pikselden fazla boşluk kalır
+    const orta = o => [o && o[3] ? (0.5 + o[0]) / 2 : 0.5, 0.5, 1]; // araçta kırpma yazıya doğru kayar, yazı kesilmez
     function hikaye(im, urun, odak, cv = tuval(1080, 1920)) {
         const W = 1080, H = 1920, c = cv.getContext('2d'); c.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0); zemin(c, W, H, im);
-        marka(c, 60, 270, 1.15); doldur(c, im, 48, 420, 984, odak ? 656 : 1018, 32); // totem dik durduğu için tek büyük resim olur
+        marka(c, 60, 270, 1.15); doldur(c, im, 48, 420, 984, odak ? 656 : 1018, 32, ...orta(odak)); // totem dik durduğu için tek büyük resim olur
         if (odak) { const [ox, oy, en] = odak; doldur(c, im, 48, 1108, 984, 330, 32, ox, oy, Math.max(1.15, Math.min(2.4, 1 / Math.max(0.42, en)))); } // yakından
         c.textAlign = 'left'; yazi(c, urun, 60, 1530, 62, 800, '#f59e0b', 960); yazi(c, 'Kendi tabelanı tasarla', 60, 1590, 38, 600, '#fff', 960); yazi(c, SITE, 60, 1642, 38, 600, '#e2e8f0', 960); return cv;
     }
@@ -43,7 +44,7 @@
     }
     async function video(p, urun, odak, say) {
         const cv = tuval(1080, 1920); let ayar = await kodek(cv.width, cv.height); if (!ayar) { cv.width = 720; cv.height = 1280; ayar = await kodek(720, 1280); } if (!ayar) return null;
-        const { Muxer, ArrayBufferTarget } = await import('./motor/mp4.js?v=37'), hedef = new ArrayBufferTarget(), kap = new Muxer({ target: hedef, fastStart: 'in-memory', video: { codec: ayar.codec.startsWith('avc') ? 'avc' : 'vp9', width: cv.width, height: cv.height, frameRate: FPS } });
+        const { Muxer, ArrayBufferTarget } = await import('./motor/mp4.js?v=38'), hedef = new ArrayBufferTarget(), kap = new Muxer({ target: hedef, fastStart: 'in-memory', video: { codec: ayar.codec.startsWith('avc') ? 'avc' : 'vp9', width: cv.width, height: cv.height, frameRate: FPS } });
         let hata = null; const enc = new VideoEncoder({ output: (parca, ek) => kap.addVideoChunk(parca, ek), error: e => { hata = e; } }); enc.configure(ayar);
         const n = Math.round(FPS * SURE), hareket = Math.round(FPS * 3.6);
         for (let i = 0; i < n; i++) {
@@ -58,12 +59,12 @@
         if (mesgul) return; const d = Tasarim.get(), iptal = Tasarim.promo(); if (!iptal) { showToast('Önizleme henüz hazırlanıyor'); return; }
         mesgul = true; const eski = b.textContent; b.textContent = 'Hazırlanıyor…'; let p = null;
         try {
-            p = await iptal; await logoYukle(); const urun = LAFLAR[d.mode], W = p.lit.width, H = p.lit.height, odak = d.mode === 'totem' ? null : d.mode === 'arac' && !p.box ? [0.57, 0.47, 0.6] : p.box ? [(p.box[0] + p.box[2] / 2) / W, (p.box[1] + p.box[3] / 2) / H, p.box[2] / W] : [0.5, 0.45, 0.9], ad = `atlas-${d.mode}-${tur}-${localDate()}`;
+            p = await iptal; await logoYukle(); const urun = LAFLAR[d.mode], W = p.lit.width, H = p.lit.height, odak = d.mode === 'totem' ? null : d.mode === 'arac' && !p.box ? [0.57, 0.47, 0.6] : p.box ? [(p.box[0] + p.box[2] / 2) / W, (p.box[1] + p.box[3] / 2) / H, p.box[2] / W, d.mode === 'arac'] : [0.5, 0.45, 0.9], ad = `atlas-${d.mode}-${tur}-${localDate()}`;
             if (tur === 'video') {
                 const v = await video(p, urun, odak, y => { b.textContent = `Video %${y}`; }); p.wake(); p = null;
                 if (!v) { showToast('Bu tarayıcı video yapamıyor. Chrome ile deneyin ya da "Hikaye"yi seçin.'); return; } hazir(v, `${ad}.mp4`, 'video/mp4'); return;
             }
-            const cv = tur === 'kare' ? kare(p.lit, urun) : hikaye(p.lit, urun, odak); p.wake(); p = null;
+            const cv = tur === 'kare' ? kare(p.lit, urun, odak) : hikaye(p.lit, urun, odak); p.wake(); p = null;
             await ver(await new Promise(r => cv.toBlob(r, 'image/jpeg', 0.92)), `${ad}.jpg`, 'image/jpeg');
         } catch (e) { console.error(e); showToast('Hazırlanamadı, tekrar deneyin'); } finally { if (p) p.wake(); mesgul = false; b.textContent = eski; }
     }

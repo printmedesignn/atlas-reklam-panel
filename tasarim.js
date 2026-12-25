@@ -52,12 +52,16 @@
     const onRealShop = s => REAL_SHOPS.includes(s.bg) && (s.layout !== 'Dikey' || s.kaynak === 'Logom');
 
     // Işıklı kutu, totem ve araçta yüzey baskısı: yazı, görsel, zemin ve süs aynı ayarlarla yapılır
-    const SHAPES = { 'Dikdörtgen': 'rect', 'Yuvarlak Köşe': 'round', 'Oval': 'oval' }, CASES = { 'Gri': '#85898f', 'Siyah': '#17181b', 'Beyaz': '#eceded', 'Antrasit': '#35383d', 'Altın': '#b98b3a' }, SUS = ['Düz', 'Alt Şerit', 'Dalga', 'Çapraz', 'Geçişli'];
+    const SHAPES = { 'Dikdörtgen': 'rect', 'Yuvarlak Köşe': 'round', 'Oval': 'oval' }, CASES = { 'Gri': '#85898f', 'Siyah': '#17181b', 'Beyaz': '#eceded', 'Antrasit': '#35383d', 'Altın': '#b98b3a' }, SUS = ['Düz', 'Alt Şerit', 'Çift Şerit', 'Dalga', 'Çapraz', 'Yay', 'Geometrik', 'Noktalı', 'Geçişli'], ALTTA = ['Alt Şerit', 'Çift Şerit', 'Dalga'], YANDA = ['Çapraz', 'Yay', 'Geometrik', 'Noktalı']; // ALTTA, YANDA: yazı süse binmesin diye yer ayrılanlar
     // Araçların yan yüzü (sahne3d.js ile aynı ölçüler): alan yazının yeri, tam = tam giydirmede kaplanan toplam m²
     const ARAC = { 'Panelvan': { boy: 5.4, alan: [-0.42, 1.02, 2.42, 2.2], tam: 23 }, 'Hafif Ticari': { boy: 4.4, alan: [-0.02, 0.78, 1.98, 1.62], tam: 15 }, 'Kamyonet': { boy: 6, alan: [-0.86, 0.98, 2.96, 3.02], tam: 26 } };
     // Gerçek araç fotoğrafı. maske: kırmızı gölge, yeşil parlama, mavi boyalı sac. kacis: çizgilerin birleştiği nokta, on: ön tekerleğin yeri ve modeldeki yeri,
+    // en: ölçülerin alındığı genişlik, ters: ön taraf sağda, yuz: süsün yayıldığı yer, dort: kasanın dört köşesi (düz yüz, öbür ölçüler gerekmez),
     // olcek: x noktasında bir metrenin boyu ve zemin, yatik: sacın yukarı doğru içe yatışı [y, kayma] (hepsi fotoğraf pikseli)
-    const GERCEK = { 'Hafif Ticari': { file: 'arac_hafif', kacis: [2700, 180], on: [470, -1.38, 28563], olcek: [700, 240, 498], yatik: [[60, -41], [100, -28], [150, -14], [233, -6], [262, 0], [548, 0]], alan: [0.13, 1.04, 1.86, 1.72], kasa: [0.15, 0.3, 2.3, 2.2], far: [345, 318], stop: [924, 268] } };
+    const GERCEK = {
+        'Panelvan': { file: 'arac_panelvan', en: 588, oran: 618 / 1176, ters: true, kacis: [-950, 105], on: [76, -1.52, 15760], olcek: [216, 112, 263], yatik: [[45, 8.5], [85, 2.4], [130, 0], [208, -1], [309, -1]], alan: [-1.92, 1.17, 0.22, 1.84], kasa: [-2.7, 0.1, 0.33, 2.5], yuz: [-2.35, 0.48, 2.7, 2], far: [[446, 153]], stop: [[33, 100]], odak: [0.06, 0.12, 0.34, 0.4] },
+        'Kamyonet': { file: 'arac_kamyonet', en: 1200, oran: 2 / 3, dort: [[285.5, 291], [776.5, 63.5], [797, 515], [267, 557]], stop: [[803, 661], [965, 650]], odak: [0.22, 0.15, 0.45, 0.55] },
+        'Hafif Ticari': { file: 'arac_hafif', en: 970, oran: 548 / 970, kacis: [2700, 180], on: [470, -1.38, 28563], olcek: [700, 240, 498], yatik: [[60, -41], [100, -28], [150, -14], [233, -6], [262, 0], [548, 0]], alan: [0.13, 1.04, 1.86, 1.72], kasa: [0.15, 0.3, 2.3, 2.2], yuz: [-2.2, 0.24, 2.5, 1.86], far: [[345, 318]], stop: [[924, 268]], odak: [0.62, 0.1, 0.36, 0.46] } };
     const baski = (label, def, base, ink, zemin = () => true) => [
         { kind: 'image', key: 'design', label: 'Logo veya görsel (isteğe bağlı)' }, when(chips('fit', 'Görsel yerleşimi', ['Logo', 'Tüm Yüzey'], 'Logo'), () => Boolean(prints[mode])),
         text('text', `${label} (alt satır için Enter)`, def), fontCtl('Montserrat'), color('ink', 'Yazı rengi', PAINTS, ink), when(color('base', 'Zemin rengi', PAINTS, base), zemin),
@@ -389,13 +393,19 @@
         if (zemin && !isik) {
             c.fillStyle = PAINTS[s.base]; c.fillRect(X, Y, W, H); c.save(); c.beginPath(); c.rect(X, Y, W, H); c.clip(); c.fillStyle = PAINTS[s.renk2];
             if (s.sus === 'Alt Şerit') c.fillRect(X, Y + H * 0.84, W, H * 0.16);
+            if (s.sus === 'Çift Şerit') { c.fillRect(X, Y + H * 0.8, W, H * 0.035); c.fillRect(X, Y + H * 0.865, W, H * 0.135); }
+            if (YANDA.includes(s.sus) && s.sus !== 'Çapraz') { const e = egik(W, H), S = X + W; // sağ uçta
+                if (s.sus === 'Yay') for (const [d, a] of [[e * 0.16, 0.4], [0, 1]]) { c.globalAlpha = a; c.beginPath(); c.ellipse(S + e * 0.35, Y + H * 0.62, e * 1.2 + d, H * 0.95 + d, 0, 0, 7); c.fill(); }
+                if (s.sus === 'Geometrik') { const h = H / 4, w = e * 0.235; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) for (let t = 0; t < 2; t++) { const n = (i * 7 + j * 5 + t * 3) % 6, a = [1, 0.75, 0.5, 0.85, 0.3, 0.6][n] * (j < 3 ? 1 : n % 2); if (!a) continue; const x1 = S - j * w, x0 = x1 - w, y0 = Y + i * h; c.globalAlpha = a; c.beginPath(); if (t) { c.moveTo(x1, y0); c.lineTo(x1, y0 + h); c.lineTo(x0, y0 + h / 2); } else { c.moveTo(x0, y0 - h / 2); c.lineTo(x0, y0 + h / 2); c.lineTo(x1, y0); } c.fill(); } }
+                if (s.sus === 'Noktalı') { const q = Math.min(e / 7, H / 9), n = Math.ceil(e / q); for (let j = 0; j <= n; j++) for (let y = Y - q; y < Y + H + q; y += q) { c.beginPath(); c.arc(S - j * q, y + (j % 2 ? q / 2 : 0), q * 0.66 * (1 - j / (n + 1)), 0, 7); c.fill(); } }
+            }
             if (s.sus === 'Dalga') for (const [k, a] of [[0.7, 0.45], [0.78, 1]]) { c.globalAlpha = a; c.beginPath(); c.moveTo(X, Y + H * (k + 0.1)); c.bezierCurveTo(X + W * 0.3, Y + H * (k - 0.14), X + W * 0.6, Y + H * (k + 0.24), X + W, Y + H * (k - 0.06)); c.lineTo(X + W, Y + H); c.lineTo(X, Y + H); c.fill(); }
             if (s.sus === 'Çapraz') { const e = egik(W, H); for (const [d, a] of [[0, 1], [e * 0.22, 0.45]]) { c.globalAlpha = a; c.beginPath(); c.moveTo(X + W - e - d, Y + H); c.lineTo(X + W - e * 0.35 - d, Y); c.lineTo(d ? X + W - e * 0.35 - d * 0.35 : X + W, Y); c.lineTo(d ? X + W - e - d * 0.35 : X + W, Y + H); c.fill(); } }
             if (s.sus === 'Geçişli') { const g = c.createLinearGradient(X, Y, X + W * 0.4, Y + H); g.addColorStop(0, PAINTS[s.renk2] + '00'); g.addColorStop(1, PAINTS[s.renk2]); c.fillStyle = g; c.fillRect(X, Y, W, H); }
             c.restore();
         }
         if (tam && !isik) { const k = Math.max(W / im.width, H / im.height); c.save(); c.beginPath(); c.rect(X, Y, W, H); c.clip(); c.drawImage(im, X + (W - im.width * k) / 2, Y + (H - im.height * k) / 2, im.width * k, im.height * k); c.restore(); }
-        const pay = Math.min(W, H) * (oval ? 0.17 : 0.09), alt = zemin && ['Alt Şerit', 'Dalga'].includes(s.sus) ? H * 0.17 : 0; let x = X + pay, y = Y + pay, w = W - pay * 2, h = H - pay * 2 - alt; if (alt) h += pay * 0.5; if (zemin && s.sus === 'Çapraz') w -= egik(W, H) * 1.1 - pay * 0.4;
+        const pay = Math.min(W, H) * (oval ? 0.17 : 0.09), alt = zemin && ALTTA.includes(s.sus) ? H * 0.17 : 0; let x = X + pay, y = Y + pay, w = W - pay * 2, h = H - pay * 2 - alt; if (alt) h += pay * 0.5; if (zemin && YANDA.includes(s.sus)) w -= egik(W, H) * 1.1 - pay * 0.4;
         const b = makeBlock(s.text, s.font, 'center', false), sub = s.altText.trim();
         if (im && !tam) { // logo: geniş yüzde solda, dik yüzde üstte
             const yalniz = !b.w && !sub, yan = w > h * 1.5, bw = yalniz ? w : yan ? w * 0.3 : w, bh = yalniz || yan ? h : h * 0.4, k = Math.min(bw / im.width, bh / im.height); c.drawImage(im, x + (bw - im.width * k) / 2, y + (bh - im.height * k) / 2, im.width * k, im.height * k);
@@ -422,11 +432,14 @@
         return { sign: { totem: true, w, h, boxH, direk, depth: s.depth / 100, shape: 'rect', edge: CASES[s.edge], ...yuzler(s, w, boxH), lit: s.lit === 'Işıksız' ? '' : 'yazi', color: PAINTS[s.base] }, w, h };
     }
     function aracSign() { // yan yüzün boyası: araç rengi, kaplama, yazı ve sac ek yerleri
-        const s = state.arac, G = GERCEK[s.arac], A = engine().araclar[s.arac], W = 2048, k = W / A.boy, H = Math.round(3.2 * k), yuz = makeCanvas(W, H), c = yuz.getContext('2d'), X = x => (x + A.boy / 2) * k, Y = y => H - y * k, [x0, y0, x1, y1] = G ? G.alan : A.alan, R = [X(x0), Y(y1), (x1 - x0) * k, (y1 - y0) * k], tam = s.cover === 'Tam Giydirme', [t0, u0, t1, u1] = A.kasa || [-A.boy / 2, G ? 0.24 : 0, A.boy / 2 + (G ? 0.3 : 0), A.yuk], T = [X(t0), Y(u1), (t1 - t0) * k, (u1 - u0) * k]; // T: süsün yayıldığı yüz
-        if (s.sus === 'Çapraz' && s.cover !== 'Yalnız Yazı') R[2] = (tam ? T[0] + T[2] : X(x1)) - egik(...(tam ? [T[2], T[3]] : [R[2], R[3]])) * 0.95 - R[0];
+        const s = state.arac, G = GERCEK[s.arac], A = engine().araclar[s.arac], W = 2048, k = W / A.boy, H = Math.round(3.2 * k), yuz = makeCanvas(W, H), c = yuz.getContext('2d'), X = x => (x + A.boy / 2) * k, Y = y => H - y * k, [x0, y0, x1, y1] = G && G.alan || A.alan, R = [X(x0), Y(y1), (x1 - x0) * k, (y1 - y0) * k], tam = s.cover === 'Tam Giydirme', [t0, u0, t1, u1] = G && G.yuz || A.kasa || [-A.boy / 2, 0, A.boy / 2, A.yuk], T = [X(t0), Y(u1), (t1 - t0) * k, (u1 - u0) * k]; // T: süsün yayıldığı yüz
+        // ters: ön taraf sağdaysa süs arkaya, yani sola gelsin diye aynalanır (yazı ve görsel aynalanmaz)
+        const zemin = (o, [a, b, w, h]) => { const ayna = G && G.ters && !(prints.arac && s.fit === 'Tüm Yüzey'); if (ayna) { c.save(); c.translate(a * 2 + w, 0); c.scale(-1, 1); } yuzey(c, o, [a, b, w, h]); if (ayna) c.restore(); };
+        const [ka, kb, kd, ke] = G && G.kasa || [x0 - 0.06, y0 - 0.06, x1 + 0.06, y1 + 0.06], Z = tam ? T : [X(ka), Y(ke), (kd - ka) * k, (ke - kb) * k];
+        if (YANDA.includes(s.sus) && s.cover !== 'Yalnız Yazı') { const e = egik(Z[2], Z[3]) * 0.95, sag = R[0] + R[2]; if (G && G.ters) { R[0] = Math.max(R[0], Z[0] + e); R[2] = sag - R[0]; } else R[2] = Math.min(sag, Z[0] + Z[2] - e) - R[0]; }
         c.fillStyle = PAINTS[s.boya]; c.fillRect(0, 0, W, H);
-        if (tam) { const yaz = { ...s, text: '', altText: '' }, im = prints.arac; if (im && s.fit !== 'Tüm Yüzey') prints.arac = null; c.fillStyle = PAINTS[s.base]; c.fillRect(0, 0, W, H); yuzey(c, yaz, T); prints.arac = im; }
-        else if (s.cover === 'Arka Kısım') { const pay = A.kasa ? 0.06 : 0.1, [a, b, d, e] = G ? G.kasa : [x0 - pay, y0 - pay, x1 + pay, y1 + pay], im = prints.arac; if (s.fit !== 'Tüm Yüzey') prints.arac = null; yuzey(c, { ...s, text: '', altText: '' }, [X(a), Y(e), (d - a) * k, (e - b) * k]); prints.arac = im; } // logo zeminde değil, yazının yanında çizilir
+        if (tam) { const yaz = { ...s, text: '', altText: '' }, im = prints.arac; if (im && s.fit !== 'Tüm Yüzey') prints.arac = null; c.fillStyle = PAINTS[s.base]; c.fillRect(0, 0, W, H); zemin(yaz, T); prints.arac = im; }
+        else if (s.cover === 'Arka Kısım') { const im = prints.arac; if (s.fit !== 'Tüm Yüzey') prints.arac = null; zemin({ ...s, text: '', altText: '' }, Z); prints.arac = im; } // logo zeminde değil, yazının yanında çizilir
         const ust = prints.arac && s.fit === 'Tüm Yüzey' ? prints.arac : null; if (ust) prints.arac = null; yuzey(c, { ...s, sus: s.cover === 'Yalnız Yazı' ? 'Düz' : s.sus }, R, { zemin: false }); if (ust) prints.arac = ust;
         if (G) return { sign: { arac: s.arac, yuz }, w: A.boy, h: A.yuk }; // fotoğrafta kapı çizgileri zaten var
         const cizgi = (pts, w = 0.009, a = 0.6) => { c.strokeStyle = `rgba(8,9,11,${a})`; c.lineWidth = w * k; c.lineJoin = 'round'; c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(X(x), Y(y)) : c.moveTo(X(x), Y(y)))); c.stroke(); }, kol = (x, y) => { c.fillStyle = 'rgba(10,11,13,.85)'; roundRect(c, X(x), Y(y), 0.17 * k, 0.045 * k, 0.02 * k); c.fill(); };
@@ -459,13 +472,14 @@
     }
     const mesgul = () => { const G = gercekArac(), o = G && aracFoto[G.file]; return G ? Boolean(!o || (!o.hazir && !o.hata)) : engine().busy(); };
     function sacBoya(G, f, duz) { // duz: aracSign'ın yan yüz çizimi
-        const W = canvas.width, H = canvas.height, k = f.foto.width / W, mc = makeCanvas(W, H), m = mc.getContext('2d', { willReadFrequently: true }); m.drawImage(f.maske, 0, 0, W, H);
-        const im = m.getImageData(0, 0, W, H), O = im.data, tw = duz.width, th = duz.height, S = duz.getContext('2d').getImageData(0, 0, tw, th).data, A = engine().araclar[state.arac.arac], tk = tw / A.boy, [vx, vy] = G.kacis, [ox, om, oz] = G.on, t0 = 1 / (vx - ox), [qx, qs, qy] = G.olcek;
+        const W = canvas.width, H = canvas.height, k = G.en / W, mc = makeCanvas(W, H), m = mc.getContext('2d', { willReadFrequently: true }); m.drawImage(f.maske, 0, 0, W, H);
+        const im = m.getImageData(0, 0, W, H), O = im.data, tw = duz.width, th = duz.height, S = duz.getContext('2d').getImageData(0, 0, tw, th).data, A = engine().araclar[state.arac.arac], tk = tw / A.boy, T = G.dort && kareye(G.dort), K = A.kasa, [vx, vy] = G.kacis || [], [ox, om, oz] = G.on || [], t0 = 1 / (vx - ox), [qx, qs, qy] = G.olcek || [], yatik = G.yatik || [[0, 0], [1, 0]];
         for (let y = 0, o = 0; y < H; y++) {
-            const py = (y + 0.5) * k; let i = 1; while (i < G.yatik.length - 1 && G.yatik[i][0] < py) i++; const [a, b] = [G.yatik[i - 1], G.yatik[i]], kay = a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (py - a[0]) / (b[0] - a[0])));
+            const py = (y + 0.5) * k; let i = 1; while (i < yatik.length - 1 && yatik[i][0] < py) i++; const [a, b] = [yatik[i - 1], yatik[i]], kay = a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (py - a[0]) / (b[0] - a[0])));
             for (let x = 0; x < W; x++, o += 4) {
                 const al = O[o + 2]; if (al < 2) { O[o + 3] = 0; continue; }
-                const d = vx - ((x + 0.5) * k - kay), ol = d / (vx - qx), X = om + (1 / d - t0) * oz, Y = (vy + (qy - vy) * ol - py) / (qs * ol);
+                let X, Y; if (T) { const px = (x + 0.5) * k, w = T[6] * px + T[7] * py + T[8]; X = K[0] + (T[0] * px + T[1] * py + T[2]) / w * (K[2] - K[0]); Y = K[3] - (T[3] * px + T[4] * py + T[5]) / w * (K[3] - K[1]); }
+                else { const d = vx - ((x + 0.5) * k - kay), ol = d / (vx - qx); X = om + (1 / d - t0) * oz; Y = (vy + (qy - vy) * ol - py) / (qs * ol); }
                 const u = Math.max(0, Math.min(tw - 1.01, (X + A.boy / 2) * tk - 0.5)), v = Math.max(0, Math.min(th - 1.01, th - Y * tk - 0.5)), ix = u | 0, iy = v | 0, fx = u - ix, fy = v - iy, p = (iy * tw + ix) * 4, g = O[o] / 255, h = O[o + 1];
                 for (let c = 0; c < 3; c++) { const q = p + c, z = (S[q] * (1 - fx) + S[q + 4] * fx) * (1 - fy) + (S[q + tw * 4] * (1 - fx) + S[q + tw * 4 + 4] * fx) * fy; O[o + c] = z * g + (255 - z * g) * h / 255 + 20 * g * g * (1 - z / 255); }
                 O[o + 3] = al;
@@ -476,10 +490,10 @@
     function drawRealVehicle(G) {
         const s = state.arac, W = canvas.width, H = canvas.height, f = aracYukle(G); hit = null; ctx.fillStyle = '#20242c'; ctx.fillRect(0, 0, W, H); if (!f) return;
         const c = currentSign(); if (sacOnbellek.key !== c.key + W) sacOnbellek = { key: c.key + W, sac: sacBoya(G, f, c.sign.yuz) };
-        ctx.drawImage(f.foto, 0, 0, W, H); if (surulen >= 1) ctx.drawImage(sacOnbellek.sac, 0, 0); else if (surulen > 0) { const w = Math.max(1, Math.round(W * surulen)); ctx.drawImage(sacOnbellek.sac, W - w, 0, w, H, W - w, 0, w, H); }
+        ctx.drawImage(f.foto, 0, 0, W, H); if (surulen >= 1) ctx.drawImage(sacOnbellek.sac, 0, 0); else if (surulen > 0) { const w = Math.max(1, Math.round(W * surulen)); const x = G.ters ? 0 : W - w; ctx.drawImage(sacOnbellek.sac, x, 0, w, H, x, 0, w, H); }
         const tint = { 'Loş': '#7f8fb4', 'Karanlık': '#363f5e' }[s.ambient]; if (!tint) return;
         ctx.save(); ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = tint; ctx.fillRect(0, 0, W, H); ctx.globalCompositeOperation = 'lighter';
-        const k = W / f.foto.width; for (const [[x, y], r, renk] of [[G.far, 70, '255,240,205'], [G.stop, 34, '255,40,25']]) { const g = ctx.createRadialGradient(x * k, y * k, 0, x * k, y * k, r * k); g.addColorStop(0, `rgba(${renk},.85)`); g.addColorStop(0.18, `rgba(${renk},.4)`); g.addColorStop(1, `rgba(${renk},0)`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); } ctx.restore();
+        const k = W / G.en, b = W / 970; for (const [[x, y], r, renk] of [...(G.far || []).map(q => [q, 70, '255,240,205']), ...G.stop.map(q => [q, 34, '255,40,25'])]) { const g = ctx.createRadialGradient(x * k, y * k, 0, x * k, y * k, r * b); g.addColorStop(0, `rgba(${renk},.85)`); g.addColorStop(0.18, `rgba(${renk},.4)`); g.addColorStop(1, `rgba(${renk},0)`); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); } ctx.restore();
     }
     let signCache = { key: '' };
     function currentSign() { // yalnızca tabelanın kendisi değişince yeniden kurulur
@@ -578,13 +592,16 @@
         return cv;
     }
     // 4 noktaya perspektif yerleştirme (ters eşleme, çift doğrusal örnekleme)
-    function warp(src, q, add) { // add: ışık olarak eklenir
-        const [[x0, y0], [x1, y1], [x2, y2], [x3, y3]] = q;
+    function kareye([[x0, y0], [x1, y1], [x2, y2], [x3, y3]]) { // dört köşeyi birim kareye çeviren dönüşüm
         const dx1 = x1 - x2, dx2 = x3 - x2, sx = x0 - x1 + x2 - x3, dy1 = y1 - y2, dy2 = y3 - y2, sy = y0 - y1 + y2 - y3;
-        const det = dx1 * dy2 - dx2 * dy1; if (Math.abs(det) < 1) return;
+        const det = dx1 * dy2 - dx2 * dy1; if (Math.abs(det) < 1) return null;
         const g = (sx * dy2 - dx2 * sy) / det, h = (dx1 * sy - sx * dy1) / det;
         const a = x1 - x0 + g * x1, b = x3 - x0 + h * x3, c = x0, d = y1 - y0 + g * y1, e = y3 - y0 + h * y3, f = y0;
         const A = e - f * h, B = c * h - b, C = b * f - c * e, D = f * g - d, E = a - c * g, F = c * d - a * f, G = d * h - e * g, I = b * g - a * h, J = a * e - b * d;
+        return [A, B, C, D, E, F, G, I, J];
+    }
+    function warp(src, q, add) { // add: ışık olarak eklenir
+        const donus = kareye(q); if (!donus) return; const [A, B, C, D, E, F, G, I, J] = donus;
         const W = canvas.width, H = canvas.height, xs = q.map(p => p[0]), ys = q.map(p => p[1]);
         const L = Math.max(0, Math.floor(Math.min(...xs))), R = Math.min(W, Math.ceil(Math.max(...xs)) + 1), T = Math.max(0, Math.floor(Math.min(...ys))), Bt = Math.min(H, Math.ceil(Math.max(...ys)) + 1);
         if (R <= L || Bt <= T) return;
@@ -819,7 +836,7 @@
         return { level: hour, on: show.intro ? (t > 0.8 ? 1 : spark) : 1, zoom: show.intro ? 1 + 0.09 * (1 - ease(t)) : 1 };
     }
     function paint(clean) {
-        const s = state[mode], photo = usesPhoto(), H = photo ? Math.round(CW * photo.height / photo.width) : gercekArac() ? Math.round(CW * 548 / 970) : realScene() ? CW / 1.5 : CW * 0.75;
+        const s = state[mode], photo = usesPhoto(), H = photo ? Math.round(CW * photo.height / photo.width) : gercekArac() ? Math.round(CW * gercekArac().oran) : realScene() ? CW / 1.5 : CW * 0.75;
         if (canvas.width !== CW || canvas.height !== H) { canvas.width = CW; canvas.height = H; }
         ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, CW, H);
         (mode === 'folyo' ? drawFolyo : fotoArac() ? drawVehiclePhoto : gercekArac() ? () => drawRealVehicle(gercekArac()) : mode === 'arac' || (mode === 'totem' && !photo) ? drawOpen : drawSign)(clean);
@@ -937,12 +954,12 @@
         return Math.max(room, mode === 'kutu' ? Math.round((s.cutCap || s.height * 10) * 0.3) : mode === 'neon' && plateShape() !== 'Yazıyı Saran' ? 50 : 40);
     }
     let cutter = null, cutDrawing = null, cutRun = 0, cutLater = 0, cutSeen = false;
-    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=37').catch(e => { cutter = null; throw e; }));
+    const loadCutter = () => cutter || (cutter = import('./kesim/kesim.js?v=38').catch(e => { cutter = null; throw e; }));
     function autoCap() { // tasarımdaki ölçünün mm karşılığı
         const s = state[mode];
         if (mode === 'neon') return { width: s.width * 10 };
         if (mode === 'kutu') return { cap: s.height * 10 };
-        if (YENI.includes(mode)) { const [w, h] = mode === 'arac' && s.bg !== PHOTO ? (([a, c, d, e]) => [d - a, e - c])((GERCEK[s.arac] || ARAC[s.arac]).alan) : [s.width / 100, mode === 'totem' ? (s.govde === 'Direkli' ? Math.min(s.height - 40, s.kutuBoy) : Math.max(s.height * 0.8, s.height - 30)) / 100 : s.height / 100], k = 400 / Math.max(w, h); return { cap: Math.max(3, yuzey(makeCanvas(8, 8).getContext('2d'), s, [0, 0, w * k, h * k], { zemin: mode !== 'arac' || s.bg === PHOTO, oval: s.shape === 'Oval' }) / k * 1000) }; }
+        if (YENI.includes(mode)) { const [w, h] = mode === 'arac' && s.bg !== PHOTO ? (([a, c, d, e]) => [d - a, e - c])(GERCEK[s.arac].alan || ARAC[s.arac].alan) : [s.width / 100, mode === 'totem' ? (s.govde === 'Direkli' ? Math.min(s.height - 40, s.kutuBoy) : Math.max(s.height * 0.8, s.height - 30)) / 100 : s.height / 100], k = 400 / Math.max(w, h); return { cap: Math.max(3, yuzey(makeCanvas(8, 8).getContext('2d'), s, [0, 0, w * k, h * k], { zemin: mode !== 'arac' || s.bg === PHOTO, oval: s.shape === 'Oval' }) / k * 1000) }; }
         const b = makeBlock(s.text, s.font, 'center', false);
         return { cap: b.w ? b.cap * Math.min(s.width * 9.2 / b.w, s.height * COVERAGE[s.cover][1] * 10 * textFit(s) / b.h) * s.textSize / 100 : 100 };
     }
@@ -1200,7 +1217,7 @@
         const wake = () => { bare = false; forced = null; Object.assign(s, old); redraw(); };
         bare = true;
         try {
-            if (gercekArac()) { const lit = keep(await settle()); return { lit, box: [canvas.width * 0.62, canvas.height * 0.1, canvas.width * 0.36, canvas.height * 0.46], wake: () => { surulen = 1; wake(); }, draw(t) { const q = Math.min(1, Math.max(0, (t - 0.12) / 0.6)); surulen = q * q * (3 - 2 * q); paint(true); return canvas; } }; } // önce boş araç, sonra kaplama arkadan öne geçer
+            if (gercekArac()) { const lit = keep(await settle()); return { lit, box: gercekArac().odak.map((v, i) => v * (i % 2 ? canvas.height : canvas.width)), wake: () => { surulen = 1; wake(); }, draw(t) { const q = Math.min(1, Math.max(0, (t - 0.12) / 0.6)); surulen = q * q * (3 - 2 * q); paint(true); return canvas; } }; } // önce boş araç, sonra kaplama arkadan öne geçer
             if (m === 'arac') { const lit = keep(await settle()), son = s.angle, doner = !usesPhoto(); let sure = 0, sira = 0; return { lit, box: null, wake, draw(t) { if (doner && (sure < 150 || t >= 1 || sira++ % 3 === 0)) { const bas = performance.now(); /* yavaş telefonda üç karede bir çizilir, video uzamaz */ const q = Math.min(1, t * 1.02); s.angle = son + (son > 0 ? -1 : 1) * 40 * (1 - q * q * (3 - 2 * q)); paint(true); sure = performance.now() - bas; } return doner ? canvas : lit; } }; }
             const real = Boolean(realScene()); if (s.ambient === 'Aydınlık') s.ambient = 'Loş'; if (m === 'neon') s.power = 'Açık';
             const target = HOURS[s.ambient], ease = x => { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }, spark = t => t >= 0.8 ? 1 : [[0.5, 0], [0.54, 0.7], [0.59, 0.05], [0.66, 0.85], [0.7, 0.3], [0.76, 0.9]].reduce((v, [a, b]) => t >= a ? b : v, 0);
@@ -1283,10 +1300,10 @@
         canvas.onpointerdown = startDrag; canvas.onpointermove = moveDrag; canvas.onpointerup = canvas.onpointercancel = () => { drag = null; };
         renderControls();
         await Promise.allSettled([...Object.entries(FONTS), ['Inter', 700]].map(([f, w]) => document.fonts.load(`${w} 40px "${f}"`, 'Aşğıİ')));
-        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=37'; j.onload = j.onerror = r; document.head.append(j); });
+        if (!window.Sahne3D) await new Promise(r => { const j = document.createElement('script'); j.src = './sahne3d.js?v=38'; j.onload = j.onerror = r; document.head.append(j); });
         if (window.Neon) await Neon.acilis; // ağır 3B hazırlık açılış animasyonunu takmasın
         if (!window.Sahne3D || !engine().init(redraw)) { $('ds-loading').textContent = window.Sahne3D ? 'Bu tarayıcı 3B önizlemeyi desteklemiyor.' + (CUSTOMER ? ' Yazı ve ölçüyü seçip yine de teklif alabilirsiniz.' : ' Fiyat hesabını kullanabilirsiniz.') : 'Önizleme yüklenemedi, internetinizi kontrol edip sayfayı yenileyin.'; renderSums(); return; }
         ready = true; if (realScene() !== drawnScene) renderControls(); else renderSums(); redraw();
-        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=37', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
+        if (!PLAIN) setTimeout(() => [...engine().files, './kesim/kesim.js?v=38', './kesim/harfbuzz.wasm', ...Object.keys(FONTS).map(f => `./fonts/cizim/${f.replace(/ /g, '')}.ttf`)].reduce((q, f) => q.then(() => fetch(f)).catch(() => {}), Promise.resolve()), 4000); // çevrimdışı kullanım için dokuları önbelleğe al
     };
 })();

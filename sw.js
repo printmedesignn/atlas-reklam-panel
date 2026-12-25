@@ -1,6 +1,6 @@
 const CACHE_PREFIX = "atlas-reklam-";
 // Yeni sürümde bu numarayı ve panel.html / tasarim.js içindeki ?v= numaralarını birlikte artır.
-const CACHE_NAME = CACHE_PREFIX + "v37";
+const CACHE_NAME = CACHE_PREFIX + "v38";
 const ASSETS = [
   "./panel.html",
   "./manifest.json",
@@ -96,6 +96,13 @@ const ASSETS = [
   "./galeri/hazir/arac-3.webp",
   "./galeri/hazir/arac-4.webp",
   "./galeri/hazir/arac-5.webp",
+  "./galeri/hazir/arac-6.webp",
+  "./galeri/hazir/arac-7.webp",
+  "./galeri/hazir/arac-8.webp",
+  "./galeri/hazir/arac-9.webp",
+  "./galeri/hazir/arac-10.webp",
+  "./galeri/hazir/arac-11.webp",
+  "./galeri/hazir/arac-12.webp",
 ];
 const ASSET_URLS = ASSETS.map((path) => new URL(path, self.location).href);
 

@@ -40,6 +40,13 @@ window.HAZIR = {
         ['Sade Yazı', { cover: 'Yalnız Yazı', ink: 'Lacivert' }],
         ['Mavi Dalga', { cover: 'Tam Giydirme', base: 'Beyaz', ink: 'Lacivert', sus: 'Dalga', renk2: 'Mavi' }],
         ['Sarı Siyah', { cover: 'Tam Giydirme', base: 'Sarı', ink: 'Siyah', sus: 'Çapraz', renk2: 'Siyah', font: 'Archivo Black' }],
-        ['Siyah Turuncu', { cover: 'Tam Giydirme', boya: 'Siyah', base: 'Siyah', ink: 'Beyaz', sus: 'Dalga', renk2: 'Turuncu', font: 'Bebas Neue' }]
+        ['Siyah Turuncu', { cover: 'Tam Giydirme', boya: 'Siyah', base: 'Siyah', ink: 'Beyaz', sus: 'Dalga', renk2: 'Turuncu', font: 'Bebas Neue' }],
+        ['Yeşil Yay', { cover: 'Tam Giydirme', base: 'Beyaz', ink: 'Yeşil', sus: 'Yay', renk2: 'Yeşil' }],
+        ['Kırmızı Geometrik', { cover: 'Tam Giydirme', base: 'Beyaz', ink: 'Siyah', sus: 'Geometrik', renk2: 'Kırmızı', font: 'Archivo Black' }],
+        ['Turuncu Noktalı', { cover: 'Tam Giydirme', base: 'Turuncu', ink: 'Beyaz', sus: 'Noktalı', renk2: 'Siyah', font: 'Poppins' }],
+        ['Lacivert Şerit', { cover: 'Tam Giydirme', base: 'Lacivert', ink: 'Beyaz', sus: 'Çift Şerit', renk2: 'Sarı' }],
+        ['Mor Pembe', { cover: 'Tam Giydirme', base: 'Mor', ink: 'Beyaz', sus: 'Geçişli', renk2: 'Pembe', font: 'Poppins' }],
+        ['Bordo Arka', { base: 'Bordo', font: 'Lobster' }],
+        ['Siyah Sade', { cover: 'Yalnız Yazı', boya: 'Siyah', ink: 'Sarı', font: 'Bebas Neue' }]
     ]
 };

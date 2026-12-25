@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://atlasreklamtabela.com.tr/sitemap.xml
